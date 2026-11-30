@@ -180,6 +180,7 @@
     "openInDrive": "Ouvrir dans Google Drive",
     "openDocument": "Ouvrir le document (toutes les pages)",
     "downloading": "Téléchargement {{percent}}",
+    "downloadTitle": "Télécharger",
     "cannotPlay": "Cette vidéo ne peut pas être lue dans ce navigateur.",
     "cannotShow": "Ce format de photo ne peut pas être affiché en pleine qualité dans ce navigateur.",
     "delete": "Supprimer",

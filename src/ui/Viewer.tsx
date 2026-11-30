@@ -127,6 +127,7 @@ export function Viewer({ ids, items }: Props) {
             </a>
           )}
           <ShareButton key={item.rec.id} item={item} />
+          {item.rec.type !== 'document' && <DownloadIconButton key={`dl:${item.rec.id}`} item={item} />}
           {!readOnly && item.rec.type !== 'document' && (
             <>
               <button className="icon-btn" disabled={!!rotateBlocked} onClick={() => rotate(-1)} aria-label={t('rotate.left')} title={rotateBlocked ? t(rotateBlocked) : t('rotate.left')}>
@@ -913,6 +914,53 @@ function PersonPicker({ people, canRemove, onPick, onClose }: {
       </div>
     </Modal>,
     document.body,
+  )
+}
+
+/**
+ * The toolbar's ⬇: saves the file to the device at once; for a compressed photo, asks first which one
+ * (the compressed version or the original), with the details' buttons.
+ */
+function DownloadIconButton({ item }: { item: LibraryItem }) {
+  const { t } = useTranslation()
+  const fmt = useFormat()
+  const { rec } = item
+  const readOnly = useApp((s) => s.readOnly)
+  const choose = !!rec.appProperties?.mymedia_compressed && !readOnly
+  const [asking, setAsking] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const abort = useRef<AbortController | null>(null)
+  useEffect(() => () => abort.current?.abort(), [])
+
+  async function start() {
+    if (choose) return setAsking(true)
+    if (progress !== null) return abort.current?.abort()
+    const ctrl = (abort.current = new AbortController())
+    setProgress(0)
+    try {
+      saveToDevice(await loadOriginal(rec, setProgress, ctrl.signal), rec.name)
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        console.warn('[MyMedia] download failed', e)
+        app().set({ toast: { key: 'viewer.downloadFailed' } })
+      }
+    }
+    abort.current = null
+    setProgress(null)
+  }
+
+  const label = progress !== null ? t('viewer.downloading', { percent: fmt.percent(progress) }) : t('viewer.downloadTitle')
+  return (
+    <>
+      <button className="icon-btn" onClick={() => void start()} aria-label={label} title={label}>
+        {progress !== null ? <Loader2 className="spin" /> : <Download />}
+      </button>
+      {asking && (
+        <Modal title={t('viewer.downloadTitle')} onClose={() => setAsking(false)}>
+          <DownloadButtons item={item} />
+        </Modal>
+      )}
+    </>
   )
 }
 

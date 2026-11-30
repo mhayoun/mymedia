@@ -182,6 +182,7 @@
     "openInDrive": "Open in Google Drive",
     "openDocument": "Open the document (all pages)",
     "downloading": "Downloading {{percent}}",
+    "downloadTitle": "Download",
     "cannotPlay": "This video cannot be played in this browser.",
     "cannotShow": "This photo format cannot be shown in full quality in this browser.",
     "delete": "Delete",

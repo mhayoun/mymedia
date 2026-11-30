@@ -183,6 +183,7 @@
     "openInDrive": "פתיחה ב-Google Drive",
     "openDocument": "פתיחת המסמך (כל העמודים)",
     "downloading": "מוריד {{percent}}",
+    "downloadTitle": "הורדה",
     "cannotPlay": "אי אפשר להפעיל את הסרטון הזה בדפדפן זה.",
     "cannotShow": "אי אפשר להציג תמונה בפורמט הזה באיכות מלאה בדפדפן זה.",
     "delete": "מחיקה",
