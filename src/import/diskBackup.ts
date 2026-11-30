@@ -148,6 +148,19 @@ export function libraryItems(recs: MediaRecord[], folders: ReadonlyMap<string, F
 }
 
 /**
+ * The older version of a compressed media that Google Drive still keeps (its original), or null when Drive kept
+ * only the compressed version.
+ */
+export async function originalRevision(rec: MediaRecord): Promise<{ id: string; size?: string } | null> {
+  const originalSize = Number(rec.appProperties?.mymedia_original_size) || 0
+  const older = (await listRevisions(rec.id).catch(() => []))
+    .sort((a, b) => a.modifiedTime.localeCompare(b.modifiedTime))
+    .slice(0, -1)
+    .reverse()
+  return older.find((r) => originalSize && Number(r.size) === originalSize) ?? older[0] ?? null
+}
+
+/**
  * A media's content as saved or downloaded: for a compressed one, its original while Drive keeps it (the older
  * version of the original size), else its compressed version (`current`).
  */
@@ -155,11 +168,7 @@ export async function originalOf(rec: MediaRecord, signal: AbortSignal): Promise
   const originalSize = Number(rec.appProperties?.mymedia_original_size) || 0
   const originalMd5 = rec.appProperties?.mymedia_source_md5 ?? undefined
   if (rec.appProperties?.mymedia_compressed) {
-    const older = (await listRevisions(rec.id).catch(() => []))
-      .sort((a, b) => a.modifiedTime.localeCompare(b.modifiedTime))
-      .slice(0, -1)
-      .reverse()
-    const original = older.find((r) => originalSize && Number(r.size) === originalSize) ?? older[0]
+    const original = await originalRevision(rec)
     if (original) {
       const blob = await downloadRevisionBlob(rec.id, original.id, signal)
       return { blob, md5: originalMd5 && blob.size === originalSize ? originalMd5 : undefined }

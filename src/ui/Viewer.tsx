@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent 
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { downloadBlob } from '../drive/api'
-import { originalOf } from '../import/diskBackup'
+import { originalOf, originalRevision } from '../import/diskBackup'
 import { useFormat } from '../i18n/format'
 import { canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin } from '../lib/media'
 import { ALBUM_SEPARATOR } from '../lib/tree'
@@ -926,27 +926,32 @@ function DownloadIconButton({ item }: { item: LibraryItem }) {
   const fmt = useFormat()
   const { rec } = item
   const readOnly = useApp((s) => s.readOnly)
-  const choose = !!rec.appProperties?.mymedia_compressed && !readOnly
+  const compressed = !!rec.appProperties?.mymedia_compressed && !readOnly
   const [asking, setAsking] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
   async function start() {
-    if (choose) return setAsking(true)
     if (progress !== null) return abort.current?.abort()
     const ctrl = (abort.current = new AbortController())
     setProgress(0)
     try {
+      // The choice only while Drive still keeps the original; else the compressed version, at once.
+      if (compressed && (await originalRevision(rec))) {
+        if (!ctrl.signal.aborted) setAsking(true)
+        return
+      }
       saveToDevice(await loadOriginal(rec, setProgress, ctrl.signal), rec.name)
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
         console.warn('[MyMedia] download failed', e)
         app().set({ toast: { key: 'viewer.downloadFailed' } })
       }
+    } finally {
+      abort.current = null
+      setProgress(null)
     }
-    abort.current = null
-    setProgress(null)
   }
 
   const label = progress !== null ? t('viewer.downloading', { percent: fmt.percent(progress) }) : t('viewer.downloadTitle')
@@ -957,7 +962,7 @@ function DownloadIconButton({ item }: { item: LibraryItem }) {
       </button>
       {asking && (
         <Modal title={t('viewer.downloadTitle')} onClose={() => setAsking(false)}>
-          <DownloadButtons item={item} />
+          <DownloadButtons item={item} kept />
         </Modal>
       )}
     </>
@@ -984,12 +989,23 @@ function nameFor(name: string, type: string): string {
  * Details → "Download": the file as it is in MyMedia; for a compressed one also "Download the original", while
  * Google Drive keeps it (an older version of the file).
  */
-function DownloadButtons({ item }: { item: LibraryItem }) {
+function DownloadButtons({ item, kept: knownKept }: { item: LibraryItem; kept?: boolean }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { rec } = item
   const readOnly = useApp((s) => s.readOnly)
-  const compressed = !!rec.appProperties?.mymedia_compressed
+  const maybeCompressed = !!rec.appProperties?.mymedia_compressed && !readOnly
+  // Whether Google Drive still keeps the original (null: being checked): the choice only then.
+  const [kept, setKept] = useState<boolean | null>(knownKept ?? (maybeCompressed ? null : false))
+  useEffect(() => {
+    if (knownKept !== undefined || !maybeCompressed) return
+    let live = true
+    void originalRevision(rec).then((r) => live && setKept(!!r))
+    return () => {
+      live = false
+    }
+  }, [rec, knownKept, maybeCompressed])
+  const compressed = maybeCompressed && kept === true
   const [busy, setBusy] = useState<'file' | 'original' | null>(null)
   const [progress, setProgress] = useState(0)
   const abort = useRef<AbortController | null>(null)
@@ -1029,7 +1045,8 @@ function DownloadButtons({ item }: { item: LibraryItem }) {
   return (
     <p className="row">
       {button('file', compressed ? t('viewer.downloadCompressed', { size: fmt.bytes(rec.size || 0) }) : t('viewer.download', { size: fmt.bytes(rec.size || 0) }))}
-      {compressed && !readOnly && button('original', t('viewer.downloadOriginal', { size: fmt.bytes(Number(rec.appProperties?.mymedia_original_size) || 0) }))}
+      {maybeCompressed && kept === null && <Loader2 size={14} className="spin" aria-hidden="true" />}
+      {compressed && button('original', t('viewer.downloadOriginal', { size: fmt.bytes(Number(rec.appProperties?.mymedia_original_size) || 0) }))}
     </p>
   )
 }
