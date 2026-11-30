@@ -866,6 +866,16 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               </strong>
             </p>
           )}
+          {phase === 'done' && fromShare && result && result.count > 0 && failedCount === 0 && (
+            <ShareDone
+              sent={sent}
+              compressed={selected.filter((i) => {
+                const o = outcomes[i.key]
+                return o?.status === 'done' && o.size < i.file.size
+              }).length}
+              already={items.filter((i) => i.duplicate).length}
+            />
+          )}
           {phase === 'done' && failedCount > 0 && (
             <p className="error-text">{t('import.failedHint', { count: failedCount })}</p>
           )}
@@ -917,5 +927,24 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         )}
       </div>
     </Modal>
+  )
+}
+
+/**
+ * After files shared from the phone's Photos app: they are in MyMedia, checked, and may be removed from Photos
+ * (MyMedia cannot remove them there itself: Android gives it a copy). Told: a compressed one is no longer the
+ * original, and Photos' bin also removes them from Google Photos' cloud when its backup is on.
+ */
+function ShareDone({ sent, compressed, already }: { sent: number; compressed: number; already: number }) {
+  const { t } = useTranslation()
+  return (
+    <div className="disk-sync-part">
+      <p className="ok-text">
+        <Check size={16} /> {t('import.shareDone', { count: sent })}
+      </p>
+      {already > 0 && <p className="hint">{t('import.shareAlready', { count: already })}</p>}
+      {compressed > 0 && <p className="hint">{t('import.shareCompressed', { count: compressed })}</p>}
+      <p className="hint">{t('import.shareCloud')}</p>
+    </div>
   )
 }

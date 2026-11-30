@@ -8,7 +8,7 @@ import { albumPath } from '../lib/cameraFolders'
 import SparkMD5 from 'spark-md5'
 import { canCompressVideo, compressPhoto, compressVideo, localVideoDuration } from '../compress/media'
 import { db, type MediaRecord } from '../db/db'
-import { createMediaFile, DriveError, ensureFolderPath } from '../drive/api'
+import { createMediaFile, deleteFilePermanently, DriveError, ensureFolderPath } from '../drive/api'
 import { isJpegMime, planCompression } from '../lib/compressPlan'
 import { exifDateTime, heicExif, jpegDimensions, jpegExif } from '../lib/jpeg'
 import { dateFromFileName, detectOrigin, DOC_EXT_MIME, localIso, mediaTypeOf, type MediaType } from '../lib/media'
@@ -300,6 +300,13 @@ export async function runImport(
           (p) => onItem(item.key, { status: 'uploading', progress: p }),
           signal,
         )
+
+        // Checked: what Google Drive received is exactly what was sent (its fingerprint), else removed and told.
+        const sentMd5 = compressed ? await md5Of(blob) : item.md5
+        if (file.md5Checksum && file.md5Checksum !== sentMd5) {
+          await deleteFilePermanently(file.id).catch(() => undefined)
+          throw new Error('fingerprint mismatch: Google Drive did not receive the file whole')
+        }
 
         const rec = toRecord(file)
         if (rec) {
