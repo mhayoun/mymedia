@@ -1,8 +1,9 @@
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { downloadBlob } from '../drive/api'
+import { originalOf } from '../import/diskBackup'
 import { useFormat } from '../i18n/format'
 import { canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin } from '../lib/media'
 import { ALBUM_SEPARATOR } from '../lib/tree'
@@ -778,6 +779,7 @@ function InfoPanel({ item }: { item: LibraryItem }) {
           </div>
         </>
       )}
+      <DownloadButtons item={item} />
       {readOnly ? (
         <dl>
           <dt>{t('viewer.origin')}</dt>
@@ -911,5 +913,75 @@ function PersonPicker({ people, canRemove, onPick, onClose }: {
       </div>
     </Modal>,
     document.body,
+  )
+}
+
+/** A file saved to the device ("Downloads"), named `name`. */
+function saveToDevice(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  Object.assign(document.createElement('a'), { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov' }
+
+/** The name with the extension of its content's type (an original HEIC kept under a compressed ".jpg"'s name). */
+function nameFor(name: string, type: string): string {
+  const ext = EXT[type]
+  if (!ext || name.toLowerCase().endsWith(`.${ext}`) || (ext === 'jpg' && /\.jpe?g$/i.test(name))) return name
+  return `${name.replace(/\.[^.]+$/, '')}.${ext}`
+}
+
+/**
+ * Details → "Download": the file as it is in MyMedia; for a compressed one also "Download the original", while
+ * Google Drive keeps it (an older version of the file).
+ */
+function DownloadButtons({ item }: { item: LibraryItem }) {
+  const { t } = useTranslation()
+  const fmt = useFormat()
+  const { rec } = item
+  const readOnly = useApp((s) => s.readOnly)
+  const compressed = !!rec.appProperties?.mymedia_compressed
+  const [busy, setBusy] = useState<'file' | 'original' | null>(null)
+  const [progress, setProgress] = useState(0)
+  const abort = useRef<AbortController | null>(null)
+  useEffect(() => () => abort.current?.abort(), [])
+  if (rec.type === 'document') return null
+
+  async function run(which: 'file' | 'original') {
+    if (busy) return abort.current?.abort()
+    const ctrl = (abort.current = new AbortController())
+    setBusy(which)
+    setProgress(0)
+    try {
+      if (which === 'file') {
+        const blob = await loadOriginal(rec, setProgress, ctrl.signal)
+        saveToDevice(blob, rec.name)
+      } else {
+        const r = await originalOf(rec, ctrl.signal)
+        if (r.current) app().set({ toast: { key: 'viewer.noOriginal' } })
+        else saveToDevice(r.blob, nameFor(rec.name, r.blob.type))
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        console.warn('[MyMedia] download failed', e)
+        app().set({ toast: { key: 'viewer.downloadFailed' } })
+      }
+    }
+    abort.current = null
+    setBusy(null)
+  }
+
+  const button = (which: 'file' | 'original', label: string) => (
+    <button className="btn small" onClick={() => void run(which)} disabled={!!busy && busy !== which}>
+      {busy === which ? <Loader2 size={14} className="spin" /> : <Download size={14} />}{' '}
+      {busy === which ? (which === 'file' && progress ? t('viewer.downloading', { percent: fmt.percent(progress) }) : t('common.cancel')) : label}
+    </button>
+  )
+  return (
+    <p className="row">
+      {button('file', compressed ? t('viewer.downloadCompressed', { size: fmt.bytes(rec.size || 0) }) : t('viewer.download', { size: fmt.bytes(rec.size || 0) }))}
+      {compressed && !readOnly && button('original', t('viewer.downloadOriginal', { size: fmt.bytes(Number(rec.appProperties?.mymedia_original_size) || 0) }))}
+    </p>
   )
 }

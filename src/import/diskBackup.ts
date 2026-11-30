@@ -142,23 +142,31 @@ export function libraryItems(recs: MediaRecord[], folders: ReadonlyMap<string, F
       dir,
       md5: compressed ? originalMd5 : rec.md5,
       size: compressed ? originalSize || undefined : rec.size,
-      load: async (signal: AbortSignal) => {
-        if (compressed) {
-          const older = (await listRevisions(rec.id).catch(() => []))
-            .sort((a, b) => a.modifiedTime.localeCompare(b.modifiedTime))
-            .slice(0, -1)
-            .reverse()
-          const original = older.find((r) => originalSize && Number(r.size) === originalSize) ?? older[0]
-          if (original) {
-            const blob = await downloadRevisionBlob(rec.id, original.id, signal)
-            return { blob, md5: originalMd5 && blob.size === originalSize ? originalMd5 : undefined }
-          }
-          return { blob: await downloadBlob(rec.id, undefined, signal), md5: rec.md5, current: true }
-        }
-        return { blob: await downloadBlob(rec.id, undefined, signal), md5: rec.md5 }
-      },
+      load: (signal: AbortSignal) => originalOf(rec, signal),
     }
   })
+}
+
+/**
+ * A media's content as saved or downloaded: for a compressed one, its original while Drive keeps it (the older
+ * version of the original size), else its compressed version (`current`).
+ */
+export async function originalOf(rec: MediaRecord, signal: AbortSignal): Promise<{ blob: Blob; md5?: string; current?: boolean }> {
+  const originalSize = Number(rec.appProperties?.mymedia_original_size) || 0
+  const originalMd5 = rec.appProperties?.mymedia_source_md5 ?? undefined
+  if (rec.appProperties?.mymedia_compressed) {
+    const older = (await listRevisions(rec.id).catch(() => []))
+      .sort((a, b) => a.modifiedTime.localeCompare(b.modifiedTime))
+      .slice(0, -1)
+      .reverse()
+    const original = older.find((r) => originalSize && Number(r.size) === originalSize) ?? older[0]
+    if (original) {
+      const blob = await downloadRevisionBlob(rec.id, original.id, signal)
+      return { blob, md5: originalMd5 && blob.size === originalSize ? originalMd5 : undefined }
+    }
+    return { blob: await downloadBlob(rec.id, undefined, signal), md5: rec.md5, current: true }
+  }
+  return { blob: await downloadBlob(rec.id, undefined, signal), md5: rec.md5 }
 }
 
 const KEY = 'diskBackups'
