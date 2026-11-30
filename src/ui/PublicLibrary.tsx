@@ -21,6 +21,8 @@ interface PubFile {
   createdTime?: string
   properties?: Record<string, string>
   imageMediaMetadata?: { time?: string }
+  /** From a person's list: its thumbnail is asked to Drive's API (thumbnailsOf), never by the plain address. */
+  listed?: boolean
 }
 
 class Gone extends Error {}
@@ -62,8 +64,8 @@ function takenAt(f: PubFile): string {
 }
 
 /** A size of Google's preview (the link ends with "=s220"); a public file's preview needs no account. */
-const sized = (f: PubFile, px: number) =>
-  f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+(-c)?$/, `=s${px}`) : `https://drive.google.com/thumbnail?id=${f.id}&sz=w${px}`
+const sized = (f: PubFile, px: number): string | undefined =>
+  f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+(-c)?$/, `=s${px}`) : f.listed ? undefined : `https://drive.google.com/thumbnail?id=${f.id}&sz=w${px}`
 
 /** The phone can send a file to another app (WhatsApp, mail…): Android, iPhone, some computers. */
 function canShareFiles(): boolean {
@@ -214,8 +216,36 @@ async function personList(id: string, key: string): Promise<{ name: string; owne
   return {
     name: data.name ?? '',
     owner: data.owner ?? '',
-    files: (data.media ?? []).map((m) => ({ id: m.id, name: m.name, mimeType: m.mimeType, properties: { mymedia_taken: m.takenAt } })),
+    files: (data.media ?? []).map((m) => ({ id: m.id, name: m.name, mimeType: m.mimeType, properties: { mymedia_taken: m.takenAt }, listed: true })),
   }
+}
+
+/** Drive's thumbnails of these files (a person's list names them only), a few at a time, reported as they come. */
+async function thumbnailsOf(ids: string[], key: string, onSome: (links: Record<string, string>) => void, alive: () => boolean) {
+  let next = 0
+  let found: Record<string, string> = {}
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const flush = () => {
+    timer = null
+    if (!alive() || !Object.keys(found).length) return
+    onSome(found)
+    found = {}
+  }
+  const worker = async () => {
+    while (next < ids.length && alive()) {
+      const id = ids[next++]
+      try {
+        const f = await read<{ thumbnailLink?: string }>(`/files/${id}?fields=thumbnailLink`, key)
+        if (f.thumbnailLink) found[id] = f.thumbnailLink
+      } catch {
+        // Not shared any more: its square stays empty.
+      }
+      timer ??= setTimeout(flush, 150)
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker))
+  if (timer) clearTimeout(timer)
+  flush()
 }
 
 export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; personListId?: string }) {
@@ -225,11 +255,13 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   const fmt = useFormat()
   const [key, setKey] = useState<string | null>(null)
   const [path, setPath] = useState<{ id: string; name: string }[]>([])
-  const [files, setFiles] = useState<PubFile[] | null>(null)
+  const [loaded, setFiles] = useState<PubFile[] | null>(null)
   const [error, setError] = useState<'gone' | 'failed' | 'noKey' | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [person, setPerson] = useState<{ owner: string; files: PubFile[] } | null>(null)
   const here = path[path.length - 1]?.id ?? rootId
+  // A person's page: its list, completed by the thumbnails as they come.
+  const files = here === PERSON ? (person?.files ?? null) : loaded
   // A link to one photo (its "Share"): opens it, in its album when it is not on the first page.
   const wanted = useRef(new URLSearchParams(location.search).get('photo'))
   const wantedIn = useRef(new URLSearchParams(location.search).get('in'))
@@ -242,15 +274,26 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   useEffect(() => {
     if (!key) return
     if (personListId) {
+      let live = true
       personList(personListId, key).then(
         (p) => {
+          if (!live) return
           setPerson(p)
           setPath([{ id: PERSON, name: p.name }])
           document.title = `${p.name} · MyMedia`
+          // Each file's thumbnail address, asked to Drive's API: Google refuses the plain address of many at once.
+          void thumbnailsOf(
+            p.files.map((f) => f.id),
+            key,
+            (links) => setPerson((cur) => cur && { ...cur, files: cur.files.map((f) => (links[f.id] ? { ...f, thumbnailLink: links[f.id] } : f)) }),
+            () => live,
+          )
         },
-        (e) => setError(e instanceof Gone ? 'gone' : 'failed'),
+        (e) => live && setError(e instanceof Gone ? 'gone' : 'failed'),
       )
-      return
+      return () => {
+        live = false
+      }
     }
     if (rootId === CHOSEN) {
       setPath([{ id: CHOSEN, name: t('publicLib.albums') }])
@@ -267,11 +310,11 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   }, [key, rootId, personListId, t])
 
   useEffect(() => {
-    if (!key || !path.length) return
+    if (!key || !path.length || here === PERSON) return
     let alive = true
     setFiles(null)
     setOpen(null)
-    const listed = here === PERSON ? Promise.resolve(person?.files ?? []) : here === CHOSEN ? chosenAlbums(ids.split(','), key) : children(here, key)
+    const listed = here === CHOSEN ? chosenAlbums(ids.split(','), key) : children(here, key)
     listed.then(
       (f) => alive && setFiles(f),
       (e) => alive && setError(e instanceof Gone ? 'gone' : 'failed'),
@@ -279,7 +322,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
     return () => {
       alive = false
     }
-  }, [key, here, path.length, ids, person])
+  }, [key, here, path.length, ids])
 
   // The album of a photo's link, once the first page is known.
   useEffect(() => {
