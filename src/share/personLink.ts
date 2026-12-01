@@ -6,7 +6,7 @@
 
 import { db, type PersonRecord } from '../db/db'
 import { createTextFile, downloadText, linkPermission, listFiles, removePermission, shareWithLink, trashFile, updateTextFile } from '../drive/api'
-import { personShareLink } from '../lib/publicLink'
+import { personShareLink, selectionShareLink } from '../lib/publicLink'
 import { app } from '../store'
 
 const PREFIX = 'mymedia-person-'
@@ -74,28 +74,31 @@ export async function confirmedMedia(personId: string, withRecognized = false): 
   return { items, confirmed: media.length, recognizedOnly: rest.length }
 }
 
-/** Every person shared by a link from this library. */
-export async function personShares(): Promise<PersonShare[]> {
+/** The lists in the library's root whose name starts with `prefix` and whose format is `format`. */
+async function listsOf<T extends { format: string }>(prefix: string, format: string): Promise<{ fileId: string; data: T }[]> {
   const rootId = app().rootId
   if (!rootId) return []
   const files: { id: string; name: string }[] = []
   await listFiles(
-    `name contains '${PREFIX}' and '${rootId}' in parents and trashed = false`,
-    (page) => void files.push(...page.filter((f) => f.name.startsWith(PREFIX) && f.name.endsWith('.json'))),
+    `name contains '${prefix}' and '${rootId}' in parents and trashed = false`,
+    (page) => void files.push(...page.filter((f) => f.name.startsWith(prefix) && f.name.endsWith('.json'))),
     undefined,
     'id,name',
   )
-  const out: PersonShare[] = []
+  const out: { fileId: string; data: T }[] = []
   for (const f of files) {
     try {
-      const data = JSON.parse(await downloadText(f.id)) as PersonShareFile
-      if (data.format === 'mymedia-person') out.push({ fileId: f.id, data })
+      const data = JSON.parse(await downloadText(f.id)) as T
+      if (data.format === format) out.push({ fileId: f.id, data })
     } catch {
       // Unreadable: left alone.
     }
   }
   return out
 }
+
+/** Every person shared by a link from this library. */
+export const personShares = (): Promise<PersonShare[]> => listsOf<PersonShareFile>(PREFIX, 'mymedia-person')
 
 /** The share of this person (or of a person merged into it), or null. */
 export async function personShare(personId: string): Promise<PersonShare | null> {
@@ -130,10 +133,11 @@ async function unshareFile(id: string): Promise<void> {
   }
 }
 
-/** Files to stop: not shown by another person's link any more. */
+/** Files to stop: not shown by another link (a person's or a selection's) any more. */
 async function stillSharedElsewhere(exceptFileId: string): Promise<Set<string>> {
   const ids = new Set<string>()
-  for (const s of await personShares()) if (s.fileId !== exceptFileId) for (const m of s.data.media) ids.add(m.id)
+  const lists: { fileId: string; data: { media: SharedItem[] } }[] = [...(await personShares()), ...(await selectionShares())]
+  for (const s of lists) if (s.fileId !== exceptFileId) for (const m of s.data.media) ids.add(m.id)
   return ids
 }
 
@@ -241,4 +245,73 @@ async function refreshOnce(): Promise<void> {
       (p?.id ?? s.data.personId) === s.data.personId
     if (!same) await sharePerson(s.data.personId)
   }
+}
+
+// ---- A selection shared by a link ----------------------------------------------------------------
+// The photos and videos chosen in the selection bar, under a title: each file "anyone with the link", and a
+// list (mymedia-selection-<id>.json in the root folder) that the link opens, as a person's. It stays as made.
+
+const SELECTION_PREFIX = 'mymedia-selection-'
+
+export interface SelectionShareFile {
+  format: 'mymedia-selection'
+  version: 1
+  name: string
+  owner: string
+  updatedAt: string
+  media: SharedItem[]
+}
+
+export interface SelectionShare {
+  fileId: string
+  data: SelectionShareFile
+}
+
+/** Every selection shared by a link from this library, newest first. */
+export async function selectionShares(): Promise<SelectionShare[]> {
+  return (await listsOf<SelectionShareFile>(SELECTION_PREFIX, 'mymedia-selection')).sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt))
+}
+
+/** Shares these media by a link under `name` (each file first, then the list). Returns the link. */
+export function shareSelection(ids: string[], name: string, onProgress?: (done: number, total: number) => void): Promise<string> {
+  return serial(async () => {
+    const rootId = app().rootId
+    if (!rootId) throw new Error('No library')
+    const items = (await db().media.bulkGet(ids))
+      .filter((m) => !!m)
+      .map((m) => ({ id: m!.id, name: m!.name, mimeType: m!.mimeType, takenAt: m!.takenAt }))
+      .sort((a, b) => (a.takenAt < b.takenAt ? 1 : a.takenAt > b.takenAt ? -1 : 0))
+    if (!items.length) throw new Error('Nothing to share')
+    const user = app().user
+    const data: SelectionShareFile = {
+      format: 'mymedia-selection',
+      version: 1,
+      name,
+      owner: user?.name || user?.email || '',
+      updatedAt: new Date().toISOString(),
+      media: items,
+    }
+    await eachAtOnce(items, (m) => shareWithLink(m.id), onProgress)
+    const tag = Math.random().toString(36).slice(2, 10)
+    const fileId = (await createTextFile(`${SELECTION_PREFIX}${tag}.json`, rootId, JSON.stringify(data))).id
+    await shareWithLink(fileId)
+    return selectionShareLink(fileId)
+  })
+}
+
+/** Stops a selection's link: it no longer works, and its files stop being shared (unless another link shows them). */
+export function stopSelectionShare(fileId: string, onProgress?: (done: number, total: number) => void): Promise<void> {
+  return serial(async () => {
+    const share = (await selectionShares()).find((s) => s.fileId === fileId)
+    if (!share) return
+    const perm = await linkPermission(fileId)
+    if (perm && !perm.inherited) await removePermission(fileId, perm.id)
+    const elsewhere = await stillSharedElsewhere(fileId)
+    await eachAtOnce(
+      share.data.media.map((m) => m.id).filter((id) => !elsewhere.has(id)),
+      unshareFile,
+      onProgress,
+    )
+    await trashFile(fileId)
+  })
 }

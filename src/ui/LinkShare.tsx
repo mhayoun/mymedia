@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { db } from '../db/db'
 import { useFormat } from '../i18n/format'
 import { linkPermission, listPermissions, removePermission, shareWithLink, type Permission } from '../drive/api'
-import { MAX_LINK_FOLDERS, personShareLink, publicLink } from '../lib/publicLink'
-import { confirmedMedia, personShare, personShares, sharePerson, stopPersonShare, type PersonShare } from '../share/personLink'
+import { MAX_LINK_FOLDERS, personShareLink, publicLink, selectionShareLink } from '../lib/publicLink'
+import { confirmedMedia, personShare, personShares, selectionShares, sharePerson, shareSelection, stopPersonShare, stopSelectionShare, type PersonShare, type SelectionShare } from '../share/personLink'
 import { useApp } from '../store'
 import { ConfirmDialog, Modal } from './Dialog'
 import { FolderChecklist } from './FolderChecklist'
@@ -589,6 +589,166 @@ export function SentLinks() {
             const stillShown = await stopLinks(stopping.ids)
             await saveSent((await sentLinks()).filter((l) => l.ids.join(',') !== stopping.ids.join(',')))
             if (stillShown) throw new Error(t('share.inheritedStop'))
+          }}
+          onClose={() => setStopping(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/**
+ * From the selection bar: the chosen photos and videos shared by a link, under a title. The link shows them
+ * as they are now (choosing more later makes another link).
+ */
+export function SelectionLinkDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
+  const { t } = useTranslation()
+  const user = useApp((s) => s.user)
+  const [name, setName] = useState('')
+  const [link, setLink] = useState<string | null>(null)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const title = name.trim() || t('share.selectionDefaultName', { count: ids.length })
+  const owner = user?.name || user?.email || ''
+
+  async function make() {
+    setBusy(true)
+    setError(null)
+    try {
+      setLink(await shareSelection(ids, title, (done, total) => setProgress({ done, total })))
+    } catch (e) {
+      setError(t('errors.generic', { message: (e as Error).message }))
+    } finally {
+      setBusy(false)
+      setProgress(null)
+    }
+  }
+
+  async function copy() {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard refused: the link stays shown, to copy by hand.
+    }
+  }
+
+  return (
+    <Modal title={t('share.selectionTitle', { count: ids.length })} onClose={onClose}>
+      <p className="hint">{t('share.selectionIntro')}</p>
+      {link ? (
+        <>
+          <p>
+            <bdi>{title}</bdi>
+          </p>
+          <input className="share-link" type="text" dir="ltr" readOnly value={link} onFocus={(e) => e.target.select()} />
+          <div className="actions">
+            <button className="btn primary" onClick={() => void copy()}>
+              <Copy size={16} /> {copied ? t('share.linkCopied') : t('share.linkCopy')}
+            </button>
+            <a
+              className="btn"
+              href={`https://wa.me/?text=${encodeURIComponent(t('share.selectionWhatsappText', { owner, name: title, link }))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={16} /> {t('share.whatsapp')}
+            </a>
+          </div>
+          <p className="hint">{t('share.selectionWarning')}</p>
+        </>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void make()
+          }}
+        >
+          <label className="field">
+            <span>{t('share.selectionName')}</span>
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('share.selectionDefaultName', { count: ids.length })} disabled={busy} />
+          </label>
+          <div className="actions">
+            <button className="btn primary" type="submit" disabled={busy || !ids.length}>
+              {busy ? <Loader2 size={16} className="spin" /> : <Link2 size={16} />} {t('share.linkCreate')}
+            </button>
+          </div>
+        </form>
+      )}
+      {progress && progress.total > 0 && <p className="hint">{t('share.personProgress', { done: progress.done, total: progress.total })}</p>}
+      {error && <p className="error-text">{error}</p>}
+      <div className="actions">
+        <button className="btn" onClick={onClose}>
+          {t('common.close')}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** The selections shared by a link from this library (Share window), each to copy, send again or stop. */
+export function SentSelectionLinks() {
+  const { t } = useTranslation()
+  const user = useApp((s) => s.user)
+  const [list, setList] = useState<SelectionShare[]>([])
+  const [copied, setCopied] = useState<string | null>(null)
+  const [stopping, setStopping] = useState<SelectionShare | null>(null)
+
+  const load = useCallback(() => selectionShares().then(setList, (e) => console.warn('[MyMedia] selection links', e)), [])
+  useEffect(() => void load(), [load])
+
+  if (!list.length) return null
+  const owner = user?.name || user?.email || ''
+  return (
+    <>
+      <h3>{t('share.selectionSentTitle')}</h3>
+      {list.map((s) => {
+        const link = selectionShareLink(s.fileId)
+        return (
+          <div key={s.fileId} className="sent-link">
+            <div>
+              <Link2 size={14} /> <bdi>{s.data.name}</bdi> <span className="hint">· {t('publicLib.count', { count: s.data.media.length })}</span>
+            </div>
+            <div className="actions">
+              <button
+                className="btn"
+                onClick={() =>
+                  void navigator.clipboard.writeText(link).then(() => {
+                    setCopied(s.fileId)
+                    setTimeout(() => setCopied(null), 2000)
+                  }, () => undefined)
+                }
+              >
+                <Copy size={16} /> {copied === s.fileId ? t('share.linkCopied') : t('share.linkCopy')}
+              </button>
+              <a
+                className="btn"
+                href={`https://wa.me/?text=${encodeURIComponent(t('share.selectionWhatsappText', { owner, name: s.data.name, link }))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} /> {t('share.whatsapp')}
+              </a>
+              <button className="btn" onClick={() => setStopping(s)}>
+                {t('share.linkStop')}
+              </button>
+            </div>
+          </div>
+        )
+      })}
+      {stopping && (
+        <ConfirmDialog
+          title={t('share.linkStopTitle')}
+          text={t('share.selectionStopText', { name: stopping.data.name })}
+          confirmLabel={t('share.linkStop')}
+          danger
+          onConfirm={async () => {
+            await stopSelectionShare(stopping.fileId)
+            await load()
           }}
           onClose={() => setStopping(null)}
         />

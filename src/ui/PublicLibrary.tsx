@@ -212,7 +212,7 @@ async function personList(id: string, key: string): Promise<{ name: string; owne
     `/files/${id}?alt=media`,
     key,
   )
-  if (data.format !== 'mymedia-person') throw new Gone('format')
+  if (data.format !== 'mymedia-person' && data.format !== 'mymedia-selection') throw new Gone('format')
   return {
     name: data.name ?? '',
     owner: data.owner ?? '',

@@ -1005,7 +1005,18 @@
     "personWarning": "Les photos de groupe sont partagées entières : les autres personnes dessus sont visibles aussi. Pour arrêter : « Arrêter le partage par lien », le lien ne marche plus pour personne.",
     "personWhatsappText": "Bonjour ! {{owner}} vous partage les photos de {{name}} sur MyMedia. Touchez ici pour les voir (sans compte) :\n{{link}}",
     "personStopText": "Le lien des photos de {{name}} ne marchera plus pour personne, et chaque photo cesse d'être partagée. Rien n'est supprimé. Vous pourrez créer un nouveau lien plus tard.",
-    "personSentTitle": "Personnes partagées par un lien"
+    "personSentTitle": "Personnes partagées par un lien",
+    "selectionButton": "Lien",
+    "selectionTitle_one": "Partager cette photo par un lien",
+    "selectionTitle_other": "Partager ces {{count}} photos par un lien",
+    "selectionIntro": "Toute personne qui a le lien voit ces photos et vidéos, sans se connecter. Elle ne voit rien d'autre de votre MyMedia. Le lien les montre telles qu'elles sont maintenant : pour en ajouter plus tard, faites un autre lien.",
+    "selectionName": "Titre du lien",
+    "selectionDefaultName_one": "1 photo",
+    "selectionDefaultName_other": "{{count}} photos",
+    "selectionWarning": "Pour l'arrêter : Partager → Par un lien → « Arrêter le partage par lien », le lien ne marche plus pour personne.",
+    "selectionWhatsappText": "Bonjour ! {{owner}} partage des photos avec vous sur MyMedia : « {{name}} ». Touchez ici pour les voir (sans compte) :\n{{link}}",
+    "selectionStopText": "Le lien « {{name}} » ne marchera plus pour personne, et ses photos ne seront plus partagées (sauf si un autre lien les montre). Rien n'est supprimé.",
+    "selectionSentTitle": "Photos partagées par un lien"
   },
   "install": {
     "menu": "Installer l'application",

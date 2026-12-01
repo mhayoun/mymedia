@@ -1007,7 +1007,18 @@
     "personWarning": "Group photos are shared whole: the other people in them are seen too. To stop it: “Stop sharing by link”, the link stops working for everyone.",
     "personWhatsappText": "Hi! {{owner}} is sharing the photos of {{name}} with you on MyMedia. Tap here to see them (no account needed):\n{{link}}",
     "personStopText": "The link to the photos of {{name}} will stop working for everyone, and each photo stops being shared. Nothing is deleted. You can create a new link later.",
-    "personSentTitle": "People shared by a link"
+    "personSentTitle": "People shared by a link",
+    "selectionButton": "Link",
+    "selectionTitle_one": "Share this photo by a link",
+    "selectionTitle_other": "Share these {{count}} photos by a link",
+    "selectionIntro": "Anyone with the link sees these photos and videos, without signing in. They see nothing else of your MyMedia. The link shows them as they are now: to add others later, make another link.",
+    "selectionName": "Title of the link",
+    "selectionDefaultName_one": "1 photo",
+    "selectionDefaultName_other": "{{count}} photos",
+    "selectionWarning": "To stop it: Share → By a link → “Stop sharing by link”, the link stops working for everyone.",
+    "selectionWhatsappText": "Hi! {{owner}} is sharing photos with you on MyMedia: “{{name}}”. Tap here to see them (no account needed):\n{{link}}",
+    "selectionStopText": "The link “{{name}}” will stop working for everyone, and its photos stop being shared (unless another link shows them). Nothing is deleted.",
+    "selectionSentTitle": "Photos shared by a link"
   },
   "install": {
     "menu": "Install the app",

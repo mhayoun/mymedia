@@ -1087,7 +1087,22 @@
     "personWarning": "תמונות קבוצתיות משותפות במלואן: גם האנשים האחרים בהן נראים. כדי להפסיק: „הפסקת השיתוף בקישור”, הקישור יפסיק לעבוד לכולם.",
     "personWhatsappText": "שלום! {{owner}} משתף איתך את התמונות של {{name}} ב-MyMedia. לחצו כאן כדי לראות (בלי חשבון):\n{{link}}",
     "personStopText": "הקישור לתמונות של {{name}} יפסיק לעבוד לכולם, וכל תמונה תפסיק להיות משותפת. שום דבר לא נמחק. אפשר ליצור קישור חדש מאוחר יותר.",
-    "personSentTitle": "אנשים ששותפו בקישור"
+    "personSentTitle": "אנשים ששותפו בקישור",
+    "selectionButton": "קישור",
+    "selectionTitle_one": "שיתוף התמונה בקישור",
+    "selectionTitle_two": "שיתוף {{count}} התמונות בקישור",
+    "selectionTitle_many": "שיתוף {{count}} התמונות בקישור",
+    "selectionTitle_other": "שיתוף {{count}} התמונות בקישור",
+    "selectionIntro": "כל מי שיש לו את הקישור רואה את התמונות והסרטונים האלה, בלי להתחבר. הוא לא רואה שום דבר אחר מה-MyMedia שלכם. הקישור מציג אותם כפי שהם עכשיו: כדי להוסיף אחרים בהמשך, צרו קישור נוסף.",
+    "selectionName": "כותרת הקישור",
+    "selectionDefaultName_one": "תמונה אחת",
+    "selectionDefaultName_two": "{{count}} תמונות",
+    "selectionDefaultName_many": "{{count}} תמונות",
+    "selectionDefaultName_other": "{{count}} תמונות",
+    "selectionWarning": "כדי להפסיק: שיתוף ← בקישור ← „הפסקת השיתוף בקישור”, והקישור יפסיק לעבוד לכולם.",
+    "selectionWhatsappText": "שלום! {{owner}} משתף איתך תמונות ב-MyMedia: „{{name}}”. לחצו כאן כדי לראות (בלי חשבון):\n{{link}}",
+    "selectionStopText": "הקישור „{{name}}” יפסיק לעבוד לכולם, והתמונות שלו יפסיקו להיות משותפות (אלא אם קישור אחר מציג אותן). שום דבר לא נמחק.",
+    "selectionSentTitle": "תמונות ששותפו בקישור"
   },
   "install": {
     "menu": "התקנת האפליקציה",

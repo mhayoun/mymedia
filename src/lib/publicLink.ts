@@ -18,8 +18,12 @@ export function publicLibraryIds(search = location.search): string[] | null {
 /** The address that shows one person's confirmed photos (the list file shared by ui/LinkShare's PersonLinkDialog). */
 export const personShareLink = (listFileId: string, origin = location.origin) => `${origin}/?person=${encodeURIComponent(listFileId)}`
 
-/** The person's list this page shows by a link, or null. */
+/** The address that shows photos chosen in a selection (the list file shared by share/personLink's shareSelection). */
+export const selectionShareLink = (listFileId: string, origin = location.origin) => `${origin}/?photos=${encodeURIComponent(listFileId)}`
+
+/** The list (a person's, or a selection's) this page shows by a link, or null. */
 export function publicPersonId(search = location.search): string | null {
-  const id = new URLSearchParams(search).get('person') ?? ''
+  const q = new URLSearchParams(search)
+  const id = q.get('person') ?? q.get('photos') ?? ''
   return ID.test(id) ? id : null
 }

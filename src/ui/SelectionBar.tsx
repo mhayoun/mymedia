@@ -1,4 +1,4 @@
-import { CalendarClock, CheckSquare, FolderInput, FolderPlus, HardDriveDownload, Minimize2, Pencil, RotateCcw, RotateCw, Trash2, UserPlus, X } from 'lucide-react'
+import { CalendarClock, CheckSquare, FolderInput, FolderPlus, HardDriveDownload, Link2, Minimize2, Pencil, RotateCcw, RotateCw, Trash2, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { app, useApp } from '../store'
@@ -8,19 +8,21 @@ import { CompressDialog } from './CompressDialog'
 import { DiskBackupDialog } from './DiskBackup'
 import { canWalkFolders } from '../import/folderWalk'
 import { DateDialog } from './DateDialog'
+import { SelectionLinkDialog } from './LinkShare'
 import { ConfirmDialog, PromptDialog } from './Dialog'
 import { MoveMediaDialog } from './MoveMediaDialog'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Library, LibraryItem } from './useLibrary'
 import type { People } from './usePeople'
 
-type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'backup' | 'date' | 'delete' | null
+type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'backup' | 'date' | 'link' | 'delete' | null
 
 /** Actions on the selected media (bottom bar). */
 export function SelectionBar({ lib, people, items, parentId }: { lib: Library; people: People; items: LibraryItem[]; parentId: string }) {
   const { t } = useTranslation()
   const selection = useApp((s) => s.selection)
   const set = useApp((s) => s.set)
+  const readOnly = useApp((s) => s.readOnly)
   const [action, setAction] = useState<Action>(null)
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null)
   useEffect(() => {
@@ -102,6 +104,11 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
                 <HardDriveDownload size={16} /> <span className="only-desktop">{t('backup.button')}</span>
               </button>
             )}
+            {!readOnly && (
+              <button className="btn" onClick={() => setAction('link')} title={t('share.selectionButton')}>
+                <Link2 size={16} /> <span className="only-desktop">{t('share.selectionButton')}</span>
+              </button>
+            )}
             <button className="btn" onClick={() => setAction('date')} title={t('dates.change')}>
               <CalendarClock size={16} /> <span className="only-desktop">{t('dates.change')}</span>
             </button>
@@ -112,6 +119,7 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         )}
       </div>
 
+      {action === 'link' && <SelectionLinkDialog ids={ids} onClose={() => setAction(null)} />}
       {action === 'date' && <DateDialog recs={selectedItems.map((i) => i.rec)} onClose={() => setAction(null)} onDone={done} />}
       {action === 'move' && <MoveMediaDialog lib={lib} ids={ids} onDone={done} onClose={() => setAction(null)} />}
       {action === 'newAlbum' && (
