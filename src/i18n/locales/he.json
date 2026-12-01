@@ -180,6 +180,8 @@
     "noOriginal": "Google Drive כבר לא שומר את המקור של התמונה הזו: קיימת רק הגרסה הדחוסה.",
     "downloadFailed": "ההורדה נכשלה. בדקו את החיבור ונסו שוב.",
     "shareFailed": "לא ניתן היה לשתף. בדקו את החיבור ונסו שוב.",
+    "shareWhatsappWeb": "WhatsApp Web",
+    "shareDesktopHint": "בדפדפן הזה אין תפריט שיתוף לקבצים. WhatsApp Web ייפתח בכרטיסייה חדשה והקובץ יישמר בתיקיית ההורדות: צרפו אותו שם עם 📎.",
     "openInDrive": "פתיחה ב-Google Drive",
     "openDocument": "פתיחת המסמך (כל העמודים)",
     "downloading": "מוריד {{percent}}",

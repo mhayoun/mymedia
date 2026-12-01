@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -215,8 +215,28 @@ function ShareButton({ item }: { item: LibraryItem }) {
   // Downloaded, but the browser no longer counts the first tap (iPhone after a long
   // download): a second tap shares it.
   const [ready, setReady] = useState<File | null>(null)
+  // A computer without a Share menu for files: WhatsApp Web, the file saved to attach it there.
+  const [desktop, setDesktop] = useState(false)
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
+
+  /** WhatsApp Web opens (in the tap, or the browser blocks it) while the file is saved, to attach it there. */
+  const toWhatsappWeb = async () => {
+    window.open('https://web.whatsapp.com/', '_blank', 'noopener')
+    setDesktop(false)
+    abort.current = new AbortController()
+    setProgress(0)
+    try {
+      saveToDevice(await loadOriginal(rec, setProgress, abort.current.signal), rec.name)
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        console.warn('[MyMedia] share download failed', e)
+        app().set({ toast: { key: 'viewer.shareFailed' } })
+      }
+    } finally {
+      setProgress(null)
+    }
+  }
 
   const share = async (file: File) => {
     setReady(null)
@@ -241,6 +261,7 @@ function ShareButton({ item }: { item: LibraryItem }) {
 
   const start = async () => {
     if (progress !== null) return abort.current?.abort()
+    if (!navigator.canShare?.({ files: [new File([''], rec.name, { type: rec.mimeType || 'image/jpeg' })] })) return setDesktop(true)
     abort.current = new AbortController()
     setProgress(0)
     try {
@@ -262,6 +283,19 @@ function ShareButton({ item }: { item: LibraryItem }) {
       <button className="icon-btn" onClick={() => void start()} aria-label={label} title={label}>
         {progress !== null ? <Loader2 className="spin" /> : <Share2 />}
       </button>
+      {desktop && (
+        <Modal title={t('viewer.share')} onClose={() => setDesktop(false)}>
+          <p className="hint">{t('viewer.shareDesktopHint')}</p>
+          <div className="actions">
+            <button className="btn ghost" onClick={() => setDesktop(false)}>
+              {t('common.cancel')}
+            </button>
+            <button className="btn primary" onClick={() => void toWhatsappWeb()}>
+              <MessageCircle size={16} /> {t('viewer.shareWhatsappWeb')}
+            </button>
+          </div>
+        </Modal>
+      )}
       {ready && (
         <Modal title={t('viewer.share')} onClose={() => setReady(null)}>
           <p>{t('viewer.shareReady')}</p>

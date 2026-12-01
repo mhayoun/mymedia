@@ -179,6 +179,8 @@
     "noOriginal": "Google Drive no longer keeps this photo's original: only the compressed version exists.",
     "downloadFailed": "The download failed. Check the connection and try again.",
     "shareFailed": "Sharing could not be done. Check the connection and try again.",
+    "shareWhatsappWeb": "WhatsApp Web",
+    "shareDesktopHint": "This browser has no Share menu for files. WhatsApp Web opens in a new tab and the file is saved to your Downloads folder: attach it there with 📎.",
     "openInDrive": "Open in Google Drive",
     "openDocument": "Open the document (all pages)",
     "downloading": "Downloading {{percent}}",
