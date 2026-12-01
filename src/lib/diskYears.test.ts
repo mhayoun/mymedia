@@ -11,9 +11,16 @@ describe('leadingYear', () => {
     expect(leadingYear('2015-Ski', 2026)).toBe(2015)
     expect(leadingYear('2015', 2026)).toBe(2015)
   })
-  it('ignores other numbers and years elsewhere', () => {
+  it('reads a year anywhere in the name', () => {
+    expect(leadingYear('Ski_2015', 2026)).toBe(2015)
+    expect(leadingYear('My Pictures2007', 2026)).toBe(2007)
+    expect(leadingYear('Vacances 2015 Eilat', 2026)).toBe(2015)
+    expect(leadingYear('2015 Ski 2015', 2026)).toBe(2015)
+  })
+  it('ignores other numbers, and names with several years', () => {
     expect(leadingYear('20150_Ski', 2026)).toBeNull()
-    expect(leadingYear('Ski_2015', 2026)).toBeNull()
+    expect(leadingYear('IMG_20150612', 2026)).toBeNull()
+    expect(leadingYear('2014-2016', 2026)).toBeNull()
     expect(leadingYear('1975_Old', 2026)).toBeNull()
     expect(leadingYear('2030_Future', 2026)).toBeNull()
     expect(leadingYear('Divers', 2026)).toBeNull()

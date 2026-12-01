@@ -1,5 +1,5 @@
 // "Disk years" (from Tree suggestion, once a folder of the computer is read with Chrome / Edge): in the folders
-// named with their year first ("2015_Ski"), the photos and videos whose own date (EXIF, video header, name) is
+// whose name holds a year ("2015_Ski", "Photos 2007"), the photos and videos whose own date (EXIF, video header, name) is
 // of another year, in three parts: a camera whose clock was never set (1st of January 1980…), a camera whose
 // clock was ahead (its date later than the copy of the file on the disk), and true dates of another year (to be
 // moved on the disk). The dates of the camera's mistakes already in MyMedia can be put in the folder's year (same

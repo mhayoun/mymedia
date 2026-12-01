@@ -1504,12 +1504,12 @@
     "stepPaths": "Mise à jour des dossiers d'origine…"
   },
   "diskYears": {
-    "offer": "Des photos ou des vidéos qui ne sont pas de la bonne année ? Dans les dossiers dont le nom commence par l'année (« 2015_Ski »), MyMedia lit la date de chaque fichier et montre ceux d'une autre année.",
+    "offer": "Des photos qui ne sont pas de la bonne année ? MyMedia cherche, dans les dossiers dont le nom contient une année, les photos d'une autre année.",
     "button": "Dates du disque",
     "title": "Années dans « {{name}} »",
-    "intro": "Seuls les dossiers dont le nom commence par une année (« 2015_Ski », « 2015 Ski ») sont vérifiés. La date est celle de la photo (EXIF), de la vidéo, ou de son nom (« IMG_20150612 »). Les fichiers sont lus sur cet ordinateur. Le disque n'est jamais modifié ; dans MyMedia, rien ne change avant « Corriger ».",
+    "intro": "Cherche les photos qui ne sont pas de l'année de leur dossier (ex. un appareil mal réglé). Rien n'est modifié sans votre accord.",
     "checking": "Lecture des dates… {{done}} / {{total}}",
-    "noFolders": "Aucun dossier de ce dossier ne commence par une année (« 2015_Ski ») : rien à vérifier.",
+    "noFolders": "Aucun dossier ici n'a d'année dans son nom (« 2015_Ski », « Photos 2007 ») : rien à vérifier.",
     "none_one": "Tout est à la bonne année : {{count}} fichier vérifié dans {{folders}} dossier(s).",
     "none_other": "Tout est à la bonne année : {{count}} fichiers vérifiés dans {{folders}} dossier(s).",
     "found_one": "{{count}} fichier n'est pas de l'année de son dossier ({{folders}} dossier(s), {{checked}} fichiers vérifiés).",

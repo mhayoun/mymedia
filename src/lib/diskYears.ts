@@ -1,5 +1,5 @@
 // "Disk years" (from Tree suggestion, once a folder of the computer is read): the photos and videos of the
-// folders named with their year first ("2015_Ski", "2015 Ski", "2015-Ski") whose own date is of another
+// folders whose name holds a year ("2015_Ski", "Ski 2015", "My Pictures2007") whose own date is of another
 // year. Pure, tested.
 
 import type { WalkedFile } from './importPlan'
@@ -7,18 +7,20 @@ import type { WalkedFile } from './importPlan'
 const DAY = 24 * 3600 * 1000
 
 const FIRST = 1980
-/** A year at the very start of a name, alone (not the start of a longer number). */
-const LEADING = /^(19\d\d|20\d\d)(?!\d)/
+/** A year anywhere in a name, alone (not part of a longer number such as "20150612"). */
+const YEAR = /(?<!\d)(19\d\d|20\d\d)(?!\d)/g
 
-/** The year a folder's name starts with, or null. */
+/**
+ * The year a folder's name holds ("2015_Ski", "Ski 2015", "My Pictures2007"), or null: none, or several
+ * different ones ("2014-2016": its photos may be of any of them).
+ */
 export function leadingYear(name: string, now = new Date().getFullYear()): number | null {
-  const m = LEADING.exec(name.trim())
-  const y = m ? Number(m[1]) : NaN
-  return y >= FIRST && y <= now ? y : null
+  const years = new Set([...name.matchAll(YEAR)].map((m) => Number(m[1])).filter((y) => y >= FIRST && y <= now))
+  return years.size === 1 ? [...years][0] : null
 }
 
 /**
- * The folder that gives a file its year: the nearest one above it whose name starts with a year
+ * The folder that gives a file its year: the nearest one above it whose name holds a year
  * ("2015_Ski / Day 1 / IMG.jpg" → "2015_Ski", 2015). Null when no folder of its path has one.
  */
 export function folderYearOf(dirs: string[], now = new Date().getFullYear()): { dirs: string[]; year: number } | null {

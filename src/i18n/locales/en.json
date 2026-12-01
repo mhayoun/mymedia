@@ -1506,12 +1506,12 @@
     "stepPaths": "Updating the original folders…"
   },
   "diskYears": {
-    "offer": "Photos or videos that are not of the right year? In the folders whose name starts with the year (“2015_Ski”), MyMedia reads each file's date and shows those of another year.",
+    "offer": "Photos of the wrong year? In the folders whose name holds a year, MyMedia looks for the photos of another year.",
     "button": "Disk dates",
     "title": "Years in “{{name}}”",
-    "intro": "Only the folders whose name starts with a year (“2015_Ski”, “2015 Ski”) are checked. The date is the photo's (EXIF), the video's, or its name's (“IMG_20150612”). The files are read on this computer. The disk is never changed; in MyMedia, nothing changes before “Correct”.",
+    "intro": "Looks for the photos that are not of their folder's year (e.g. a camera set wrong). Nothing changes without your OK.",
     "checking": "Reading the dates… {{done}} / {{total}}",
-    "noFolders": "No folder in this folder starts with a year (“2015_Ski”): nothing to check.",
+    "noFolders": "No folder here has a year in its name (“2015_Ski”, “Photos 2007”): nothing to check.",
     "none_one": "Everything is of the right year: {{count}} file checked in {{folders}} folder(s).",
     "none_other": "Everything is of the right year: {{count}} files checked in {{folders}} folder(s).",
     "found_one": "{{count}} file is not of its folder's year ({{folders}} folder(s), {{checked}} files checked).",
