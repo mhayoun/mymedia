@@ -49,7 +49,7 @@ import { PersonDialog } from './PersonDialog'
 import { MisfiledView } from './MisfiledView'
 import { DuplicatesView } from './DuplicatesView'
 import { BlurryView } from './BlurryView'
-import { AlbumLinkDialog, PersonLinkDialog } from './LinkShare'
+import { AlbumLinkDialog, PersonLinkDialog, SelectionLinkDialog } from './LinkShare'
 import { MoveFolderDialog } from './MoveFolderDialog'
 import { AlbumsSelectDialog } from './AlbumsSelectDialog'
 import { canReadComputerFolder, TreeSuggestDialog } from './TreeSuggestDialog'
@@ -295,8 +295,12 @@ export function Shell() {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === 'albumLink' && <AlbumLinkDialog id={dialog.id} name={dialog.name} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'personLink' && <PersonLinkDialog personId={dialog.id} name={dialog.name} onClose={() => setDialog(null)} />}
+      {/* The title bar's 🔗: the photos selected, when there are; else the whole album or person. */}
+      {(dialog?.kind === 'albumLink' || dialog?.kind === 'personLink') && !!selection?.length && (
+        <SelectionLinkDialog ids={selection} defaultName={dialog.name} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'albumLink' && !selection?.length && <AlbumLinkDialog id={dialog.id} name={dialog.name} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'personLink' && !selection?.length && <PersonLinkDialog personId={dialog.id} name={dialog.name} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'move' && <MoveFolderDialog lib={lib} id={dialog.id} name={dialog.name} count={dialog.count} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'albumsSelect' &&
         (() => {
@@ -750,6 +754,7 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
   const setFilters = useApp((s) => s.setFilters)
   const settings = useApp((s) => s.settings)
   const updateSettings = useApp((s) => s.updateSettings)
+  const selectedCount = useApp((s) => s.selection?.length ?? 0)
   const readOnly = useApp((s) => s.readOnly)
   const hidden = !!settings.controlsHidden
   const toggle = () => updateSettings({ controlsHidden: !hidden })
@@ -837,8 +842,8 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
           </button>
           <button
             className="icon-btn small"
-            title={t('share.albumButton')}
-            aria-label={t('share.albumButton')}
+            title={selectedCount ? t('share.selectionTitle', { count: selectedCount }) : t('share.albumButton')}
+            aria-label={selectedCount ? t('share.selectionTitle', { count: selectedCount }) : t('share.albumButton')}
             onClick={() => onDialog({ kind: 'albumLink', id: folder.id, name: folder.name })}
           >
             <Link2 size={18} />
@@ -883,8 +888,8 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
         <span className="row">
           <button
             className="icon-btn small"
-            title={t('share.personButton')}
-            aria-label={t('share.personButton')}
+            title={selectedCount ? t('share.selectionTitle', { count: selectedCount }) : t('share.personButton')}
+            aria-label={selectedCount ? t('share.selectionTitle', { count: selectedCount }) : t('share.personButton')}
             onClick={() => onDialog({ kind: 'personLink', id: person.id, name: person.name! })}
           >
             <Link2 size={18} />

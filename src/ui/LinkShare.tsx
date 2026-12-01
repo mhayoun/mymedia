@@ -601,10 +601,11 @@ export function SentLinks() {
  * From the selection bar: the chosen photos and videos shared by a link, under a title. The link shows them
  * as they are now (choosing more later makes another link).
  */
-export function SelectionLinkDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
+export function SelectionLinkDialog({ ids, defaultName, onClose }: { ids: string[]; defaultName?: string; onClose: () => void }) {
   const { t } = useTranslation()
   const user = useApp((s) => s.user)
-  const [name, setName] = useState('')
+  // From an album's or a person's title bar: its name, to keep or change.
+  const [name, setName] = useState(defaultName ?? '')
   const [link, setLink] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [busy, setBusy] = useState(false)
