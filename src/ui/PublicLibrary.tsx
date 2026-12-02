@@ -58,8 +58,8 @@ type Kind = 'photo' | 'video' | 'document'
 const KINDS: Kind[] = ['photo', 'video', 'document']
 const kindOf = (f: PubFile): Kind => mediaTypeOf(f.mimeType, f.name) ?? 'photo'
 
-/** The date the photo was taken, as MyMedia knows it (its public label), else the camera's, else the upload. */
-const BY_YEAR = 'mymedia-public-by-year'
+// By year is the default; a new key so the choices made before it was ("All" by default) don't keep it away.
+const BY_YEAR = 'mymedia-public-by-year-2'
 
 /** The media in groups of one year, newest first (they come sorted by date); those without a date last. */
 function yearGroups(media: PubFile[]): { year: string; start: number; items: PubFile[] }[] {
@@ -73,6 +73,7 @@ function yearGroups(media: PubFile[]): { year: string; start: number; items: Pub
   return groups
 }
 
+/** The date the photo was taken, as MyMedia knows it (its public label), else the camera's, else the upload. */
 function takenAt(f: PubFile): string {
   const own = f.properties?.mymedia_date_set ?? f.properties?.mymedia_taken
   if (own) return own
@@ -277,7 +278,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   const [open, setOpen] = useState<number | null>(null)
   const [person, setPerson] = useState<{ owner: string; files: PubFile[] } | null>(null)
   // By year, or all together: the visitor's choice, kept on this device.
-  const [byYear, setByYear] = useState(() => localStorage.getItem(BY_YEAR) === '1')
+  const [byYear, setByYear] = useState(() => localStorage.getItem(BY_YEAR) !== '0')
   const [kind, setKind] = useState<'all' | Kind>('all')
   // The years' bar stays just under the header, whatever its height.
   const head = useRef<HTMLElement>(null)
