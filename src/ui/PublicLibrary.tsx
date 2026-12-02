@@ -54,6 +54,9 @@ const isFolder = (f: PubFile) => f.mimeType === FOLDER_MIME
 const isMedia = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) !== null
 const isDocument = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) === 'document'
 const isVideo = (f: PubFile) => f.mimeType.startsWith('video/')
+type Kind = 'photo' | 'video' | 'document'
+const KINDS: Kind[] = ['photo', 'video', 'document']
+const kindOf = (f: PubFile): Kind => mediaTypeOf(f.mimeType, f.name) ?? 'photo'
 
 /** The date the photo was taken, as MyMedia knows it (its public label), else the camera's, else the upload. */
 const BY_YEAR = 'mymedia-public-by-year'
@@ -275,6 +278,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   const [person, setPerson] = useState<{ owner: string; files: PubFile[] } | null>(null)
   // By year, or all together: the visitor's choice, kept on this device.
   const [byYear, setByYear] = useState(() => localStorage.getItem(BY_YEAR) === '1')
+  const [kind, setKind] = useState<'all' | Kind>('all')
   // The years' bar stays just under the header, whatever its height.
   const head = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -364,7 +368,11 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   }, [key, path])
 
   const folders = (files ?? []).filter(isFolder).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-  const media = (files ?? []).filter(isMedia).sort((a, b) => takenAt(b).localeCompare(takenAt(a)))
+  const allMedia = (files ?? []).filter(isMedia).sort((a, b) => takenAt(b).localeCompare(takenAt(a)))
+  // All, or only the photos, the videos or the documents: only when there are several kinds here.
+  const kinds = KINDS.map((k) => ({ kind: k, count: allMedia.filter((f) => kindOf(f) === k).length })).filter((k) => k.count > 0)
+  const only = kind !== 'all' && kinds.some((k) => k.kind === kind) ? kind : 'all'
+  const media = only === 'all' ? allMedia : allMedia.filter((f) => kindOf(f) === only)
 
   useEffect(() => {
     const id = wanted.current
@@ -471,6 +479,18 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
           {media.length > 0 && (
             <div className="pub-count-row">
               <p className="hint pub-count">{t('publicLib.count', { count: media.length })}</p>
+              {kinds.length > 1 && (
+                <div className="segmented">
+                  <button aria-pressed={only === 'all'} onClick={() => setKind('all')}>
+                    {t('publicLib.all')} <span className="hint">{allMedia.length}</span>
+                  </button>
+                  {kinds.map((k) => (
+                    <button key={k.kind} aria-pressed={only === k.kind} onClick={() => setKind(k.kind)}>
+                      {t(`publicLib.kind.${k.kind}`)} <span className="hint">{k.count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {groups.length > 1 && (
                 <div className="segmented">
                   <button aria-pressed={!byYear} onClick={() => chooseByYear(false)}>

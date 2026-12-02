@@ -1258,7 +1258,12 @@
     "downloadFailed": "The file could not be downloaded.",
     "all": "All",
     "byYear": "By year",
-    "noDate": "No date"
+    "noDate": "No date",
+    "kind": {
+      "photo": "Photos",
+      "video": "Videos",
+      "document": "Documents"
+    }
   },
   "autoCategories": {
     "weddings": "Weddings",

@@ -1256,7 +1256,12 @@
     "downloadFailed": "Le fichier n'a pas pu être téléchargé.",
     "all": "Tout",
     "byYear": "Par année",
-    "noDate": "Sans date"
+    "noDate": "Sans date",
+    "kind": {
+      "photo": "Photos",
+      "video": "Vidéos",
+      "document": "Documents"
+    }
   },
   "autoCategories": {
     "weddings": "Mariages",

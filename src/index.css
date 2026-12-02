@@ -193,6 +193,7 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .segmented button { border: none; background: var(--surface); padding: 6px 10px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
 .segmented button[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); }
+.segmented button[aria-pressed='true'] .hint { color: inherit; opacity: 0.8; }
 
 /* ---------- Gallery ---------- */
 /* The scrollbar's place is always kept: otherwise, at some widths, its appearing narrows the grid,

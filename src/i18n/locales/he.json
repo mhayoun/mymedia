@@ -1361,7 +1361,12 @@
     "downloadFailed": "לא ניתן היה להוריד את הקובץ.",
     "all": "הכול",
     "byYear": "לפי שנה",
-    "noDate": "ללא תאריך"
+    "noDate": "ללא תאריך",
+    "kind": {
+      "photo": "תמונות",
+      "video": "סרטונים",
+      "document": "מסמכים"
+    }
   },
   "autoCategories": {
     "weddings": "חתונות",
