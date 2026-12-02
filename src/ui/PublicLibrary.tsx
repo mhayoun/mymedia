@@ -56,6 +56,20 @@ const isDocument = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) === 'document
 const isVideo = (f: PubFile) => f.mimeType.startsWith('video/')
 
 /** The date the photo was taken, as MyMedia knows it (its public label), else the camera's, else the upload. */
+const BY_YEAR = 'mymedia-public-by-year'
+
+/** The media in groups of one year, newest first (they come sorted by date); those without a date last. */
+function yearGroups(media: PubFile[]): { year: string; start: number; items: PubFile[] }[] {
+  const groups: { year: string; start: number; items: PubFile[] }[] = []
+  media.forEach((f, i) => {
+    const year = /^\d{4}/.test(takenAt(f)) ? takenAt(f).slice(0, 4) : ''
+    const last = groups[groups.length - 1]
+    if (last?.year === year) last.items.push(f)
+    else groups.push({ year, start: i, items: [f] })
+  })
+  return groups
+}
+
 function takenAt(f: PubFile): string {
   const own = f.properties?.mymedia_date_set ?? f.properties?.mymedia_taken
   if (own) return own
@@ -259,6 +273,19 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   const [error, setError] = useState<'gone' | 'failed' | 'noKey' | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [person, setPerson] = useState<{ owner: string; files: PubFile[] } | null>(null)
+  // By year, or all together: the visitor's choice, kept on this device.
+  const [byYear, setByYear] = useState(() => localStorage.getItem(BY_YEAR) === '1')
+  // The years' bar stays just under the header, whatever its height.
+  const head = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = head.current
+    if (!el) return
+    const set = () => el.parentElement?.style.setProperty('--pub-head-h', `${el.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [error])
   const here = path[path.length - 1]?.id ?? rootId
   // A person's page: its list, completed by the thumbnails as they come.
   const files = here === PERSON ? (person?.files ?? null) : loaded
@@ -379,10 +406,26 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   }
 
   const shown = open === null ? null : media[open]
+  const groups = yearGroups(media)
+  function chooseByYear(on: boolean) {
+    setByYear(on)
+    localStorage.setItem(BY_YEAR, on ? '1' : '0')
+  }
+  const thumb = (f: PubFile, i: number) => (
+    <button key={f.id} className="pub-thumb" onClick={() => setOpen(i)} title={fmt.date(takenAt(f) || undefined)}>
+      <img loading="lazy" src={sized(f, 400)} alt={f.name} referrerPolicy="no-referrer" />
+      {isVideo(f) && <Play className="pub-play" size={22} />}
+      {isDocument(f) && (
+        <span className="doc-name">
+          <FileText size={12} /> <bdi>{f.name}</bdi>
+        </span>
+      )}
+    </button>
+  )
 
   return (
     <div className="pub">
-      <header className="pub-head">
+      <header className="pub-head" ref={head}>
         <img className="pub-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
         <div className="pub-title">
           <strong>{path[0]?.name ?? t('app.name')}</strong>
@@ -425,20 +468,42 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
               ))}
             </div>
           )}
-          {media.length > 0 && <p className="hint pub-count">{t('publicLib.count', { count: media.length })}</p>}
-          <div className="pub-grid">
-            {media.map((f, i) => (
-              <button key={f.id} className="pub-thumb" onClick={() => setOpen(i)} title={fmt.date(takenAt(f) || undefined)}>
-                <img loading="lazy" src={sized(f, 400)} alt={f.name} referrerPolicy="no-referrer" />
-                {isVideo(f) && <Play className="pub-play" size={22} />}
-                {isDocument(f) && (
-                  <span className="doc-name">
-                    <FileText size={12} /> <bdi>{f.name}</bdi>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          {media.length > 0 && (
+            <div className="pub-count-row">
+              <p className="hint pub-count">{t('publicLib.count', { count: media.length })}</p>
+              {groups.length > 1 && (
+                <div className="segmented">
+                  <button aria-pressed={!byYear} onClick={() => chooseByYear(false)}>
+                    {t('publicLib.all')}
+                  </button>
+                  <button aria-pressed={byYear} onClick={() => chooseByYear(true)}>
+                    {t('publicLib.byYear')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {byYear && groups.length > 1 ? (
+            <>
+              <nav className="pub-years">
+                {groups.map((g) => (
+                  <button key={g.year} className="btn" onClick={() => document.getElementById(`pub-year-${g.year || 'none'}`)?.scrollIntoView({ behavior: 'smooth' })}>
+                    {g.year || t('publicLib.noDate')} <span className="hint">{g.items.length}</span>
+                  </button>
+                ))}
+              </nav>
+              {groups.map((g) => (
+                <section key={g.year} id={`pub-year-${g.year || 'none'}`} className="pub-year">
+                  <h3>
+                    {g.year || t('publicLib.noDate')} <span className="hint">{t('publicLib.count', { count: g.items.length })}</span>
+                  </h3>
+                  <div className="pub-grid">{g.items.map((f, j) => thumb(f, g.start + j))}</div>
+                </section>
+              ))}
+            </>
+          ) : (
+            <div className="pub-grid">{media.map((f, i) => thumb(f, i))}</div>
+          )}
           {!folders.length && !media.length && <p className="hint pub-count">{t('publicLib.empty')}</p>}
         </>
       )}

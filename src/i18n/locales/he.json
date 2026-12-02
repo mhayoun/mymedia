@@ -1358,7 +1358,10 @@
     "shareReady": "שליחה",
     "download": "הורדה",
     "copyPhotoLink": "העתקת הקישור לתמונה הזו",
-    "downloadFailed": "לא ניתן היה להוריד את הקובץ."
+    "downloadFailed": "לא ניתן היה להוריד את הקובץ.",
+    "all": "הכול",
+    "byYear": "לפי שנה",
+    "noDate": "ללא תאריך"
   },
   "autoCategories": {
     "weddings": "חתונות",

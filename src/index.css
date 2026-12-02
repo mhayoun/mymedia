@@ -621,6 +621,13 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .pub-folders { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
 .pub-folder { display: inline-flex; align-items: center; gap: 6px; }
 .pub-count { padding: 12px 16px 0; margin: 0; }
+.pub-count-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-inline-end: 16px; }
+.pub-count-row .pub-count { padding-block-end: 0; }
+.pub-count-row .segmented { margin-block-start: 12px; }
+.pub-years { position: sticky; inset-block-start: var(--pub-head-h, 60px); z-index: 2; display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px; background: var(--bg); border-block-end: 1px solid var(--border); }
+.pub-years .btn { flex-shrink: 0; }
+.pub-year { scroll-margin-top: calc(var(--pub-head-h, 60px) + 56px); }
+.pub-year h3 { margin: 16px 16px 4px; display: flex; align-items: baseline; gap: 8px; }
 .pub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; padding: 8px 16px; }
 .pub-thumb { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--surface-2); cursor: pointer; overflow: hidden; border-radius: 4px; }
 .pub-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }

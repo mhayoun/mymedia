@@ -1253,7 +1253,10 @@
     "shareReady": "Envoyer",
     "download": "Télécharger",
     "copyPhotoLink": "Copier le lien de cette photo",
-    "downloadFailed": "Le fichier n'a pas pu être téléchargé."
+    "downloadFailed": "Le fichier n'a pas pu être téléchargé.",
+    "all": "Tout",
+    "byYear": "Par année",
+    "noDate": "Sans date"
   },
   "autoCategories": {
     "weddings": "Mariages",
