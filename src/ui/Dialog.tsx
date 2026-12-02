@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderExistsError } from '../drive/api'
+import { FolderExistsError, NotAllChildrenError } from '../drive/api'
 
 interface ModalProps {
   title: string
@@ -118,13 +118,18 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A link MyMedia cannot stop: to stop in Google Drive.
+  const [inDrive, setInDrive] = useState<string | null>(null)
   async function confirm() {
     setBusy(true)
     try {
       await onConfirm()
       onClose()
     } catch (ex) {
-      setError(ex instanceof FolderExistsError ? t('folders.exists') : t('errors.generic', { message: (ex as Error).message }))
+      if (ex instanceof NotAllChildrenError) {
+        setError(t('errors.notAllChildren'))
+        setInDrive(ex.fileId)
+      } else setError(ex instanceof FolderExistsError ? t('folders.exists') : t('errors.generic', { message: (ex as Error).message }))
       setBusy(false)
     }
   }
@@ -136,9 +141,15 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
         <button type="button" className="btn" onClick={onClose}>
           {t('common.cancel')}
         </button>
-        <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy} onClick={confirm}>
-          {confirmLabel}
-        </button>
+        {inDrive ? (
+          <a className="btn primary" href={`https://drive.google.com/open?id=${inDrive}`} target="_blank" rel="noopener noreferrer">
+            {t('errors.openInDrive')}
+          </a>
+        ) : (
+          <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy} onClick={confirm}>
+            {confirmLabel}
+          </button>
+        )}
       </div>
     </Modal>
   )

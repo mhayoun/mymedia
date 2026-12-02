@@ -230,6 +230,8 @@
     "syncFailed": "הטעינה מ-Google Drive נכשלה. יתבצע ניסיון חוזר.",
     "metaUnreadable": "אי אפשר לקרוא את הקובץ mymedia.json ב-Drive שלך. הוא לא שונה. אפשר לשחזר גרסה קודמת מ-Google Drive (קליק ימני ← ניהול גרסאות).",
     "generic": "משהו השתבש: {{message}}",
+    "notAllChildren": "Google לא מאפשר ל-MyMedia לבטל את הקישור הזה: התיקייה מכילה קבצים ש-MyMedia לא יצר (שהועלו ישירות ל-Drive, למשל). בטלו אותו ב-Google Drive: שיתוף ← גישה כללית ← מוגבלת ← סיום.",
+    "openInDrive": "פתיחה ב-Google Drive",
     "crashTitle": "MyMedia נעצר",
     "crashText": "שגיאה עצרה את הדף. התמונות והמידע שלך לא נפגעו. טענו מחדש כדי להמשיך; אם זה חוזר, העתיקו את ההודעה למטה.",
     "reload": "טעינה מחדש"

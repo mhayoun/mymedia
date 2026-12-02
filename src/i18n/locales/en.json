@@ -229,6 +229,8 @@
     "syncFailed": "Loading from Google Drive failed. It will be retried.",
     "metaUnreadable": "mymedia.json in your Drive cannot be read. It was not changed. Restore a previous version from Google Drive (right-click → Manage versions).",
     "generic": "Something went wrong: {{message}}",
+    "notAllChildren": "Google does not let MyMedia stop this link: this folder holds files MyMedia did not create (put straight into Drive, for example). Stop it in Google Drive: Share → General access → Restricted → Done.",
+    "openInDrive": "Open in Google Drive",
     "crashTitle": "MyMedia stopped",
     "crashText": "An error stopped the page. Your photos and information are not affected. Reload to go on; if it happens again, copy the message below.",
     "reload": "Reload"

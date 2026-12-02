@@ -705,8 +705,25 @@ export async function shareWithLink(id: string): Promise<void> {
   })
 }
 
+/**
+ * Google refuses to take a permission off a folder holding files this app did not create (MyMedia Free sees
+ * only its own files): it would come off them too. Only Google Drive itself can do it.
+ */
+export class NotAllChildrenError extends Error {
+  readonly fileId: string
+  constructor(fileId: string, message: string) {
+    super(message)
+    this.fileId = fileId
+  }
+}
+
 export async function removePermission(id: string, permissionId: string): Promise<void> {
-  await request(`${API}/files/${id}/permissions/${permissionId}?supportsAllDrives=true`, { method: 'DELETE' })
+  try {
+    await request(`${API}/files/${id}/permissions/${permissionId}?supportsAllDrives=true`, { method: 'DELETE' })
+  } catch (e) {
+    if (/write access to all of the children/i.test((e as Error).message)) throw new NotAllChildrenError(id, (e as Error).message)
+    throw e
+  }
 }
 
 // ---- Ownership transfer between two personal accounts ------------------------
