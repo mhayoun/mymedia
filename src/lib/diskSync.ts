@@ -285,8 +285,10 @@ export function planDiskSync(input: SyncInput): SyncPlan {
     if (used.has(m.id) || !m.imported) continue
     const p = placeOf(m.folderId, folders, rootId, hasChildren)
     const path = m.importedPath ? norm(m.importedPath) : null
+    // The folder read is in its path: where the disk is now ("/media/…/myBackup/My Pictures2013"), or by its
+    // name wherever the disk was then (imported from "E:\\myBackup\\My Pictures2013" on another computer).
     const fromDisk = path
-      ? (diskPath && path.startsWith(`${diskPath}/`)) || path.split('/')[0] === diskName
+      ? (diskPath && path.startsWith(`${diskPath}/`)) || (!!diskName && path.split('/').includes(diskName))
       : !!p && synced.has(p.album.id)
     if (fromDisk) missing.push({ mediaId: m.id, name: m.name, where: pathText(m.folderId, folders, rootId) })
   }

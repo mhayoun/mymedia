@@ -107,6 +107,21 @@ describe('planDiskSync', () => {
     expect(p.missing.map((m) => m.mediaId).sort()).toEqual(['gone', 'here'])
   })
 
+  it('files removed from a disk imported elsewhere (another computer, another letter) are listed', () => {
+    const p = planDiskSync({
+      ...input(
+        [disk(['anniv papa'], 'p1.jpg', 1)],
+        [
+          media('p1', 'p1.jpg', 1, 'anniv', { importedPath: 'E:\\myBackup\\My Pictures\\anniv papa' }),
+          media('gone', 'gone.jpg', 3, 'anniv', { importedPath: 'E:\\myBackup\\My Pictures\\anniv papa' }),
+          media('other', 'o.jpg', 5, 'anniv', { importedPath: 'D:\\Other\\anniv papa' }),
+        ],
+      ),
+      diskPath: '/media/moshe/02EE36E5EE36D121/myBackup/My Pictures',
+    })
+    expect(p.missing.map((m) => m.mediaId)).toEqual(['gone'])
+  })
+
   it('folders emptied by the moves', () => {
     const m = [media('a', 'a.jpg', 1, 'eg-nik'), media('b', 'b.jpg', 2, 'par'), media('c', 'c.jpg', 3, 'anniv')]
     expect(emptiedFolders(m, folders, R, new Set(['a']), new Set())).toEqual(['eg'])
