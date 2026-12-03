@@ -79,6 +79,22 @@ describe('planDiskSync', () => {
     expect(p.notInMyMedia).toBe(1)
   })
 
+  it('two folders of the disk that differ only by a capital are one album', () => {
+    const p = planDiskSync(
+      input(
+        [disk(['Paris'], 'p1.jpg', 1), disk(['Paris'], 'p2.jpg', 2), disk(['paris'], 'p3.jpg', 3)],
+        [media('p1', 'p1.jpg', 1, 'par'), media('p2', 'p2.jpg', 2, 'par'), media('p3', 'p3.jpg', 3, 'par')],
+      ),
+    )
+    expect(p.albums.map((a) => a.albumId)).toEqual(['par', 'par'])
+    expect(p.moves).toEqual([])
+  })
+
+  it('a second copy on the disk is not a file to import', () => {
+    const p = planDiskSync(input([disk(['Paris'], 'p1.jpg', 1), disk(['Louvre'], 'p1.jpg', 1), disk(['Louvre'], 'new.jpg', 9)], [media('p1', 'p1.jpg', 1, 'par')]))
+    expect(p).toMatchObject({ matched: 1, copies: 1, notInMyMedia: 1 })
+  })
+
   it('one photo moved to a new folder does not rename its old album', () => {
     const p = planDiskSync(
       input(

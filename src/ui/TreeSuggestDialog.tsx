@@ -102,10 +102,12 @@ export function TreeSuggestDialog(props: Props) {
   return <TreeSuggest {...props} track={track} />
 }
 
-function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly }: Props & { track: ImportTrack | null }) {
+function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: openedToSync }: Props & { track: ImportTrack | null }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const duration = useApproxDuration()
+  // Import chosen in the sync: this window becomes the usual one, with the albums to import.
+  const [syncOnly, setSyncOnly] = useState(!!openedToSync)
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [yearOn, setYearOn] = useState(savedYearFirst)
   const rootId = useApp((s) => s.rootId)!
@@ -569,6 +571,10 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly }
                     files={folder.files}
                     categoryOf={proposal.categoryOf}
                     yearFirst={yearOn}
+                    onImport={() => {
+                      setSyncOnly(false)
+                      setSyncing(false)
+                    }}
                     onClose={() => (syncOnly ? onClose() : setSyncing(false))}
                   />
                 )}

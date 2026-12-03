@@ -6,6 +6,7 @@
 // Pure, tested; ui/DiskSyncDialog applies it.
 
 import { mostYear, yearFirst } from './albumYear'
+import { nameKey } from './filename'
 import { albumOf, type WalkedFile } from './importPlan'
 import { folderChain, type FolderNode } from './tree'
 
@@ -88,7 +89,9 @@ export interface SyncPlan {
   paths: SyncPath[]
   /** Files of the disk found in MyMedia. */
   matched: number
-  /** Files of the disk's albums not found in MyMedia (not imported yet, or a copy of another one). */
+  /** Files of the disk's albums that are one more copy of a file found in MyMedia (nothing to import). */
+  copies: number
+  /** Files of the disk's albums not in MyMedia (not imported yet). */
   notInMyMedia: number
 }
 
@@ -164,12 +167,13 @@ export function planDiskSync(input: SyncInput): SyncPlan {
     if (m.originalSize && m.originalSize !== m.size) add(`${base(m.name)}|${m.originalSize}`, m)
   }
   const used = new Set<string>()
-  const groups = new Map<string, { files: { disk: WalkedFile; media: SyncMedia; sub: string[]; dir: string[] }[]; unmatched: number }>()
+  const groups = new Map<string, { files: { disk: WalkedFile; media: SyncMedia; sub: string[]; dir: string[] }[]; unmatched: number; copies: number }>()
   for (const f of input.disk) {
     const a = albumOf(f.dirs)
     if (!a) continue
-    const g = groups.get(a.name) ?? groups.set(a.name, { files: [], unmatched: 0 }).get(a.name)!
-    const candidates = (byKey.get(`${base(f.name)}|${f.size}`) ?? []).filter((m) => !used.has(m.id))
+    const g = groups.get(a.name) ?? groups.set(a.name, { files: [], unmatched: 0, copies: 0 }).get(a.name)!
+    const known = byKey.get(fileKey(f.name, f.size)) ?? []
+    const candidates = known.filter((m) => !used.has(m.id))
     // Two copies: the one already in an album of this name first.
     const m =
       candidates.find((c) => {
@@ -177,7 +181,8 @@ export function planDiskSync(input: SyncInput): SyncPlan {
         return p && isAlbumOf(p.album.name, a.name)
       }) ?? candidates[0]
     if (!m) {
-      g.unmatched++
+      if (known.length) g.copies++
+      else g.unmatched++
       continue
     }
     used.add(m.id)
@@ -253,6 +258,13 @@ export function planDiskSync(input: SyncInput): SyncPlan {
     else left.push(n)
   }
   for (const n of left) {
+    // Two folders of the disk with the same name for MyMedia ("2016_Efrat_Kita" and "2016_efrat_Kita"): one album.
+    const keys = [nameKey(n), nameKey(finalName(n))].filter(Boolean)
+    const shared = albumsOfMyMedia.find((f) => taken.has(f.id) && keys.includes(nameKey(f.name)))
+    if (shared) {
+      assign(n, shared)
+      continue
+    }
     const c = counts(n)
     const total = groups.get(n)!.files.length
     const [bestId, best] = [...c.entries()].filter(([id]) => !taken.has(id)).sort((x, y) => y[1] - x[1])[0] ?? ['', 0]
@@ -308,6 +320,7 @@ export function planDiskSync(input: SyncInput): SyncPlan {
     missing,
     paths,
     matched: used.size,
+    copies: [...groups.values()].reduce((n, g) => n + g.copies, 0),
     notInMyMedia: [...groups.values()].reduce((n, g) => n + g.unmatched, 0),
   }
 }

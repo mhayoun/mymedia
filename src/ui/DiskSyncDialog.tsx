@@ -2,13 +2,12 @@
 // like the disk after its folders were renamed, photos moved between folders, folders made or removed.
 // Only MyMedia changes (the disk is only read). Every change is shown first, each with its box.
 
-import { ArrowRight, FolderSync, Loader2 } from 'lucide-react'
+import { ArrowRight, Check, FolderSync, Loader2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { moveMedia } from '../classify/engine'
 import { db, type MediaRecord } from '../db/db'
 import { childrenQuery, folderNamed, FolderExistsError, listFiles } from '../drive/api'
-import { useFormat } from '../i18n/format'
 import { emptiedFolders, planDiskSync, type SyncMedia, type SyncPlan } from '../lib/diskSync'
 import type { WalkedFile } from '../lib/importPlan'
 import { FOLDER_MIME } from '../lib/media'
@@ -28,6 +27,8 @@ interface Props {
   files: WalkedFile[]
   categoryOf: (albumName: string) => string | null
   yearFirst: boolean
+  /** To the list of the folder's albums, to import those not in MyMedia. */
+  onImport: () => void
   onClose: () => void
 }
 
@@ -53,9 +54,8 @@ async function holdsFiles(id: string): Promise<boolean> {
   return false
 }
 
-export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirst, onClose }: Props) {
+export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirst, onImport, onClose }: Props) {
   const { t } = useTranslation()
-  const fmt = useFormat()
   const rootId = useApp((s) => s.rootId)!
   const [data, setData] = useState<Loaded | null>(null)
   // Boxes: renames and moves by album (index in plan.albums), the files no longer on the disk, the empty folders.
@@ -236,7 +236,6 @@ export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirs
 
   return (
     <Modal title={t('diskSync.title', { name: diskName })} onClose={step ? () => undefined : onClose}>
-      <p className="hint">{t('diskSync.intro')}</p>
       {!plan && !error && (
         <p>
           <Loader2 size={16} className="spin" /> {t('diskSync.comparing')}
@@ -246,9 +245,20 @@ export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirs
 
       {plan && !result && (
         <>
-          <p>{t('diskSync.matched', { count: plan.matched, files: fmt.number(files.length) })}</p>
-          {plan.notInMyMedia > 0 && <p className="hint">{t('diskSync.notInMyMedia', { count: plan.notInMyMedia })}</p>}
-          {nothing && <p className="ok-text">{t('diskSync.nothing')}</p>}
+          <p>
+            <Check size={16} /> {t('diskSync.matched', { count: plan.matched + plan.copies })}
+          </p>
+          {plan.notInMyMedia > 0 && (
+            <div className="tree-followed">
+              <p>
+                <strong>{t('diskSync.notInMyMedia', { count: plan.notInMyMedia })}</strong>
+              </p>
+              <button className="btn primary" disabled={!!step} onClick={onImport}>
+                <Upload size={16} /> {t('diskSync.import')}
+              </button>
+            </div>
+          )}
+          <p className={nothing ? 'ok-text' : 'hint'}>{t(nothing ? 'diskSync.nothing' : 'diskSync.intro')}</p>
 
           {renamed.length > 0 && (
             <section className="disk-sync-part">
@@ -273,7 +283,7 @@ export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirs
                   <label key={i} className="row disk-sync-album">
                     <input type="checkbox" checked={moves.has(i)} disabled={!!step} onChange={() => toggle(moves, setMoves, i)} />
                     <span>
-                      {t('diskSync.toAlbum', { count: list.length })} <strong><bdi>{[a.categoryName, a.name].filter(Boolean).join(' / ')}</bdi></strong>
+                      {t('diskSync.toAlbum', { count: list.length })} <strong><bdi>{[a.categoryName, a.name].filter(Boolean).join(' / ')}</bdi></strong>{' '}
                       {!a.albumId && <span className="tag auto">{t('diskSync.newAlbum')}</span>}
                       <br />
                       <span className="hint">
