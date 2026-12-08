@@ -882,3 +882,10 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .year-disk-part > .hint .tag {
   margin-inline-start: 0;
 }
+
+/* Take a photo (phones): a counter while photos wait to be sent. */
+.camera-btn { position: relative; }
+.camera-badge {
+  position: absolute; inset-block-start: -6px; inset-inline-end: -6px; min-inline-size: 18px; block-size: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 18px; text-align: center;
+}

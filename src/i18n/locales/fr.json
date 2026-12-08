@@ -710,7 +710,8 @@
     "groups": "Groupes Facebook",
     "imports": "Importations",
     "looseFiles": "Fichiers choisis",
-    "katiaFolder": "dossier Katia"
+    "katiaFolder": "dossier Katia",
+    "camera": "Prises avec MyMedia"
   },
   "newAlbum": {
     "in": "Dans",
@@ -1715,5 +1716,21 @@
     "failed_other": "{{count}} fichiers ne sont pas vérifiés :",
     "checkHint": "Vous pouvez ouvrir le dossier « {{disk}} » sur l'ordinateur pour regarder les photos. Rien n'a changé dans Google Drive ni dans MyMedia.",
     "thenImport": "Importer ces photos dans MyMedia"
+  },
+  "camera": {
+    "button": "Prendre une photo",
+    "added": "Photo ajoutée à « {{name}} »",
+    "addedTo": "Photo ajoutée à « {{detail}} »",
+    "another": "Encore une",
+    "notKept": "La photo n'a pas pu être gardée sur l'appareil : {{detail}}",
+    "albumGone": "L'album de la photo a été supprimé : elle est dans MyMedia, hors album.",
+    "waiting_one": "{{count}} photo en attente d'envoi",
+    "waiting_other": "{{count}} photos en attente d'envoi",
+    "waitingTitle_one": "{{count}} photo en attente",
+    "waitingTitle_other": "{{count}} photos en attente",
+    "waitingHint": "Elles sont gardées sur cet appareil jusqu'à ce que Google Drive les ait reçues entières. L'envoi reprend tout seul.",
+    "sending": "Envoi…",
+    "offline": "Pas de connexion : l'envoi reprendra au retour du réseau.",
+    "retry": "Réessayer maintenant"
   }
 }

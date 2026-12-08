@@ -9,7 +9,7 @@ export function useProvenanceLabel() {
   const fmt = useFormat()
   /** An import: "folder001 · 10 oct. 2026", or "אמא 8 · dossier Katia". */
   const importLabel = (i: ImportInfo) =>
-    `${i.from || t('provenance.looseFiles')} · ${i.via === 'katia' ? t('provenance.katiaFolder') : fmt.date(`${i.on}T12:00:00`)}`
+    `${i.via === 'camera' ? t('provenance.camera') : i.from || t('provenance.looseFiles')} · ${i.via === 'katia' ? t('provenance.katiaFolder') : fmt.date(`${i.on}T12:00:00`)}`
   const label = (e: ProvenanceEntry) => (e.on !== undefined ? importLabel({ from: e.label, on: e.on, via: e.via }) : e.label)
   /** Title of the screen showing one group or import. */
   const title = (lib: Library, key: string) => {

@@ -772,7 +772,8 @@
     "groups": "קבוצות פייסבוק",
     "imports": "ייבואים",
     "looseFiles": "קבצים שנבחרו",
-    "katiaFolder": "תיקייה מקטיה"
+    "katiaFolder": "תיקייה מקטיה",
+    "camera": "צולמו ב-MyMedia"
   },
   "newAlbum": {
     "in": "בתוך",
@@ -1848,5 +1849,21 @@
     "failed_other": "{{count}} קבצים לא נבדקו:",
     "checkHint": "אפשר לפתוח את התיקייה „{{disk}}“ במחשב ולהסתכל על התמונות. שום דבר לא השתנה ב-Google Drive או ב-MyMedia.",
     "thenImport": "ייבוא התמונות האלה ל-MyMedia"
+  },
+  "camera": {
+    "button": "צילום תמונה",
+    "added": "התמונה נוספה ל„{{name}}”",
+    "addedTo": "התמונה נוספה ל„{{detail}}”",
+    "another": "עוד אחת",
+    "notKept": "לא ניתן היה לשמור את התמונה במכשיר: {{detail}}",
+    "albumGone": "האלבום של התמונה נמחק: היא ב-MyMedia, מחוץ לאלבום.",
+    "waiting_one": "תמונה {{count}} ממתינה לשליחה",
+    "waiting_other": "{{count}} תמונות ממתינות לשליחה",
+    "waitingTitle_one": "תמונה {{count}} ממתינה",
+    "waitingTitle_other": "{{count}} תמונות ממתינות",
+    "waitingHint": "הן נשמרות במכשיר הזה עד ש-Google Drive קיבל אותן במלואן. השליחה ממשיכה מעצמה.",
+    "sending": "שולח…",
+    "offline": "אין חיבור: השליחה תמשיך כשהרשת תחזור.",
+    "retry": "לנסות שוב עכשיו"
   }
 }

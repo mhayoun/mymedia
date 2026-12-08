@@ -10,8 +10,8 @@ export interface ImportInfo {
   on: string
   /** Full path of the folder on the computer, typed by the user (the browser only gives its name). */
   path?: string
-  /** Folder imported into Katia, the earlier app (photos reduced by it). */
-  via?: 'katia'
+  /** Folder imported into Katia, the earlier app (photos reduced by it); or taken with MyMedia's camera button. */
+  via?: 'katia' | 'camera'
 }
 
 export interface ProvenanceEntry {
@@ -20,7 +20,7 @@ export interface ProvenanceEntry {
   label: string
   /** Import day (imports only; '' when unknown). */
   on?: string
-  via?: 'katia'
+  via?: 'katia' | 'camera'
   count: number
 }
 

@@ -222,15 +222,17 @@ function errorText(e: unknown): string {
 export async function runImport(
   items: ImportItem[],
   destId: string,
-  opts: { compress: boolean; keepFolders: boolean; from: string; path?: string },
+  opts: { compress: boolean; keepFolders: boolean; from: string; path?: string; via?: 'camera'; signal?: AbortSignal },
   onItem: (key: string, o: ImportOutcome) => void,
 ): Promise<{ count: number; before: number; after: number }> {
-  abort = new AbortController()
-  const signal = abort.signal
+  // With its own signal (the camera's waiting photos), it is not stopped by the import window's Cancel.
+  const own = opts.signal ? null : new AbortController()
+  if (own) abort = own
+  const signal = opts.signal ?? own!.signal
   const s = app().settings.compress
   const folderCache = new Map<string, string>()
   const d = db()
-  const imported = { from: opts.from, on: localIso(new Date()).slice(0, 10), ...(opts.path ? { path: opts.path } : {}) }
+  const imported = { from: opts.from, on: localIso(new Date()).slice(0, 10), ...(opts.path ? { path: opts.path } : {}), ...(opts.via ? { via: opts.via } : {}) }
   let count = 0
   let before = 0
   let after = 0
@@ -341,7 +343,7 @@ export async function runImport(
       }
     }
   } finally {
-    abort = null
+    if (own && abort === own) abort = null
     if (count) {
       await markMetaDirty()
       void syncNow() // brings in the new folders; then learning and classification

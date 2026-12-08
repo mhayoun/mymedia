@@ -712,7 +712,8 @@
     "groups": "Facebook groups",
     "imports": "Imports",
     "looseFiles": "Chosen files",
-    "katiaFolder": "Katia folder"
+    "katiaFolder": "Katia folder",
+    "camera": "Taken with MyMedia"
   },
   "newAlbum": {
     "in": "In",
@@ -1717,5 +1718,21 @@
     "failed_other": "{{count}} files are not checked:",
     "checkHint": "You can open the folder “{{disk}}” on the computer to look at the photos. Nothing changed in Google Drive or in MyMedia.",
     "thenImport": "Import these photos into MyMedia"
+  },
+  "camera": {
+    "button": "Take a photo",
+    "added": "Photo added to “{{name}}”",
+    "addedTo": "Photo added to “{{detail}}”",
+    "another": "Another one",
+    "notKept": "The photo could not be kept on the device: {{detail}}",
+    "albumGone": "The photo's album was deleted: it is in MyMedia, outside any album.",
+    "waiting_one": "{{count}} photo waiting to be sent",
+    "waiting_other": "{{count}} photos waiting to be sent",
+    "waitingTitle_one": "{{count}} photo waiting",
+    "waitingTitle_other": "{{count}} photos waiting",
+    "waitingHint": "They are kept on this device until Google Drive has received them whole. Sending resumes by itself.",
+    "sending": "Sending…",
+    "offline": "No connection: sending will resume when the network is back.",
+    "retry": "Try again now"
   }
 }

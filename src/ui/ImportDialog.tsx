@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Play, RefreshCw, X } from 'lucide-react'
+import { ArrowRight, Camera, Check, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Play, RefreshCw, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractFiles, FacebookFormatError, isFacebookZip, readFacebookZip, type FacebookExport } from '../import/facebook'
@@ -21,6 +21,8 @@ import { mostYear, yearFirst } from '../lib/albumYear'
 import { albumNameOf } from '../lib/cameraFolders'
 import { diskDirOf } from '../import/folderWalk'
 import { DriveImportDialog } from './DriveImportDialog'
+import { CameraInput, hasCamera } from './CameraButton'
+import { enqueuePhoto } from '../import/cameraQueue'
 import { FolderTreePicker } from './FolderTreePicker'
 import type { Library } from './useLibrary'
 
@@ -202,6 +204,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const [fromDrive, setFromDrive] = useState(false)
   const [treeOpen, setTreeOpen] = useState(false)
   const zipInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
   const canPickFolder = typeof window !== 'undefined' && 'webkitdirectory' in document.createElement('input') && !/Android|iPhone|iPad/i.test(navigator.userAgent)
 
   const nameOf = (id: string) => {
@@ -578,6 +581,11 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
             <button className="btn primary" onClick={() => filesInput.current?.click()}>
               <ImagePlus size={18} /> {t('import.chooseFiles')}
             </button>
+            {hasCamera() && (
+              <button className="btn" onClick={() => cameraInput.current?.click()}>
+                <Camera size={18} /> {t('camera.button')}
+              </button>
+            )}
             {canPickFolder && (
               <button className="btn" onClick={() => folderInput.current?.click()}>
                 <FolderOpen size={18} /> {t('import.chooseFolder')}
@@ -593,6 +601,18 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
           {zipError && <p className="error-text">{zipError}</p>}
           <p className="hint">{t('import.dateHint')}</p>
           <p className="hint">{t('facebook.hint')}</p>
+          <CameraInput
+            inputRef={cameraInput}
+            onPhoto={(f) => {
+              // Kept on the device and sent in the background (counter on the camera button of the top bar).
+              const name = destName
+              enqueuePhoto(f, destId).then(
+                () => useApp.getState().set({ toast: { key: 'camera.addedTo', detail: name } }),
+                (e) => useApp.getState().set({ toast: { key: 'camera.notKept', detail: e instanceof Error ? e.message : String(e) } }),
+              )
+              onClose()
+            }}
+          />
           <input ref={zipInput} type="file" multiple hidden accept=".zip,application/zip" onChange={(e) => void onZip(e.target.files ? [...e.target.files] : [])} />
           <input ref={filesInput} type="file" multiple hidden accept={`image/*,video/*,.heic,.heif,.mov,.avi,.3gp,.3g2,${Object.keys(DOC_EXT_MIME).map((e) => `.${e}`).join(',')}`} onChange={(e) => onFiles(e.target.files)} />
           <input

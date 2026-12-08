@@ -14,6 +14,8 @@ import { setLibraryForWarm } from '../sync/thumbs'
 import { findSharedLibraries, openLibrary } from '../sync/library'
 import { cancelSync, syncNow } from '../sync/engine'
 import { ActivityDialog } from './ActivityDialog'
+import { CameraButton, hasCamera } from './CameraButton'
+import { watchCameraQueue } from '../import/cameraQueue'
 import { CompressDialog } from './CompressDialog'
 import { DiskBackupDialog } from './DiskBackup'
 import { canWalkFolders } from '../import/folderWalk'
@@ -125,6 +127,12 @@ export function Shell() {
     else if (back) app().set({ shopOpen: true, shopResume: back })
   }, [rootId])
 
+  // Photos taken with the camera button and not yet in Drive: sent when the library is open, back online or shown again.
+  useEffect(() => {
+    if (!rootId || readOnly) return
+    return watchCameraQueue()
+  }, [rootId, readOnly])
+
   // Files shared to MyMedia from another app (Android Share menu).
   const [sharedReadOnly, setSharedReadOnly] = useState(false)
   // Android app: files shared while MyMedia is already open.
@@ -167,6 +175,7 @@ export function Shell() {
   const noSearch = [PEOPLE, MISFILED, DUPLICATES, BLURRY].includes(filters.categoryId ?? '')
   const addCompress = !readOnly && (
     <>
+      {hasCamera() && <CameraButton destId={currentFolderId ?? rootId!} destName={currentFolderId ? currentTitle : useApp.getState().settings.rootName} />}
       <button className="btn primary" onClick={() => setDialog({ kind: 'import', destId: currentFolderId ?? rootId! })} title={t('import.button')}>
         <ImagePlus size={16} />
         <span className="only-desktop">{t('import.button')}</span>

@@ -85,6 +85,25 @@ export interface KvRecord {
   value: unknown
 }
 
+/**
+ * A photo taken with MyMedia's camera button, kept on the device until Google
+ * Drive has it whole (see import/cameraQueue.ts): nothing is lost offline.
+ */
+export interface PendingUpload {
+  id: string
+  file: Blob
+  name: string
+  mimeType: string
+  lastModified: number
+  /** The album (or category, or root) shown when it was taken. */
+  destId: string
+  createdAt: number
+  attempts: number
+  /** Not tried again before (ms). */
+  nextTry: number
+  lastError?: string
+}
+
 export class MyMediaDB extends Dexie {
   media!: Table<MediaRecord, string>
   folders!: Table<FolderNode, string>
@@ -97,6 +116,7 @@ export class MyMediaDB extends Dexie {
   faceScans!: Table<{ id: string; version: string }, string>
   persons!: Table<PersonRecord, string>
   kv!: Table<KvRecord, string>
+  pendingUploads!: Table<PendingUpload, string>
 
   constructor(name: string) {
     super(name)
@@ -109,6 +129,7 @@ export class MyMediaDB extends Dexie {
     })
     this.version(2).stores({ embeddings: '&id' })
     this.version(3).stores({ faces: '&id, mediaId, personId', faceCrops: '&id', faceScans: '&id', persons: '&id' })
+    this.version(4).stores({ pendingUploads: '&id, createdAt' })
   }
 
   async getKv<T>(key: string): Promise<T | undefined> {
