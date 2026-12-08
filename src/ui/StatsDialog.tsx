@@ -6,6 +6,8 @@ import { useFormat } from '../i18n/format'
 import type { LabelStats } from '../lib/classifier'
 import { placementOf } from '../lib/tree'
 import { calibrate, evaluateSet } from '../ml/ml'
+import { stopIndexer } from '../ml/indexer'
+import { Brain, Pause } from 'lucide-react'
 import { useApp } from '../store'
 import { Modal } from './Dialog'
 import { MISFILED, type Library } from './useLibrary'
@@ -24,6 +26,7 @@ export function StatsDialog({ lib }: { lib: Library }) {
   const rootId = useApp((s) => s.rootId)!
   const set = useApp((s) => s.set)
   const setFilters = useApp((s) => s.setFilters)
+  const indexing = useApp((s) => s.indexing)
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -58,6 +61,17 @@ export function StatsDialog({ lib }: { lib: Library }) {
   return (
     <Modal wide title={t('stats.title')} onClose={() => set({ statsOpen: false })}>
       <div className="modal-scroll">
+        {/* The analysis in progress (the top bar shows only the brain). */}
+        {indexing && (
+          <div className="row">
+            <Brain size={16} className="pulse" />
+            <span>{t('classify.learning', { done: fmt.number(indexing.done), total: fmt.number(indexing.total) })}</span>
+            <button className="btn small" onClick={stopIndexer}>
+              <Pause size={14} /> {t('classify.pause')}
+            </button>
+          </div>
+        )}
+        {indexing && <p className="hint">{t('classify.learningHint')}</p>}
         {error && <p className="error-text">{error}</p>}
         {!result && !error && <p>{t('stats.computing')}</p>}
         {result && (

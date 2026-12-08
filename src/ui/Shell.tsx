@@ -1,4 +1,4 @@
-import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Pause, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
@@ -9,7 +9,6 @@ import { app, useApp, type User } from '../store'
 import { createAlbum, createCategory, deleteFolder, renameFolder } from '../sync/folders'
 import { cancelCompression } from '../compress/engine'
 import { subtreeIds } from '../lib/tree'
-import { stopIndexer } from '../ml/indexer'
 import { setLibraryForWarm } from '../sync/thumbs'
 import { findSharedLibraries, openLibrary } from '../sync/library'
 import { cancelSync, syncNow } from '../sync/engine'
@@ -531,22 +530,17 @@ function TopBar() {
         </>
       )}
       {indexing && !compressing && (
-        <>
-          <button
-            className="learning-pill"
-            aria-live="polite"
-            title={t('classify.learningHint')}
-            onClick={() => set({ statsOpen: true })}
-            style={{ '--pct': `${indexing.total ? Math.round((indexing.done / indexing.total) * 100) : 0}%` } as React.CSSProperties}
-          >
-            <Brain size={16} className="pulse" />
-            <span className="only-desktop">{t('classify.learning', { done: fmt.number(indexing.done), total: fmt.number(indexing.total) })}</span>
-            <span className="only-mobile-inline">{fmt.number(indexing.done)}/{fmt.number(indexing.total)}</span>
-          </button>
-          <button className="icon-btn small" onClick={stopIndexer} aria-label={t('classify.pause')} title={t('classify.pause')}>
-            <Pause size={16} />
-          </button>
-        </>
+        // Only the brain (it took the width of the photos): filled as it advances; the count and Pause are in the window it opens.
+        <button
+          className="learning-pill"
+          aria-live="polite"
+          aria-label={t('classify.learning', { done: fmt.number(indexing.done), total: fmt.number(indexing.total) })}
+          title={`${t('classify.learning', { done: fmt.number(indexing.done), total: fmt.number(indexing.total) })}\n${t('classify.learningHint')}`}
+          onClick={() => set({ statsOpen: true })}
+          style={{ '--pct': `${indexing.total ? Math.round((indexing.done / indexing.total) * 100) : 0}%` } as React.CSSProperties}
+        >
+          <Brain size={16} className="pulse" />
+        </button>
       )}
       {sync ? (
         <>
