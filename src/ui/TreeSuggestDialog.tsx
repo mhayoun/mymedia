@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, CircleHelp, Copy, Download, FolderOpen, FolderSync, FolderTree, Library as LibraryIcon, Loader2, RefreshCw, Upload } from 'lucide-react'
+import { CalendarCheck, Check, CircleHelp, Copy, Download, FolderOpen, FolderPlus, FolderSync, FolderTree, Library as LibraryIcon, Loader2, RefreshCw, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canRead, canWalkFolders, filesBelow, pickAndWalk, walkFolder, type FsDir, type WalkedFolder } from '../import/folderWalk'
@@ -14,7 +14,9 @@ import { mediaTypeOf } from '../lib/media'
 import { useApp } from '../store'
 import { createCategories, newFolder, putIntoCategories } from '../sync/folders'
 import { CategoryProposal, useCategoryProposal, type AlbumChecks, type CategoryChoice, type ChoiceKey, type ProposalAlbum } from './CategoryProposal'
-import { Modal } from './Dialog'
+import { Modal, PromptDialog } from './Dialog'
+import { sameFolderName } from '../drive/api'
+import { syncNow } from '../sync/engine'
 import { diskRootPath, type AlbumTarget } from './ImportDialog'
 import { DiskDuplicatesDialog } from './DiskDuplicatesDialog'
 import { DiskSyncDialog } from './DiskSyncDialog'
@@ -135,6 +137,28 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
   const [years, setYears] = useState(false)
   const [guide, setGuide] = useState(false)
   const readOnly = useApp((s) => s.readOnly)
+  // "New category": made in MyMedia at once (left here), then offered in each album's list.
+  const [newCategory, setNewCategory] = useState(false)
+  const newCategoryRow = !readOnly && (
+    <div className="tree-followed">
+      <p className="hint">{t('treeSuggest.newCategoryOffer')}</p>
+      <button className="btn" onClick={() => setNewCategory(true)}>
+        <FolderPlus size={16} /> {t('nav.newCategory')}
+      </button>
+      {newCategory && (
+        <PromptDialog
+          title={t('folders.newCategoryTitle')}
+          confirmLabel={t('common.create')}
+          validate={(v) => (lib.categories.some((c) => sameFolderName(c.name, v)) ? t('folders.exists') : null)}
+          onSubmit={async (v) => {
+            await newFolder(v, rootId)
+            void syncNow()
+          }}
+          onClose={() => setNewCategory(false)}
+        />
+      )}
+    </div>
+  )
 
   const plan = useMemo(() => (folder ? planAlbums(folder.files) : null), [folder])
   // MyMedia's files, to know which files of the disk are already in it (wherever they are).
@@ -548,6 +572,7 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
                     </button>
                   </div>
                 )}
+                {newCategoryRow}
                 {years && folder.handle && <DiskYearsDialog root={folder.handle} diskName={folder.name} files={folder.files} onClose={() => setYears(false)} />}
                 {duplicates && folder.handle && (
                   <DiskDuplicatesDialog
@@ -609,7 +634,12 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
                 {big && !folder.handle && <p className="hint">{t('treeSuggest.bigNoTrack')}</p>}
               </>
             )}
-            {source === 'library' && <p>{t('treeSuggest.libraryIntro', { count: lone.length })}</p>}
+            {source === 'library' && (
+              <>
+                <p>{t('treeSuggest.libraryIntro', { count: lone.length })}</p>
+                {newCategoryRow}
+              </>
+            )}
             {source === 'computer' && folder?.handle && leftAlbums.length > 0 && !reading && (
               <label className="radio-row">
                 <input type="checkbox" checked={yearOn} onChange={(e) => setYearOn(e.target.checked)} />
