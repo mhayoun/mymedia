@@ -1,6 +1,7 @@
 // Drive ⇄ local cache synchronisation.
 // First run: one full scan of the root tree. Afterwards: Drive Changes API only.
 
+import { pullFaces } from '../faces/store'
 import { rememberAccount } from '../auth/accounts'
 import { db, openDb, type MediaRecord } from '../db/db'
 import {
@@ -430,6 +431,8 @@ export function syncNow(options: { full?: boolean } = {}): Promise<void> {
       if (options.full || app().shared) await fullScan(rootId, signal)
       else await applyChanges(rootId, signal)
       if (app().phase === 'rootMissing') return
+      // The people first (for searching by person), beside the photos' infos, before the background work.
+      if (app().settings.facesEnabled) void pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
       app().set({ sync: { step: 'sync.metadata', done: 0, total: 0 } })
       await pullMeta(rootId)
       // Read-only: what the owner's devices wrote is shown as it is.

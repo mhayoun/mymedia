@@ -37,13 +37,15 @@ export function fromBase64(s: string): Int8Array {
   return out
 }
 
-export async function readRemote(rootId: string): Promise<{ fileId: string | null; data: FacesFile | null }> {
+export async function readRemote(rootId: string, skipVersion?: string): Promise<{ fileId: string | null; data: FacesFile | null; version?: string }> {
   const f = await findChildByName(rootId, FILE_NAME)
   if (!f) return { fileId: null, data: null }
+  // Already merged in this state (same file, nothing new loaded from Drive since): not downloaded again.
+  if (skipVersion && f.modifiedTime && pulledKey(f.modifiedTime) === skipVersion) return { fileId: f.id, data: null, version: f.modifiedTime }
   try {
     const data = JSON.parse(await downloadText(f.id)) as FacesFile
     if (data.format !== 'mymedia-faces' || data.model !== MODEL) return { fileId: f.id, data: null }
-    return { fileId: f.id, data }
+    return { fileId: f.id, data, version: f.modifiedTime }
   } catch {
     return { fileId: f.id, data: null }
   }
@@ -82,13 +84,24 @@ async function mergeIn(data: FacesFile): Promise<boolean> {
   return changed
 }
 
+let pageToken: string | undefined
+/** The file's Drive version with the device's state of the library: faces of photos not loaded yet are merged once they are. */
+function pulledKey(version: string): string {
+  return `${version}|${pageToken ?? ''}`
+}
+
 /** Gets the people and faces found on the user's other devices. */
 export function pullFaces(): Promise<boolean> {
   return serial(async () => {
     const rootId = app().rootId
     if (!rootId) return false
-    const { data } = await readRemote(rootId)
-    return data ? mergeIn(data) : false
+    const d = db()
+    pageToken = await d.getKv<string>('pageToken')
+    const { data, version } = await readRemote(rootId, await d.getKv<string>('facesPulled'))
+    if (!data) return false
+    const changed = await mergeIn(data)
+    if (version) await d.setKv('facesPulled', pulledKey(version))
+    return changed
   })
 }
 
@@ -111,6 +124,7 @@ export function saveFaces(): Promise<void> {
     if (fileId) await updateTextFile(fileId, text)
     else await createTextFile(FILE_NAME, rootId, text)
     await d.setKv('facesDirty', false)
+    await d.setKv('facesPulled', null)
     // The people shared by a link follow their confirmed photos (in the background).
     void import('../share/personLink').then((m) => m.refreshPersonShares()).catch((e) => console.warn('[MyMedia] person links', e))
   })
