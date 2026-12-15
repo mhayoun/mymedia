@@ -97,6 +97,31 @@ export interface TransferResult {
   /** Items that belong to another account (only their owner can give them). */
   skipped: number
   otherOwners: string[]
+  /** Where the photos received are now in this MyMedia: folder names from the root ([] = the root), and how many. */
+  places?: Place[]
+}
+
+export interface Place {
+  path: string[]
+  count: number
+}
+
+/** The folders of this MyMedia holding these photos (read after the sync), the fullest first. */
+async function placesOf(ids: Iterable<string>): Promise<Place[]> {
+  const d = db()
+  const rootId = app().rootId!
+  const folders = new Map((await d.folders.toArray()).map((f) => [f.id, f]))
+  const counts = new Map<string, Place>()
+  for (const r of await d.media.bulkGet([...ids])) {
+    if (!r) continue
+    const path = r.folderId === rootId ? [] : folderChain(r.folderId, folders, rootId)?.map((f) => f.name)
+    if (!path) continue
+    const key = JSON.stringify(path)
+    const p = counts.get(key) ?? { path, count: 0 }
+    p.count++
+    counts.set(key, p)
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.path.join('/').localeCompare(b.path.join('/')))
 }
 
 export interface TransferManifest {
@@ -434,7 +459,8 @@ export async function acceptTransfer(t: IncomingTransfer, onProgress: Progress):
   if (manifest.faces) await importFaces(manifest.faces)
   // Done: the transfer leaves the list. With items still to accept it stays, to try again.
   if (!failed) await trashFile(t.manifestId).catch(() => undefined)
-  return { total: all.length, failed, reason, skipped: 0, otherOwners: [] }
+  const places = await placesOf(all.filter((f) => f.mimeType !== FOLDER_MIME).map((f) => f.id))
+  return { total: all.length, failed, reason, skipped: 0, otherOwners: [], places }
 }
 
 // ---- Copy ---------------------------------------------------------------------
@@ -554,7 +580,7 @@ async function finishCopy(t: IncomingTransfer, copied: Map<string, string>, tota
   }
   // Done: leaves the list. With photos not copied it stays, to try again.
   if (!failed) await d.setKv(COPIES_DONE, [...((await d.getKv<string[]>(COPIES_DONE)) ?? []), copyKey(t)])
-  return { total, failed, reason, skipped: 0, otherOwners: [] }
+  return { total, failed, reason, skipped: 0, otherOwners: [], places: await placesOf(copied.values()) }
 }
 
 /** Folders this account shared for copying, still shared. */

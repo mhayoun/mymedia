@@ -16,6 +16,7 @@ import {
   TransferError,
   withdrawCopy,
   type IncomingTransfer,
+  type Place,
   type TransferResult,
 } from '../transfer/transfer'
 import { Modal } from './Dialog'
@@ -56,6 +57,7 @@ function Transfer({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
   const [result, setResult] = useState<string | null>(null)
+  const [places, setPlaces] = useState<Place[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [incoming, setIncoming] = useState<IncomingTransfer[] | null>(null)
   const [reclaimOpen, setReclaimOpen] = useState<null | 'list' | 'direct'>(null)
@@ -126,6 +128,11 @@ function Transfer({ onClose }: { onClose: () => void }) {
       sum.reason ??= r.reason
       sum.skipped += r.skipped
       sum.otherOwners = [...new Set([...sum.otherOwners, ...r.otherOwners])]
+      for (const p of r.places ?? []) {
+        const same = sum.places?.find((q) => q.path.join('/') === p.path.join('/'))
+        if (same) same.count += p.count
+        else (sum.places ??= []).push({ ...p })
+      }
     }
     setCurrent(null)
     return sum
@@ -134,12 +141,15 @@ function Transfer({ onClose }: { onClose: () => void }) {
   const run = async (fn: () => Promise<TransferResult>, okKey: string) => {
     setError(null)
     setResult(null)
+    setPlaces(null)
     setBusy({ done: 0, total: 0 })
     try {
       const r = await fn()
       const lines = [r.failed ? t('transfer.partly', { failed: r.failed, total: r.total, reason: r.reason ?? '?' }) : t(okKey, { count: r.total, email: email.trim() })]
       if (r.skipped) lines.push(t('transfer.skipped', { count: r.skipped, owners: r.otherOwners.join(', ') || '?' }))
       setResult(lines.join(' '))
+      // Received: where the photos are now (categories and albums), so they can be found.
+      setPlaces(r.places?.length ? [...r.places].sort((a, b) => b.count - a.count) : null)
     } catch (e) {
       console.error('[MyMedia] transfer failed', e)
       setError(
@@ -415,6 +425,18 @@ function Transfer({ onClose }: { onClose: () => void }) {
           </p>
         )}
         {result && <p className="ok-text">{result}</p>}
+        {places && (
+          <div className="ok-text">
+            {t('transfer.placedIn')}
+            <ul style={{ margin: '4px 0', paddingInlineStart: 20 }}>
+              {places.map((p) => (
+                <li key={p.path.join('/')}>
+                  <bdi>{p.path.length ? p.path.join(' / ') : t('transfer.rootPlace')}</bdi> — {t('transfer.photoCount', { count: p.count })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {error && <p className="error-text">{error}</p>}
       </div>
       {reclaimOpen && <ReclaimDialog direct={reclaimOpen === 'direct'} onClose={() => setReclaimOpen(null)} />}
