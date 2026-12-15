@@ -15,6 +15,7 @@ import { DOC_EXT_MIME } from '../lib/media'
 import { auth } from '../auth/google'
 import { recordImport } from '../import/importTrack'
 import { useApp } from '../store'
+import { BLUR_LEVEL, rememberSharpness, sharpnessOfFiles } from '../quality/cleanup'
 import { Modal } from './Dialog'
 import { CategoryProposal, useCategoryProposal, type CategoryChoice, type ProposalAlbum } from './CategoryProposal'
 import { mostYear, yearFirst } from '../lib/albumYear'
@@ -25,6 +26,9 @@ import { CameraInput, hasCamera } from './CameraButton'
 import { enqueuePhoto } from '../import/cameraQueue'
 import { FolderTreePicker } from './FolderTreePicker'
 import type { Library } from './useLibrary'
+
+/** Photos measured together for blurriness (one call to the worker). */
+const BLUR_CHUNK = 6
 
 interface Props {
   lib: Library
@@ -356,6 +360,46 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const duplicates = items.filter((i) => i.duplicate).length
   const replacements = items.filter((i) => i.replaces).length
 
+  // Blurred photos: measured on the device while the list is shown (and during the sending), never in the way.
+  // Only marked: the user decides (a night photo or a blurred background can be taken for blurred).
+  const [blurCheck, setBlurCheck] = useState(true)
+  const blurRef = useRef(new Map<string, number | null>())
+  const [blurTick, setBlurTick] = useState(0)
+  const toMeasure = useMemo(() => items.filter((i) => i.type === 'photo' && !i.duplicate), [items])
+  useEffect(() => {
+    if (!blurCheck) return
+    let stop = false
+    ;(async () => {
+      const todo = toMeasure.filter((i) => !blurRef.current.has(i.key))
+      for (let k = 0; k < todo.length && !stop; k += BLUR_CHUNK) {
+        const chunk = todo.slice(k, k + BLUR_CHUNK)
+        const scores = await sharpnessOfFiles(chunk.map((i) => i.file)).catch(() => chunk.map(() => null))
+        if (stop) return
+        chunk.forEach((i, j) => blurRef.current.set(i.key, scores[j]))
+        setBlurTick((n) => n + 1)
+      }
+    })()
+    return () => {
+      stop = true
+    }
+  }, [blurCheck, toMeasure])
+  const blurMeasured = blurCheck ? toMeasure.filter((i) => blurRef.current.has(i.key)).length : 0
+  const isBlurry = (i: ImportItem) => blurCheck && (blurRef.current.get(i.key) ?? Infinity) < BLUR_LEVEL
+  const blurry = useMemo(() => (blurCheck ? toMeasure.filter((i) => (blurRef.current.get(i.key) ?? Infinity) < BLUR_LEVEL) : []), [blurCheck, toMeasure, blurTick])
+  const blurryTicked = blurry.filter((i) => checked.has(i.key))
+  // The measures of the photos sent are kept: "Blurred photos" does not measure them again.
+  const blurSaved = useRef(new Set<string>())
+  useEffect(() => {
+    const out: { id: string; score: number }[] = []
+    for (const [key, o] of Object.entries(outcomes)) {
+      const score = blurRef.current.get(key)
+      if (o.status !== 'done' || !o.id || score == null || blurSaved.current.has(key)) continue
+      blurSaved.current.add(key)
+      out.push({ id: o.id, score })
+    }
+    if (out.length) void rememberSharpness(out).catch((e) => console.warn('[MyMedia] sharpness not kept', e))
+  }, [phase === 'done', blurTick])
+
   /** Each album: its folder as analysed, its name in MyMedia (year first if asked), its folders on the disk. */
   const albumPlan = useMemo(() => {
     if (!albums) return []
@@ -482,6 +526,15 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     const o = outcomes[i.key]
     if (phase === 'choose' || !checked.has(i.key)) {
       if (i.duplicate) return <span className="tag warn">{t(i.sameLook ? 'import.duplicateLook' : 'import.duplicate')}</span>
+      const blurTag = isBlurry(i) && <span className="tag warn">{t('import.blurry')}</span>
+      if (blurTag)
+        return (
+          <>
+            {blurTag}
+            <br />
+            {compress && i.estimate !== null ? <>{fmt.bytes(i.file.size)} {fmt.arrow} ≈ {fmt.bytes(i.estimate)}</> : fmt.bytes(i.file.size)}
+          </>
+        )
       if (i.replaces)
         return (
           <>
@@ -758,6 +811,40 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
                 <input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />
                 {t('import.compress')}
               </label>
+              {toMeasure.length > 0 && (
+                <>
+                  <label className="radio-row">
+                    <input type="checkbox" checked={blurCheck} onChange={(e) => setBlurCheck(e.target.checked)} />
+                    {t('import.blurCheck')}
+                  </label>
+                  {blurCheck && (
+                    <p className="hint row">
+                      {blurMeasured < toMeasure.length && (
+                        <>
+                          <Loader2 size={14} className="spin" />{' '}
+                          {t('import.blurChecking', { done: fmt.number(blurMeasured), total: fmt.number(toMeasure.length) })}{' '}
+                        </>
+                      )}
+                      {blurry.length > 0 && t('import.blurFound', { count: blurry.length })}
+                      {blurMeasured === toMeasure.length && blurry.length === 0 && t('import.blurNone')}
+                    </p>
+                  )}
+                  {blurryTicked.length > 0 && (
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        setChecked((c) => {
+                          const n = new Set(c)
+                          for (const i of blurryTicked) n.delete(i.key)
+                          return n
+                        })
+                      }
+                    >
+                      {t('import.blurUntick', { count: blurryTicked.length })}
+                    </button>
+                  )}
+                </>
+              )}
               {albums && (
                 <>
                   <label className="radio-row">

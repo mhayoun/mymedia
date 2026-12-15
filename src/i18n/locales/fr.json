@@ -429,6 +429,14 @@
     }
   },
   "import": {
+    "blurry": "Floue ?",
+    "blurCheck": "Vérifier les photos floues",
+    "blurChecking": "Vérification du flou : {{done}} / {{total}}",
+    "blurFound_one": "{{count}} photo semble floue.",
+    "blurFound_other": "{{count}} photos semblent floues.",
+    "blurNone": "Aucune photo floue.",
+    "blurUntick_one": "Ne pas importer la photo floue",
+    "blurUntick_other": "Ne pas importer les {{count}} floues",
     "originPath": "Dossier d'origine (facultatif)",
     "originPathHint": "Le navigateur ne donne que le nom du dossier. Pour garder où il était sur l'ordinateur, collez son chemin complet (dans Fichiers : Ctrl+L, puis copier).",
     "button": "Ajouter",

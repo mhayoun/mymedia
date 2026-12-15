@@ -16,6 +16,26 @@ export const NOT_DUPLICATES_KEY = 'notDuplicates'
 /** Photos the user said are not blurred. */
 export const NOT_BLURRY_KEY = 'notBlurry'
 const SHARPNESS_KEY = 'sharpness'
+/** Under this sharpness a photo is shown as blurred, unless the user moves the slider (and at import). */
+export const BLUR_LEVEL = 80
+
+/** Sharpness of files on the device (before an import): measured at the same size as the thumbnails, null if unreadable (HEIC…). */
+export function sharpnessOfFiles(files: Blob[]): Promise<(number | null)[]> {
+  return sharpnessIn(files)
+}
+
+/** Keeps the measures made at import, so "Blurred photos" does not measure these photos again. */
+export async function rememberSharpness(scores: { id: string; score: number }[]): Promise<void> {
+  if (!scores.length) return
+  const d = db()
+  const recs = await d.media.bulkGet(scores.map((s) => s.id))
+  const cache = (await d.getKv<Record<string, [string, number]>>(SHARPNESS_KEY)) ?? {}
+  scores.forEach((s, i) => {
+    const rec = recs[i]
+    if (rec) cache[s.id] = [mediaVersion(rec), s.score]
+  })
+  await d.setKv(SHARPNESS_KEY, cache)
+}
 
 export interface DuplicateSearch {
   pairs: Pair[]
