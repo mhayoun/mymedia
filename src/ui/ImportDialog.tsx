@@ -29,6 +29,7 @@ import type { Library } from './useLibrary'
 
 /** Photos measured together for blurriness (one call to the worker). */
 const BLUR_CHUNK = 6
+const BLUR_CHECK_KEY = 'mymedia.blurCheck'
 
 interface Props {
   lib: Library
@@ -362,7 +363,22 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
 
   // Blurred photos: measured on the device while the list is shown (and during the sending), never in the way.
   // Only marked: the user decides (a night photo or a blurred background can be taken for blurred).
-  const [blurCheck, setBlurCheck] = useState(true)
+  // Ticked by default; the user's last choice is kept on the device.
+  const [blurCheck, setBlurCheckState] = useState(() => localStorage.getItem(BLUR_CHECK_KEY) !== '0')
+  const setBlurCheck = (on: boolean) => {
+    setBlurCheckState(on)
+    try {
+      localStorage.setItem(BLUR_CHECK_KEY, on ? '1' : '0')
+    } catch {
+      // Storage unavailable: only for this time.
+    }
+  }
+  const blurOption = (
+    <label className="radio-row">
+      <input type="checkbox" checked={blurCheck} onChange={(e) => setBlurCheck(e.target.checked)} />
+      {t('import.blurCheck')}
+    </label>
+  )
   const blurRef = useRef(new Map<string, number | null>())
   const [blurTick, setBlurTick] = useState(0)
   const toMeasure = useMemo(() => items.filter((i) => i.type === 'photo' && !i.duplicate), [items])
@@ -651,6 +667,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               <Cloud size={18} /> {t('driveImport.button')}
             </button>
           </div>
+          {blurOption}
           {zipError && <p className="error-text">{zipError}</p>}
           <p className="hint">{t('import.dateHint')}</p>
           <p className="hint">{t('facebook.hint')}</p>
@@ -811,12 +828,9 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
                 <input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />
                 {t('import.compress')}
               </label>
+              {blurOption}
               {toMeasure.length > 0 && (
                 <>
-                  <label className="radio-row">
-                    <input type="checkbox" checked={blurCheck} onChange={(e) => setBlurCheck(e.target.checked)} />
-                    {t('import.blurCheck')}
-                  </label>
                   {blurCheck && (
                     <p className="hint row">
                       {blurMeasured < toMeasure.length && (
