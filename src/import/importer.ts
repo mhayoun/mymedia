@@ -70,7 +70,7 @@ export async function md5Of(file: Blob): Promise<string> {
 }
 
 /** Files read at the same time when the list is made (each MD5 in its own worker). */
-const PARALLEL_READS = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
+const PARALLEL_READS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 2 : Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
 
 interface Md5Worker {
   worker: Worker
@@ -276,11 +276,14 @@ export function cancelImport() {
 /** Files sent at the same time (more would only make Google slow MyMedia down). */
 const PARALLEL_UPLOADS = 3
 
-let videoChain: Promise<unknown> = Promise.resolve()
-/** A video is compressed alone: several at once would take too much memory on a phone. */
-function oneVideoAtATime<T>(task: () => Promise<T>): Promise<T> {
-  const run = videoChain.then(task, task)
-  videoChain = run.catch(() => undefined)
+let compressChain: Promise<unknown> = Promise.resolve()
+/**
+ * One file compressed at a time (the others are being sent meanwhile): a photo opened takes about 50 MB,
+ * several at once could make the page crash on phones.
+ */
+function oneCompressionAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = compressChain.then(task, task)
+  compressChain = run.catch(() => undefined)
   return run
 }
 
@@ -339,9 +342,10 @@ export async function runImport(
       if (opts.compress && item.estimate !== null) {
         onItem(item.key, { status: 'compressing', progress: 0 })
         // A file the browser cannot compress (unknown format, damaged…) is sent as it is.
-        const out = await (item.type === 'photo'
-          ? compressPhoto({ name, mimeType }, item.file, s)
-          : oneVideoAtATime(() => compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal))
+        const out = await oneCompressionAtATime(() =>
+          item.type === 'photo'
+            ? compressPhoto({ name, mimeType }, item.file, s)
+            : compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal),
         ).catch((e) => {
           if (signal.aborted) throw e
           console.warn('[MyMedia] not compressed, sent as it is', item.file.name, e)
