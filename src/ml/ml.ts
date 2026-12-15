@@ -36,6 +36,18 @@ function call<T>(req: Request, transfer: Transferable[] = []): Promise<T> {
   })
 }
 
+/**
+ * Closes the worker and gives back its memory (the analysis models hold hundreds of MB, never given
+ * back while it lives); the next call starts a new one. Calls still waiting fail.
+ */
+export function releaseMlWorker() {
+  if (!worker) return
+  worker.terminate()
+  worker = null
+  for (const p of pending.values()) p.reject(new Error('analysis stopped'))
+  pending.clear()
+}
+
 /** Fingerprint of an image (or the average of several video frames). */
 export function embed(images: Blob[]): Promise<Int8Array | null> {
   return call({ type: 'embed', images })

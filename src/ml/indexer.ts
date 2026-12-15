@@ -10,7 +10,7 @@ import { app, withStep } from '../store'
 import { afterScreenThumbs, driveThumbnail, isPhone, localPhotoPreview, previewsUnreadable } from '../sync/thumbs'
 import { videoKeyFrames } from '../sync/videoFrame'
 import { mediaVersion, pullIndex, saveIndex } from './indexStore'
-import { embed, findFacesIn } from './ml'
+import { embed, findFacesIn, releaseMlWorker } from './ml'
 
 const IMAGE_SIZE = 512
 /** Bigger pictures when looking for faces (small faces in group photos). */
@@ -108,8 +108,27 @@ async function finishRebuild() {
   await db().setKv('rebuilding', false)
 }
 
+let importing = 0
+
+/**
+ * While an import runs, the analysis waits and its memory is given back: both at once made the page
+ * crash (out of memory) after a few hundred photos. It starts again after the import's load.
+ */
+export async function whileImporting<T>(fn: () => Promise<T>): Promise<T> {
+  importing++
+  try {
+    stopIndexer()
+    await running?.catch(() => undefined)
+    releaseMlWorker()
+    return await fn()
+  } finally {
+    importing--
+  }
+}
+
 /** Starts (or joins) the background learning. */
 export function startIndexer(): Promise<void> {
+  if (importing) return Promise.resolve()
   if (running) {
     again = true
     return running

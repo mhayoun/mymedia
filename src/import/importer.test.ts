@@ -5,7 +5,8 @@ import type { ImportItem, ImportOutcome } from './importer'
 
 const state = { rootId: 'root', readOnly: false, set: vi.fn(), settings: { compress: { quality: 0.85, maxDimension: 3000, minGain: 0.1 } } }
 vi.mock('../store', () => ({ app: () => state }))
-vi.mock('../sync/engine', () => ({ syncNow: vi.fn(), toRecord: (f: { id: string }) => ({ id: f.id, md5: 'x', modifiedTime: 't' }) }))
+vi.mock('../ml/indexer', () => ({ startIndexer: vi.fn(), whileImporting: (fn: () => Promise<unknown>) => fn() }))
+vi.mock('../sync/engine', () => ({ holdAutoSync: (fn: () => Promise<unknown>) => fn(), syncNow: vi.fn(), toRecord: (f: { id: string }) => ({ id: f.id, md5: 'x', modifiedTime: 't' }) }))
 vi.mock('../sync/metaStore', () => ({ markMetaDirty: vi.fn(async () => undefined) }))
 vi.mock('./replace', () => ({ replaceContent: vi.fn() }))
 vi.mock('../compress/media', () => ({ canCompressVideo: async () => false, compressPhoto: vi.fn(), compressVideo: vi.fn(), localVideoDuration: vi.fn() }))

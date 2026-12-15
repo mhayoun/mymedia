@@ -16,7 +16,8 @@ import { localHeaderFix, mp4CreationTime } from '../lib/mp4'
 import { app } from '../store'
 import type { FacebookPost } from './facebook'
 import { replaceContent } from './replace'
-import { syncNow, toRecord } from '../sync/engine'
+import { holdAutoSync, syncNow, toRecord } from '../sync/engine'
+import { startIndexer, whileImporting } from '../ml/indexer'
 import { markMetaDirty } from '../sync/metaStore'
 
 export type DateSource = 'exif' | 'video' | 'name' | 'file' | 'facebook'
@@ -334,10 +335,30 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message || e.name : String(e)
 }
 
+type ImportOptions = { compress: boolean; keepFolders: boolean; from: string; path?: string; via?: 'camera'; signal?: AbortSignal }
+
 export async function runImport(
   items: ImportItem[],
   destId: string,
-  opts: { compress: boolean; keepFolders: boolean; from: string; path?: string; via?: 'camera'; signal?: AbortSignal },
+  opts: ImportOptions,
+  onItem: (key: string, o: ImportOutcome) => void,
+): Promise<{ count: number; before: number; after: number }> {
+  // A few photos (the camera's): the analysis goes on.
+  if (items.length <= FEW_FILES) return sendAll(items, destId, opts, onItem)
+  // Many: the analysis and the automatic loads wait (memory), then start again with the new photos.
+  try {
+    return await holdAutoSync(() => whileImporting(() => sendAll(items, destId, opts, onItem)))
+  } finally {
+    void startIndexer()
+  }
+}
+
+const FEW_FILES = 5
+
+async function sendAll(
+  items: ImportItem[],
+  destId: string,
+  opts: ImportOptions,
   onItem: (key: string, o: ImportOutcome) => void,
 ): Promise<{ count: number; before: number; after: number }> {
   // With its own signal (the camera's waiting photos), it is not stopped by the import window's Cancel.
