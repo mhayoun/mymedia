@@ -1,3 +1,4 @@
+import { useCleanupArea } from './CleanupScope'
 import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -160,6 +161,7 @@ export function Shell() {
   }, [rootId, shareTick])
 
   const personMedia = filters.personId ? people.byId.get(filters.personId)?.mediaIds : undefined
+  const cleanupArea = useCleanupArea(lib, people)
   // Folder shown (album or category), used by Add and Compress in the top bar.
   const specialView = [UNFILED, TO_CLASSIFY, AUTO, PEOPLE, MISFILED, DUPLICATES, BLURRY].includes(filters.categoryId ?? '') || !!filters.personId || !!filters.provenance
   const currentFolderId = filters.albumId ?? (!specialView && filters.categoryId && lib.folders.has(filters.categoryId) ? filters.categoryId : null)
@@ -235,9 +237,9 @@ export function Shell() {
           ) : filters.categoryId === MISFILED ? (
             <MisfiledView lib={lib} />
           ) : filters.categoryId === DUPLICATES ? (
-            <DuplicatesView lib={lib} />
+            <DuplicatesView lib={lib} area={cleanupArea} />
           ) : filters.categoryId === BLURRY ? (
-            <BlurryView lib={lib} />
+            <BlurryView lib={lib} area={cleanupArea} />
           ) : lib.ready && items.length === 0 ? (
             <EmptyState first={lib.items.length === 0} />
           ) : filters.categoryId === TO_CLASSIFY || filters.categoryId === AUTO ? (

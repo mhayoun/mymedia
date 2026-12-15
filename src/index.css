@@ -890,3 +890,5 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
   border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 18px; text-align: center;
 }
 .title-spin { margin-inline-start: 6px; vertical-align: -1px; opacity: .7; }
+.cleanup-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }
+.cleanup-scope > span { flex: 1; min-width: 0; }

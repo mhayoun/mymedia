@@ -8,6 +8,7 @@ import { app, useApp } from '../store'
 import { trashMedia } from '../sync/media'
 import { Thumb } from './Thumb'
 import type { Library } from './useLibrary'
+import { CleanupScopeBar, type CleanupArea } from './CleanupScope'
 import { Viewer } from './Viewer'
 
 const PAGE = 60
@@ -20,7 +21,7 @@ const DEFAULT_LEVEL = 80
  * "Blurred photos": the photos where nothing is sharp, most blurred first,
  * measured on the thumbnails already on the device.
  */
-export function BlurryView({ lib }: { lib: Library }) {
+export function BlurryView({ lib, area }: { lib: Library; area: CleanupArea | null }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const rootId = useApp((s) => s.rootId)!
@@ -40,20 +41,24 @@ export function BlurryView({ lib }: { lib: Library }) {
     const signal = { cancelled: false }
     ;(async () => {
       setNotBlurry(new Set((await db().getKv<string[]>(NOT_BLURRY_KEY)) ?? []))
-      const result = await measureSharpness(rootId, (done, total) => setProgress({ done, total }), signal)
+      setFound(null)
+      setProgress(null)
+      const result = await measureSharpness(rootId, (done, total) => setProgress({ done, total }), signal, area?.ids)
       if (!signal.cancelled) setFound(result)
     })().catch((e) => !signal.cancelled && setError(String(e)))
     return () => {
       signal.cancelled = true
     }
-  }, [rootId])
+    // Measured again when the part changes (or its photos come, e.g. a person's once the people are loaded).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rootId, area?.label, area?.ids.size])
 
   const items = useMemo(() => {
     if (!found) return []
     return lib.items
-      .filter((i) => !notBlurry.has(i.rec.id) && (found.scores.get(i.rec.id) ?? Infinity) < level)
+      .filter((i) => (!area || area.ids.has(i.rec.id)) && !notBlurry.has(i.rec.id) && (found.scores.get(i.rec.id) ?? Infinity) < level)
       .sort((a, b) => found.scores.get(a.rec.id)! - found.scores.get(b.rec.id)!)
-  }, [found, lib.items, level, notBlurry])
+  }, [found, lib.items, level, notBlurry, area])
   const selected = items.filter((i) => checked.has(i.rec.id)).map((i) => i.rec.id)
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -90,6 +95,7 @@ export function BlurryView({ lib }: { lib: Library }) {
   if (!found)
     return (
       <div className="review">
+        <CleanupScopeBar area={area} />
         <p className="review-bar">
           <Loader2 size={16} className="spin" />{' '}
           {progress?.total ? t('cleanup.blurComputing', { done: fmt.number(progress.done), total: fmt.number(progress.total) }) : t('common.loading')}
@@ -100,6 +106,7 @@ export function BlurryView({ lib }: { lib: Library }) {
   const visible = items.slice(0, shown)
   return (
     <div className="review">
+      <CleanupScopeBar area={area} />
       <div className="review-bar">
         <label className="cleanup-slider">
           {t('cleanup.severity')}

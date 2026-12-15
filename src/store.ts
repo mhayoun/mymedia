@@ -103,6 +103,15 @@ export interface Filters {
   compression?: import('./lib/search').CompressionState | null
   /** Date taken: a year "2024" or a month "2024-03" (lib/periods). */
   period?: string | null
+  /** Duplicates and blurred photos: what was chosen when they were opened (null: every media). */
+  scope?: CleanupScope | null
+}
+
+export interface CleanupScope {
+  categoryId: string | null
+  albumId: string | null
+  personId: string | null
+  provenance: string | null
 }
 
 interface AppState {

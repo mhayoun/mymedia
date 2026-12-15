@@ -79,9 +79,15 @@ export interface BlurSearch {
 const CHUNK = 40
 
 /** Measures the sharpness of every photo (kept on the device: only new photos are measured again). */
-export async function measureSharpness(rootId: string, onProgress: (done: number, total: number) => void, signal: { cancelled: boolean }): Promise<BlurSearch> {
+export async function measureSharpness(
+  rootId: string,
+  onProgress: (done: number, total: number) => void,
+  signal: { cancelled: boolean },
+  /** Only these media (a chosen album, person…); all when missing. */
+  only?: Set<string>,
+): Promise<BlurSearch> {
   const data = await loadData(rootId)
-  const photos = data.media.filter(isPhoto(data))
+  const photos = data.media.filter(isPhoto(data)).filter((r) => !only || only.has(r.id))
   const d = db()
   const cache = (await d.getKv<Record<string, [string, number]>>(SHARPNESS_KEY)) ?? {}
   const scores = new Map<string, number>()

@@ -1142,6 +1142,8 @@
   "cleanup": {
     "duplicates": "Doublons",
     "blurry": "Photos floues",
+    "scopeIn": "Dans :",
+    "scopeAll": "Tous les médias",
     "dupComputing": "Comparaison des photos entre elles…",
     "similarity": "Ressemblance minimale : {{n}} %",
     "dupHint_one": "1 groupe de photos qui se ressemblent. La meilleure (la plus grande) est gardée, les autres sont cochées pour la corbeille.",

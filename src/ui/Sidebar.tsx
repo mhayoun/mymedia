@@ -53,6 +53,20 @@ export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
     if (!hasChildren) set({ sidebarOpen: false })
   }
   const total = lib.items.length
+  // Duplicates and blurred photos look in what is chosen (album, category, provenance, person), else in every media.
+  const cleanup = (kind: string) => {
+    const f = filters
+    const inCleanup = f.categoryId === DUPLICATES || f.categoryId === BLURRY
+    const chosen = !!(f.personId || f.provenance || f.albumId || (f.categoryId && (f.categoryId === UNFILED || lib.folders.has(f.categoryId))))
+    const scope = inCleanup
+      ? (f.scope ?? null)
+      : chosen
+        ? { categoryId: f.categoryId, albumId: f.albumId, personId: f.personId ?? null, provenance: f.provenance ?? null }
+        : null
+    setClosed(null)
+    setFilters({ categoryId: kind, albumId: null, personId: null, provenance: null, scope })
+    set({ sidebarOpen: false })
+  }
   const [categoriesOpen, toggleCategories] = useFolded('categories')
   const [peopleOpen, togglePeople] = useFolded('people')
   const peopleLoading = useApp((s) => s.peopleLoading)
@@ -99,11 +113,11 @@ export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
         )}
         {!readOnly && (
           <>
-            <button className="nav-item" aria-current={filters.categoryId === DUPLICATES} onClick={() => select(DUPLICATES, null)}>
+            <button className="nav-item" aria-current={filters.categoryId === DUPLICATES} onClick={() => cleanup(DUPLICATES)}>
               <Copy size={18} />
               <span className="label">{t('cleanup.duplicates')}</span>
             </button>
-            <button className="nav-item" aria-current={filters.categoryId === BLURRY} onClick={() => select(BLURRY, null)}>
+            <button className="nav-item" aria-current={filters.categoryId === BLURRY} onClick={() => cleanup(BLURRY)}>
               <Focus size={18} />
               <span className="label">{t('cleanup.blurry')}</span>
             </button>

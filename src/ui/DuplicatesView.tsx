@@ -11,6 +11,7 @@ import { trashMedia } from '../sync/media'
 import { ConfirmDialog } from './Dialog'
 import { Thumb } from './Thumb'
 import type { Library, LibraryItem } from './useLibrary'
+import { CleanupScopeBar, type CleanupArea } from './CleanupScope'
 import { Viewer } from './Viewer'
 
 const PAGE = 30
@@ -26,7 +27,7 @@ function bestFirst(a: LibraryItem, b: LibraryItem): number {
  * resemblance above the chosen threshold). The best of each group is kept,
  * the others go to Drive's bin (30 days to get them back).
  */
-export function DuplicatesView({ lib }: { lib: Library }) {
+export function DuplicatesView({ lib, area }: { lib: Library; area: CleanupArea | null }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const rootId = useApp((s) => s.rootId)!
@@ -63,9 +64,11 @@ export function DuplicatesView({ lib }: { lib: Library }) {
     // Photos removed meanwhile are left out.
     const pairs = found.pairs.filter((p) => byId.has(p.a) && byId.has(p.b))
     return groupPairs(pairs, threshold / 100, dismissed)
+      // In a chosen part: the groups with at least one of its photos (the other copies can be elsewhere).
+      .filter((g) => !area || g.ids.some((id) => area.ids.has(id)))
       .map((g) => ({ ...g, items: g.ids.map((id) => byId.get(id)!).sort(bestFirst) }))
       .sort((a, b) => b.score - a.score || b.items.length - a.items.length)
-  }, [found, byId, threshold, dismissed])
+  }, [found, byId, threshold, dismissed, area])
 
   const toBin = (items: LibraryItem[]) =>
     items.filter((it, i) => (i === 0 ? drop.has(it.rec.id) : !keep.has(it.rec.id))).map((it) => it.rec.id)
@@ -134,6 +137,7 @@ export function DuplicatesView({ lib }: { lib: Library }) {
   if (!found)
     return (
       <div className="review">
+        <CleanupScopeBar area={area} />
         <p className="review-bar">
           <Loader2 size={16} className="spin" /> {t('cleanup.dupComputing')}
         </p>
@@ -145,6 +149,7 @@ export function DuplicatesView({ lib }: { lib: Library }) {
   const allBinSize = allBin.reduce((n, id) => n + (byId.get(id)?.rec.size ?? 0), 0)
   return (
     <div className="review">
+      <CleanupScopeBar area={area} />
       <div className="review-bar">
         <label className="cleanup-slider">
           {t('cleanup.similarity', { n: threshold })}

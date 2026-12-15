@@ -1144,6 +1144,8 @@
   "cleanup": {
     "duplicates": "Duplicates",
     "blurry": "Blurred photos",
+    "scopeIn": "In:",
+    "scopeAll": "All media",
     "dupComputing": "Comparing the photos with each other…",
     "similarity": "Minimum resemblance: {{n}} %",
     "dupHint_one": "1 group of photos that look alike. The best one (the largest) is kept, the others are ticked for the bin.",
