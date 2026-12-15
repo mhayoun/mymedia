@@ -276,6 +276,40 @@ export function cancelImport() {
 /** Files sent at the same time (more would only make Google slow MyMedia down). */
 const PARALLEL_UPLOADS = 3
 
+const COMPRESSING_KEY = 'mymedia.compressing'
+const CRASHED_KEY = 'mymedia.compressCrashed'
+
+function setCompressing(f: { md5: string; name: string } | null) {
+  try {
+    if (f) localStorage.setItem(COMPRESSING_KEY, JSON.stringify(f))
+    else localStorage.removeItem(COMPRESSING_KEY)
+  } catch {
+    // Storage unavailable: no protection, the import goes on.
+  }
+}
+
+/**
+ * Files whose compression made the page crash (the browser's decoder can kill the tab on some
+ * videos or huge images, with no error to catch): they are sent as they are from then on.
+ */
+function crashedFiles(): Set<string> {
+  try {
+    const list = JSON.parse(localStorage.getItem(CRASHED_KEY) ?? '[]') as { md5: string; name: string }[]
+    const left = localStorage.getItem(COMPRESSING_KEY)
+    if (left) {
+      const f = JSON.parse(left) as { md5: string; name: string }
+      localStorage.removeItem(COMPRESSING_KEY)
+      if (!list.some((x) => x.md5 === f.md5)) list.push(f)
+      localStorage.setItem(CRASHED_KEY, JSON.stringify(list.slice(-100)))
+      console.warn('[MyMedia] the page crashed while compressing this file: it is sent as it is', f.name)
+      app().set({ toast: { key: 'import.crashSkipped', detail: f.name } })
+    }
+    return new Set(list.map((x) => x.md5))
+  } catch {
+    return new Set()
+  }
+}
+
 let videoChain: Promise<unknown> = Promise.resolve()
 function oneVideoAtATime<T>(task: () => Promise<T>): Promise<T> {
   const run = videoChain.then(task, task)
@@ -312,6 +346,7 @@ export async function runImport(
   const signal = opts.signal ?? own!.signal
   const s = app().settings.compress
   const d = db()
+  const crashed = crashedFiles()
   const imported = { from: opts.from, on: localIso(new Date()).slice(0, 10), ...(opts.path ? { path: opts.path } : {}), ...(opts.via ? { via: opts.via } : {}) }
   let count = 0
   let before = 0
@@ -346,14 +381,20 @@ export async function runImport(
       let name = item.file.name
       let mimeType = item.mimeType
       let compressed = false
-      if (opts.compress && item.estimate !== null) {
+      if (opts.compress && item.estimate !== null && !crashed.has(item.md5)) {
         onItem(item.key, { status: 'compressing', progress: 0 })
         // A file the browser cannot compress (unknown format, damaged…) is sent as it is.
-        const out = await oneCompressionAtATime(() =>
-          item.type === 'photo'
-            ? compressPhoto({ name, mimeType }, item.file, s)
-            : compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal),
-        ).catch((e) => {
+        const out = await oneCompressionAtATime(async () => {
+          // Noted while it is compressed: if the page crashes on it, the next import sends it as it is.
+          setCompressing({ md5: item.md5, name: item.file.name })
+          try {
+            return await (item.type === 'photo'
+              ? compressPhoto({ name, mimeType }, item.file, s)
+              : compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal))
+          } finally {
+            setCompressing(null)
+          }
+        }).catch((e) => {
           if (signal.aborted) throw e
           console.warn('[MyMedia] not compressed, sent as it is', item.file.name, e)
           return null
