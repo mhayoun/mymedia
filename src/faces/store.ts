@@ -40,8 +40,9 @@ export function fromBase64(s: string): Int8Array {
 export async function readRemote(rootId: string, skipVersion?: string): Promise<{ fileId: string | null; data: FacesFile | null; version?: string }> {
   const f = await findChildByName(rootId, FILE_NAME)
   if (!f) return { fileId: null, data: null }
-  // Already merged in this state (same file, nothing new loaded from Drive since): not downloaded again.
-  if (skipVersion && f.modifiedTime && pulledKey(f.modifiedTime) === skipVersion) return { fileId: f.id, data: null, version: f.modifiedTime }
+  // Already merged (same file; when some of its photos were not on the device yet, nothing new loaded from Drive since):
+  // not downloaded again.
+  if (skipVersion && f.modifiedTime && (skipVersion === f.modifiedTime || skipVersion === pulledKey(f.modifiedTime, true))) return { fileId: f.id, data: null, version: f.modifiedTime }
   try {
     const data = JSON.parse(await downloadText(f.id)) as FacesFile
     if (data.format !== 'mymedia-faces' || data.model !== MODEL) return { fileId: f.id, data: null }
@@ -52,10 +53,12 @@ export async function readRemote(rootId: string, skipVersion?: string): Promise<
 }
 
 /** Merges the remote file into the local tables (newest change of each item wins). */
-async function mergeIn(data: FacesFile): Promise<boolean> {
+async function mergeIn(data: FacesFile): Promise<{ changed: boolean; waiting: boolean }> {
   const d = db()
   const media = new Map((await d.media.toArray()).map((m) => [m.id, m.md5 ?? m.modifiedTime]))
   let changed = false
+  // Faces of photos this device does not know yet: merged after a later load.
+  let waiting = false
   await d.transaction('rw', [d.persons, d.faces, d.faceScans], async () => {
     const persons = new Map((await d.persons.toArray()).map((p) => [p.id, p]))
     for (const p of data.persons) {
@@ -67,7 +70,10 @@ async function mergeIn(data: FacesFile): Promise<boolean> {
     }
     const faces = new Map((await d.faces.toArray()).map((f) => [f.id, f]))
     for (const f of data.faces) {
-      if (media.get(f.mediaId) !== f.version) continue
+      if (media.get(f.mediaId) !== f.version) {
+        if (!media.has(f.mediaId)) waiting = true
+        continue
+      }
       const cur = faces.get(f.id)
       if (!cur || f.updatedAt > cur.updatedAt) {
         await d.faces.put({ ...f, emb: fromBase64(f.emb) })
@@ -81,13 +87,13 @@ async function mergeIn(data: FacesFile): Promise<boolean> {
       }
     }
   })
-  return changed
+  return { changed, waiting }
 }
 
 let pageToken: string | undefined
-/** The file's Drive version with the device's state of the library: faces of photos not loaded yet are merged once they are. */
-function pulledKey(version: string): string {
-  return `${version}|${pageToken ?? ''}`
+/** The file's Drive version, with the device's state of the library when some of its photos were not loaded yet. */
+function pulledKey(version: string, waiting: boolean): string {
+  return waiting ? `${version}|${pageToken ?? ''}` : version
 }
 
 /** Gets the people and faces found on the user's other devices. */
@@ -101,8 +107,8 @@ export function pullFaces(): Promise<boolean> {
     try {
       const { data, version } = await readRemote(rootId, await d.getKv<string>('facesPulled'))
       if (!data) return false
-      const changed = await mergeIn(data)
-      if (version) await d.setKv('facesPulled', pulledKey(version))
+      const { changed, waiting } = await mergeIn(data)
+      if (version) await d.setKv('facesPulled', pulledKey(version, waiting))
       return changed
     } finally {
       app().set({ peopleLoading: false })
@@ -116,7 +122,7 @@ export function saveFaces(): Promise<void> {
     const d = db()
     if (!rootId || app().readOnly || !(await d.getKv<boolean>('facesDirty'))) return
     const { fileId, data } = await readRemote(rootId)
-    if (data) await mergeIn(data)
+    const merged = data ? await mergeIn(data) : null
     const file: FacesFile = {
       format: 'mymedia-faces',
       version: 1,
@@ -126,10 +132,11 @@ export function saveFaces(): Promise<void> {
       faces: (await d.faces.toArray()).map((f) => ({ ...f, emb: toBase64(f.emb) })),
     }
     const text = JSON.stringify(file)
-    if (fileId) await updateTextFile(fileId, text)
-    else await createTextFile(FILE_NAME, rootId, text)
+    const saved = fileId ? await updateTextFile(fileId, text) : await createTextFile(FILE_NAME, rootId, text)
     await d.setKv('facesDirty', false)
-    await d.setKv('facesPulled', null)
+    // What was just written is what this device has: not downloaded again at the next start.
+    pageToken = await d.getKv<string>('pageToken')
+    await d.setKv('facesPulled', saved.modifiedTime ? pulledKey(saved.modifiedTime, !!merged?.waiting) : null)
     // The people shared by a link follow their confirmed photos (in the background).
     void import('../share/personLink').then((m) => m.refreshPersonShares()).catch((e) => console.warn('[MyMedia] person links', e))
   })
