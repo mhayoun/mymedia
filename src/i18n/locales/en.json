@@ -442,7 +442,7 @@
     "originPath": "Original folder (optional)",
     "originPathHint": "The browser only gives the folder's name. To keep where it was on the computer, paste its full path (in Files: Ctrl+L, then copy).",
     "button": "Add",
-    "title": "Add photos and videos",
+    "title": "Add media (photos, videos, PDF…)",
     "to": "To:",
     "changeDest": "Another folder…",
     "intro": "Choose photos and videos from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date.",
