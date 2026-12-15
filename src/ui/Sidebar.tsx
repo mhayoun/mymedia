@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronRight, CircleHelp, Cloud, Copy, Crown, Download, Eye, Focus, Folder, FolderOpen, FolderTree, Gauge, Images, Inbox, MessagesSquare, MonitorDown, Plus, ScrollText, Send, Share2, Sparkles, Upload, Users, Wand2, Store } from 'lucide-react'
+import { CalendarDays, Loader2, ChevronDown, ChevronRight, CircleHelp, Cloud, Copy, Crown, Download, Eye, Focus, Folder, FolderOpen, FolderTree, Gauge, Images, Inbox, MessagesSquare, MonitorDown, Plus, ScrollText, Send, Share2, Sparkles, Upload, Users, Wand2, Store } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -55,6 +55,14 @@ export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
   const total = lib.items.length
   const [categoriesOpen, toggleCategories] = useFolded('categories')
   const [peopleOpen, togglePeople] = useFolded('people')
+  const peopleLoading = useApp((s) => s.peopleLoading)
+  // Beside the title while the people of the other devices come: the list can still grow.
+  const peopleTitle = (
+    <h2>
+      {t('faces.people')}
+      {peopleLoading && <Loader2 size={12} className="spin title-spin" aria-label={t('faces.updating')} />}
+    </h2>
+  )
 
   return (
     <>
@@ -135,11 +143,11 @@ export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
             {/* Read-only: the people the owner named, nothing to sort out (the arrow is on the title). */}
             {readOnly ? (
               <div className="nav-row">
-                <h2>{t('faces.people')}</h2>
+                {peopleTitle}
                 <FoldButton open={peopleOpen} label={t('faces.people')} onClick={togglePeople} />
               </div>
             ) : (
-              <h2>{t('faces.people')}</h2>
+              peopleTitle
             )}
             {!readOnly && <div className="nav-row">
               <button className="nav-item" aria-current={filters.categoryId === PEOPLE} onClick={() => select(PEOPLE, null)}>

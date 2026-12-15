@@ -511,6 +511,7 @@
     "unknownFace": "Unknown",
     "people": "People",
     "allPeople": "All people",
+    "updating": "Updating the people…",
     "toReview_one": "{{count}} to review",
     "toReview_other": "{{count}} to review",
     "unnamed": "Person without a name",

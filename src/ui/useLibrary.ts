@@ -1,7 +1,7 @@
 // Joins Drive records, folders and mymedia.json data into gallery items.
 
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
+import { useThrottledQuery } from './useThrottledQuery'
 import { db, hasDb, type MediaRecord } from '../db/db'
 import type { MediaMeta } from '../lib/metadata'
 import { ALBUM_SEPARATOR, folderChain, isReservedFolderName, placementOf, subtreeIds, type FolderNode, type Placement } from '../lib/tree'
@@ -54,13 +54,14 @@ export interface Library {
 export function useLibrary(): Library {
   const rootId = useApp((s) => s.rootId)
   const user = useApp((s) => s.user)
-  const data = useLiveQuery(
+  const data = useThrottledQuery(
     async () => {
       if (!hasDb()) return null
       const d = db()
       const [media, folders, meta] = await Promise.all([d.media.toArray(), d.folders.toArray(), d.meta.toArray()])
       return { media, folders, meta }
     },
+    ['media', 'folders', 'meta'],
     [user?.email, rootId],
   )
 

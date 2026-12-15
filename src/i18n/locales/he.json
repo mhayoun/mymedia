@@ -539,6 +539,7 @@
     "unknownFace": "לא ידוע",
     "people": "אנשים",
     "allPeople": "כל האנשים",
+    "updating": "מעדכן את האנשים…",
     "toReview_one": "אחד לבדיקה",
     "toReview_two": "{{count}} לבדיקה",
     "toReview_other": "{{count}} לבדיקה",

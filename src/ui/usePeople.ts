@@ -1,7 +1,7 @@
 // People (face groups) for the screens.
 
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
+import { useThrottledQuery } from './useThrottledQuery'
 import { db, hasDb, type FaceRecord, type PersonRecord } from '../db/db'
 import { useApp } from '../store'
 
@@ -34,12 +34,13 @@ const EMPTY: People = { ready: false, named: [], unnamed: [], single: [], byId: 
 export function usePeople(): People {
   const user = useApp((s) => s.user)
   const enabled = useApp((s) => s.settings.facesEnabled)
-  const data = useLiveQuery(
+  const data = useThrottledQuery(
     async () => {
       if (!hasDb()) return null
       const [faces, persons] = await Promise.all([db().faces.toArray(), db().persons.toArray()])
       return { faces, persons }
     },
+    ['faces', 'persons'],
     [user?.email],
   )
   return useMemo(() => {

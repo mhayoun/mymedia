@@ -97,11 +97,16 @@ export function pullFaces(): Promise<boolean> {
     if (!rootId) return false
     const d = db()
     pageToken = await d.getKv<string>('pageToken')
-    const { data, version } = await readRemote(rootId, await d.getKv<string>('facesPulled'))
-    if (!data) return false
-    const changed = await mergeIn(data)
-    if (version) await d.setKv('facesPulled', pulledKey(version))
-    return changed
+    app().set({ peopleLoading: true })
+    try {
+      const { data, version } = await readRemote(rootId, await d.getKv<string>('facesPulled'))
+      if (!data) return false
+      const changed = await mergeIn(data)
+      if (version) await d.setKv('facesPulled', pulledKey(version))
+      return changed
+    } finally {
+      app().set({ peopleLoading: false })
+    }
   })
 }
 

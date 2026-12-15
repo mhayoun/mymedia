@@ -509,6 +509,7 @@
     "unknownFace": "Inconnu",
     "people": "Personnes",
     "allPeople": "Toutes les personnes",
+    "updating": "Mise à jour des personnes…",
     "toReview_one": "{{count}} à voir",
     "toReview_other": "{{count}} à voir",
     "unnamed": "Personne sans nom",

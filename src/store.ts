@@ -121,6 +121,8 @@ interface AppState {
   moving: number
   /** Background learning progress (fingerprints of media). */
   indexing: { done: number; total: number } | null
+  /** The people found on the other devices are being downloaded. */
+  peopleLoading: boolean
   statsOpen: boolean
   /** Compression in progress. */
   compressing: { done: number; total: number; name: string; fileProgress: number; saved: number } | null
@@ -179,6 +181,7 @@ export const useApp = create<AppState>((set, get) => ({
   moving: 0,
   working: null,
   indexing: null,
+  peopleLoading: false,
   statsOpen: false,
   compressing: null,
   compressOffer: null,
