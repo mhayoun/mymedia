@@ -30,7 +30,14 @@ export async function videoFrames(rec: MediaRecord, times: Times, size: number):
     const first = await track.getFirstTimestamp()
     const duration = await track.computeDuration()
     const landscape = track.displayWidth >= track.displayHeight
-    const sink = new CanvasSink(track, landscape ? { width: size } : { height: size })
+    // H.264 on a computer: read by the browser's software, not the graphics card (Intel, VA-API), which made
+    // Chrome crash on Nikon videos while another one was being compressed. HEVC keeps the default: Chrome on
+    // Linux cannot read it by software.
+    const software = track.codec === 'avc' && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    const sink = new CanvasSink(track, {
+      ...(landscape ? { width: size } : { height: size }),
+      ...(software ? { decoderOptions: { hardwareAcceleration: 'prefer-software' as const } } : {}),
+    })
     const blobs: Blob[] = []
     for (const t of times(first, duration)) {
       const frame = await sink.getCanvas(t)
