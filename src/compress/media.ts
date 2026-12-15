@@ -1,5 +1,6 @@
 // Photo and video re-encoding (used by the compression engine).
 
+import { BlobParts } from '../lib/blobParts'
 import type { MediaRecord } from '../db/db'
 import { downloadRange } from '../drive/api'
 import { VIDEO_BITRATES, type CompressSettings } from '../lib/compressPlan'
@@ -95,7 +96,7 @@ export async function compressVideo(
   onProgress: (p: number) => void,
   signal: AbortSignal,
 ): Promise<Blob> {
-  const { ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, CustomSource, Input, Mp4OutputFormat, Output } = await import('mediabunny')
+  const { ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, CustomSource, Input, Mp4OutputFormat, Output, StreamTarget } = await import('mediabunny')
   await aacEncoder(canEncodeAudio)
   const input = new Input({
     formats: ALL_FORMATS,
@@ -108,10 +109,18 @@ export async function compressVideo(
             prefetchProfile: 'network',
           }),
   })
-  const target = new BufferTarget()
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target })
   const bitrate = VIDEO_BITRATES[s.videoHeight][s.videoQuality]
   try {
+    // A big result (a long camera video) is written by pieces kept as Blobs, which the browser can keep on
+    // disk: made whole in memory, it made the page crash. Its index then goes at the end of the file.
+    const seconds = await input.computeDuration().catch(() => 0)
+    const big = !seconds || ((bitrate + 128_000) / 8) * seconds > videoLimits.bigBytes
+    const parts = big ? new BlobParts() : null
+    const buffer = big ? null : new BufferTarget()
+    const target = parts
+      ? new StreamTarget(new WritableStream({ write: (c) => parts.write(c.position, c.data) }), { chunked: true, chunkSize: 8 * 1024 * 1024 })
+      : buffer!
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: big ? false : 'in-memory' }), target })
     const conversion = await Conversion.init({
       input,
       output,
@@ -137,11 +146,14 @@ export async function compressVideo(
       signal.removeEventListener('abort', stop)
     }
     if (signal.aborted) throw new DOMException('aborted', 'AbortError')
-    return new Blob([target.buffer!], { type: 'video/mp4' })
+    return parts ? parts.toBlob('video/mp4') : new Blob([buffer!.buffer!], { type: 'video/mp4' })
   } finally {
     input.dispose()
   }
 }
+
+/** Above this expected size, a compressed video is not made in memory (changeable for the tests). */
+export const videoLimits = { bigBytes: 150 * 1024 * 1024 }
 
 /** Duration of a local video file in milliseconds, or undefined. */
 export async function localVideoDuration(file: Blob): Promise<number | undefined> {
