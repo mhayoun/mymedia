@@ -276,6 +276,13 @@ export function cancelImport() {
 /** Files sent at the same time (more would only make Google slow MyMedia down). */
 const PARALLEL_UPLOADS = 3
 
+let videoChain: Promise<unknown> = Promise.resolve()
+function oneVideoAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = videoChain.then(task, task)
+  videoChain = run.catch(() => undefined)
+  return run
+}
+
 let compressChain: Promise<unknown> = Promise.resolve()
 /**
  * One file compressed at a time (the others are being sent meanwhile): a photo opened takes about 50 MB,
@@ -426,7 +433,9 @@ export async function runImport(
     // A few files at a time: one is compressed while others go to Drive (each file waits less for the other).
     const queue = [...items]
     const worker = async () => {
-      for (let item = queue.shift(); item && !signal.aborted; item = queue.shift()) await sendOne(item)
+      for (let item = queue.shift(); item && !signal.aborted; item = queue.shift())
+        // A video, compressed then sent, is handled alone: its compressed copy stays in memory until Drive has it.
+        await (item.type === 'video' ? oneVideoAtATime(() => sendOne(item!)) : sendOne(item))
     }
     await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, items.length) }, worker))
   } finally {
