@@ -128,7 +128,9 @@ export async function compressVideo(
         const landscape = track.displayWidth >= track.displayHeight
         const short = Math.min(track.displayWidth, track.displayHeight)
         const resize = short > s.videoHeight ? (landscape ? { height: s.videoHeight } : { width: s.videoHeight }) : {}
-        return { codec: 'avc', bitrate, forceTranscode: true, ...resize }
+        // Decoded and encoded by the browser's software: the graphics card's (Intel, VA-API) made Chrome crash
+        // on Nikon videos (1080p 60 fps, 53 Mbit/s, full-range colours); the software path was checked on them.
+        return { codec: 'avc', bitrate, forceTranscode: true, hardwareAcceleration: 'prefer-software', ...resize }
       },
       // AAC sound is copied as is (most phone videos); other formats are converted to AAC.
       audio: (track) => (track.codec === 'aac' ? {} : { codec: 'aac', bitrate: 128_000 }),
