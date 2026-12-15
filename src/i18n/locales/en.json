@@ -431,14 +431,6 @@
     }
   },
   "import": {
-    "blurry": "Blurred?",
-    "blurCheck": "Check for blurred photos",
-    "blurChecking": "Checking for blur: {{done}} / {{total}}",
-    "blurFound_one": "{{count}} photo looks blurred.",
-    "blurFound_other": "{{count}} photos look blurred.",
-    "blurNone": "No blurred photo.",
-    "blurUntick_one": "Don't import the blurred photo",
-    "blurUntick_other": "Don't import the {{count}} blurred ones",
     "originPath": "Original folder (optional)",
     "originPathHint": "The browser only gives the folder's name. To keep where it was on the computer, paste its full path (in Files: Ctrl+L, then copy).",
     "button": "Add",

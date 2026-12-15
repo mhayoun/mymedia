@@ -47,7 +47,7 @@ export type ImportOutcome =
   | { status: 'waiting' }
   | { status: 'compressing'; progress: number }
   | { status: 'uploading'; progress: number }
-  | { status: 'done'; size: number; id?: string }
+  | { status: 'done'; size: number }
   /** Why, as Drive or the browser said it. */
   | { status: 'error'; message: string }
 
@@ -335,7 +335,7 @@ export async function runImport(
         count++
         before += item.file.size
         after += blob.size
-        onItem(item.key, { status: 'done', size: blob.size, id: rec?.id })
+        onItem(item.key, { status: 'done', size: blob.size })
       } catch (e) {
         if (signal.aborted) break
         console.error('[MyMedia] import failed', item.file.name, e)

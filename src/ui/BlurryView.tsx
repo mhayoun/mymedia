@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { db } from '../db/db'
 import { useFormat } from '../i18n/format'
-import { BLUR_LEVEL, measureSharpness, NOT_BLURRY_KEY, type BlurSearch } from '../quality/cleanup'
+import { measureSharpness, NOT_BLURRY_KEY, type BlurSearch } from '../quality/cleanup'
 import { app, useApp } from '../store'
 import { trashMedia } from '../sync/media'
 import { Thumb } from './Thumb'
@@ -15,6 +15,7 @@ const PAGE = 60
 /** Severity slider: a photo is blurred under this sharpness (see lib/sharpness). */
 const MIN_LEVEL = 10
 const MAX_LEVEL = 300
+const DEFAULT_LEVEL = 80
 
 /**
  * "Blurred photos": the photos where nothing is sharp, most blurred first,
@@ -29,7 +30,7 @@ export function BlurryView({ lib, area }: { lib: Library; area: CleanupArea | nu
   const [found, setFound] = useState<BlurSearch | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [level, setLevel] = useState(BLUR_LEVEL)
+  const [level, setLevel] = useState(DEFAULT_LEVEL)
   const [notBlurry, setNotBlurry] = useState<Set<string>>(new Set())
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
