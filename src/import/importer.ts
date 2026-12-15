@@ -69,6 +69,53 @@ export async function md5Of(file: Blob): Promise<string> {
   return spark.end()
 }
 
+/** Files read at the same time when the list is made (each MD5 in its own worker). */
+const PARALLEL_READS = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
+
+interface Md5Worker {
+  worker: Worker
+  busy: number
+}
+let md5Workers: Md5Worker[] | null = null
+/** The workers could not run (old browser, blocked script): MD5 on the main thread. */
+let md5Broken = false
+let md5Next = 0
+const md5Waiting = new Map<number, { resolve: (md5: string) => void; reject: (e: Error) => void }>()
+
+/** MD5 in a worker (the main thread stays free); on the main thread if workers cannot start. */
+function md5InWorker(file: Blob): Promise<string> {
+  if (md5Broken) return md5Of(file)
+  try {
+    md5Workers ??= Array.from({ length: PARALLEL_READS }, () => {
+      const w: Md5Worker = { worker: new Worker(new URL('./md5.worker.ts', import.meta.url), { type: 'module' }), busy: 0 }
+      w.worker.onmessage = (e: MessageEvent<{ id: number; md5?: string; error?: string }>) => {
+        w.busy--
+        const wait = md5Waiting.get(e.data.id)
+        md5Waiting.delete(e.data.id)
+        if (e.data.md5) wait?.resolve(e.data.md5)
+        else wait?.reject(new Error(e.data.error ?? 'md5 failed'))
+      }
+      // The worker cannot start: every file waiting for it is read on the main thread.
+      w.worker.onerror = () => {
+        md5Broken = true
+        for (const wait of md5Waiting.values()) wait.reject(new Error('md5 worker failed'))
+        md5Waiting.clear()
+      }
+      return w
+    })
+  } catch {
+    md5Broken = true
+    return md5Of(file)
+  }
+  const w = md5Workers.reduce((a, b) => (b.busy < a.busy ? b : a))
+  const id = md5Next++
+  w.busy++
+  return new Promise<string>((resolve, reject) => {
+    md5Waiting.set(id, { resolve, reject })
+    w.worker.postMessage({ id, file })
+  }).catch(() => md5Of(file))
+}
+
 /** Media files among the chosen files (others are ignored). */
 export function mediaFiles(files: File[]): File[] {
   return files.filter((f) => mediaTypeOf(mimeOf(f), f.name) !== null)
@@ -118,14 +165,14 @@ export async function analyze(files: File[], onProgress: (done: number) => void)
   const seen = new Set<string>()
   const s = app().settings.compress
   const videoOk = await canCompressVideo()
-  const items: ImportItem[] = []
-  for (const [i, file] of files.entries()) {
+  type Read = Omit<ImportItem, 'duplicate'> & { size: number }
+  const read = async (file: File, i: number): Promise<Read> => {
     const mimeType = mimeOf(file)
     const type = mediaTypeOf(mimeType, file.name)!
     const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath ?? ''
     // Camera folders (DCIM, 873NIKON, 876___10…) are left out: their photos go into the album above.
     const relDir = path ? albumPath(path.split('/').slice(0, -1)) : []
-    const { takenAt: taken, source: dateSource, head } = await fileDate(file, type, mimeType)
+    const [{ takenAt: taken, source: dateSource, head }, md5] = await Promise.all([fileDate(file, type, mimeType), md5InWorker(file)])
     let width: number | undefined
     let height: number | undefined
     let durationMs: number | undefined
@@ -135,19 +182,32 @@ export async function analyze(files: File[], onProgress: (done: number) => void)
       height = dims?.height
     } else if (type === 'video' && videoOk) durationMs = await localVideoDuration(file)
 
-    const md5 = await md5Of(file)
-    const duplicate = known.md5.has(md5) || known.sizeDate.has(`${file.size}|${taken}`) || seen.has(md5)
-    seen.add(md5)
-
     const plan = planCompression(
       { name: file.name, type, mimeType, size: file.size, width, height, durationMs, createdTime: '', origin: 'import' },
       s,
       { mode: 'manual', videoSupported: videoOk },
     )
     const estimate = plan.ok ? plan.estimate : null
-
-    items.push({ key: `${path || file.name}:${i}`, file, relDir, type, mimeType, takenAt: taken, dateSource, md5, duplicate, estimate })
-    onProgress(i + 1)
+    return { key: `${path || file.name}:${i}`, file, relDir, type, mimeType, takenAt: taken, dateSource, md5, estimate, size: file.size }
+  }
+  // Several files at a time (reading a file and its MD5 overlap); the list keeps the order chosen.
+  const done: Read[] = new Array(files.length)
+  let next = 0
+  let count = 0
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++
+      done[i] = await read(files[i], i)
+      onProgress(++count)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_READS, files.length) }, worker))
+  // Duplicates in the order of the files: the first of two same files is the one kept.
+  const items: ImportItem[] = []
+  for (const { size, ...r } of done) {
+    const duplicate = known.md5.has(r.md5) || known.sizeDate.has(`${size}|${r.takenAt}`) || seen.has(r.md5)
+    seen.add(r.md5)
+    items.push({ ...r, duplicate })
   }
   return items
 }
@@ -213,6 +273,17 @@ export function cancelImport() {
   abort?.abort()
 }
 
+/** Files sent at the same time (more would only make Google slow MyMedia down). */
+const PARALLEL_UPLOADS = 3
+
+let videoChain: Promise<unknown> = Promise.resolve()
+/** A video is compressed alone: several at once would take too much memory on a phone. */
+function oneVideoAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = videoChain.then(task, task)
+  videoChain = run.catch(() => undefined)
+  return run
+}
+
 /** Compresses (if chosen) and uploads each file into destId, with its real date. */
 function errorText(e: unknown): string {
   if (e instanceof DriveError) return `Google Drive ${e.status}${e.reason ? ` (${e.reason})` : ''}: ${e.message}`
@@ -230,118 +301,130 @@ export async function runImport(
   if (own) abort = own
   const signal = opts.signal ?? own!.signal
   const s = app().settings.compress
-  const folderCache = new Map<string, string>()
   const d = db()
   const imported = { from: opts.from, on: localIso(new Date()).slice(0, 10), ...(opts.path ? { path: opts.path } : {}), ...(opts.via ? { via: opts.via } : {}) }
   let count = 0
   let before = 0
   let after = 0
-  try {
-    for (const item of items) {
-      if (signal.aborted) break
-      try {
-        if (item.replaces) {
-          onItem(item.key, { status: 'uploading', progress: 0 })
-          const size = await replaceContent(item, imported, (p) => onItem(item.key, { status: 'uploading', progress: p }), signal)
-          count++
-          before += item.replaces.size
-          after += size
-          onItem(item.key, { status: 'done', size })
-          continue
-        }
-        let parent = destId
-        if (opts.keepFolders && item.relDir.length) {
-          const k = item.relDir.join('/')
-          if (!folderCache.has(k)) folderCache.set(k, await ensureFolderPath(destId, item.relDir))
-          parent = folderCache.get(k)!
-        }
-
-        let blob: Blob = item.file
-        let name = item.file.name
-        let mimeType = item.mimeType
-        let compressed = false
-        if (opts.compress && item.estimate !== null) {
-          onItem(item.key, { status: 'compressing', progress: 0 })
-          // A file the browser cannot compress (unknown format, damaged…) is sent as it is.
-          const out = await (item.type === 'photo'
-            ? compressPhoto({ name, mimeType }, item.file, s)
-            : compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal)
-          ).catch((e) => {
-            if (signal.aborted) throw e
-            console.warn('[MyMedia] not compressed, sent as it is', item.file.name, e)
-            return null
-          })
-          if (out && out.size <= item.file.size * (1 - s.minGain)) {
-            blob = out
-            compressed = true
-            if (item.type === 'photo' && !isJpegMime(mimeType, name)) name = name.replace(/\.[^.]+$/, '') + '.jpg'
-            if (item.type === 'video') name = name.replace(/\.mov$/i, '.mp4')
-            mimeType = item.type === 'photo' ? 'image/jpeg' : 'video/mp4'
-          }
-        }
-
-        onItem(item.key, { status: 'uploading', progress: 0 })
-        const date = new Date(item.takenAt).toISOString()
-        const file = await createMediaFile(
-          blob,
-          {
-            name,
-            parents: [parent],
-            mimeType,
-            createdTime: date,
-            modifiedTime: date,
-            appProperties: {
-              mymedia_taken: item.takenAt,
-              // The original's, to know it again once compressed (its MD5 is then another).
-              mymedia_source_md5: item.md5,
-              ...(compressed
-                ? { mymedia_compressed: '1', mymedia_quality: String(Math.round(s.quality * 100)), mymedia_original_size: String(item.file.size) }
-                : {}),
-            },
-          },
-          (p) => onItem(item.key, { status: 'uploading', progress: p }),
-          signal,
-        )
-
-        // Checked: what Google Drive received is exactly what was sent (its fingerprint), else removed and told.
-        const sentMd5 = compressed ? await md5Of(blob) : item.md5
-        if (file.md5Checksum && file.md5Checksum !== sentMd5) {
-          await deleteFilePermanently(file.id).catch(() => undefined)
-          throw new Error('fingerprint mismatch: Google Drive did not receive the file whole')
-        }
-
-        const rec = toRecord(file)
-        if (rec) {
-          rec.takenAt = item.takenAt
-          await d.media.put(rec)
-          const detected = detectOrigin({ name: item.file.name, type: item.type, folderPath: item.relDir.join('/') })
-          await d.meta.put({
-            id: rec.id,
-            name,
-            type: item.type,
-            takenAt: item.takenAt,
-            origin: detected === 'unknown' ? 'import' : detected,
-            source: item.extra?.species ? 'manual' : 'folder',
-            description: item.extra?.description,
-            group: item.extra?.group,
-            imported,
-            species: item.extra?.species ? { he: item.extra.species } : undefined,
-            compression: compressed
-              ? { status: 'compressed', sizeBefore: item.file.size, sizeAfter: blob.size, date: new Date().toISOString() }
-              : undefined,
-            updatedAt: Date.now(),
-          })
-        }
-        count++
-        before += item.file.size
-        after += blob.size
-        onItem(item.key, { status: 'done', size: blob.size })
-      } catch (e) {
-        if (signal.aborted) break
-        console.error('[MyMedia] import failed', item.file.name, e)
-        onItem(item.key, { status: 'error', message: errorText(e) })
-      }
+  // Album folders: each made once, even when several files of it are sent at the same time.
+  const folderCache = new Map<string, Promise<string>>()
+  const folderOf = (dirs: string[]): Promise<string> => {
+    const k = dirs.join('/')
+    let made = folderCache.get(k)
+    if (!made) {
+      const parentOf = dirs.length > 1 ? folderOf(dirs.slice(0, -1)) : Promise.resolve(destId)
+      made = parentOf.then((parentId) => ensureFolderPath(parentId, [dirs[dirs.length - 1]]))
+      folderCache.set(k, made)
+      made.catch(() => folderCache.delete(k))
     }
+    return made
+  }
+  const sendOne = async (item: ImportItem) => {
+    try {
+      if (item.replaces) {
+        onItem(item.key, { status: 'uploading', progress: 0 })
+        const size = await replaceContent(item, imported, (p) => onItem(item.key, { status: 'uploading', progress: p }), signal)
+        count++
+        before += item.replaces.size
+        after += size
+        onItem(item.key, { status: 'done', size })
+        return
+      }
+      const parent = opts.keepFolders && item.relDir.length ? await folderOf(item.relDir) : destId
+
+      let blob: Blob = item.file
+      let name = item.file.name
+      let mimeType = item.mimeType
+      let compressed = false
+      if (opts.compress && item.estimate !== null) {
+        onItem(item.key, { status: 'compressing', progress: 0 })
+        // A file the browser cannot compress (unknown format, damaged…) is sent as it is.
+        const out = await (item.type === 'photo'
+          ? compressPhoto({ name, mimeType }, item.file, s)
+          : oneVideoAtATime(() => compressVideo(item.file, s, (p) => onItem(item.key, { status: 'compressing', progress: p }), signal))
+        ).catch((e) => {
+          if (signal.aborted) throw e
+          console.warn('[MyMedia] not compressed, sent as it is', item.file.name, e)
+          return null
+        })
+        if (out && out.size <= item.file.size * (1 - s.minGain)) {
+          blob = out
+          compressed = true
+          if (item.type === 'photo' && !isJpegMime(mimeType, name)) name = name.replace(/\.[^.]+$/, '') + '.jpg'
+          if (item.type === 'video') name = name.replace(/\.mov$/i, '.mp4')
+          mimeType = item.type === 'photo' ? 'image/jpeg' : 'video/mp4'
+        }
+      }
+
+      onItem(item.key, { status: 'uploading', progress: 0 })
+      const date = new Date(item.takenAt).toISOString()
+      const file = await createMediaFile(
+        blob,
+        {
+          name,
+          parents: [parent],
+          mimeType,
+          createdTime: date,
+          modifiedTime: date,
+          appProperties: {
+            mymedia_taken: item.takenAt,
+            // The original's, to know it again once compressed (its MD5 is then another).
+            mymedia_source_md5: item.md5,
+            ...(compressed
+              ? { mymedia_compressed: '1', mymedia_quality: String(Math.round(s.quality * 100)), mymedia_original_size: String(item.file.size) }
+              : {}),
+          },
+        },
+        (p) => onItem(item.key, { status: 'uploading', progress: p }),
+        signal,
+      )
+
+      // Checked: what Google Drive received is exactly what was sent (its fingerprint), else removed and told.
+      const sentMd5 = compressed ? await md5Of(blob) : item.md5
+      if (file.md5Checksum && file.md5Checksum !== sentMd5) {
+        await deleteFilePermanently(file.id).catch(() => undefined)
+        throw new Error('fingerprint mismatch: Google Drive did not receive the file whole')
+      }
+
+      const rec = toRecord(file)
+      if (rec) {
+        rec.takenAt = item.takenAt
+        await d.media.put(rec)
+        const detected = detectOrigin({ name: item.file.name, type: item.type, folderPath: item.relDir.join('/') })
+        await d.meta.put({
+          id: rec.id,
+          name,
+          type: item.type,
+          takenAt: item.takenAt,
+          origin: detected === 'unknown' ? 'import' : detected,
+          source: item.extra?.species ? 'manual' : 'folder',
+          description: item.extra?.description,
+          group: item.extra?.group,
+          imported,
+          species: item.extra?.species ? { he: item.extra.species } : undefined,
+          compression: compressed
+            ? { status: 'compressed', sizeBefore: item.file.size, sizeAfter: blob.size, date: new Date().toISOString() }
+            : undefined,
+          updatedAt: Date.now(),
+        })
+      }
+      count++
+      before += item.file.size
+      after += blob.size
+      onItem(item.key, { status: 'done', size: blob.size })
+    } catch (e) {
+      if (signal.aborted) return
+      console.error('[MyMedia] import failed', item.file.name, e)
+      onItem(item.key, { status: 'error', message: errorText(e) })
+    }
+  }
+  try {
+    // A few files at a time: one is compressed while others go to Drive (each file waits less for the other).
+    const queue = [...items]
+    const worker = async () => {
+      for (let item = queue.shift(); item && !signal.aborted; item = queue.shift()) await sendOne(item)
+    }
+    await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, items.length) }, worker))
   } finally {
     if (own && abort === own) abort = null
     if (count) {
