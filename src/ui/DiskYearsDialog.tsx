@@ -44,10 +44,9 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   // MyMedia's files by name and size (before compression too), to find the disk's files in it.
   const [library, setLibrary] = useState<Map<string, MediaRecord[]> | null>(null)
-  // Folders whose files in MyMedia get the folder's year (by folder key).
-  const [fix, setFix] = useState<Set<string>>(new Set())
-  const [fixing, setFixing] = useState<{ done: number; total: number } | null>(null)
-  const [fixed, setFixed] = useState<{ count: number; failed: number } | null>(null)
+  // The folder whose files in MyMedia are being given the folder's year (one at a time), and those done (by folder key).
+  const [fixing, setFixing] = useState<{ key: string; done: number; total: number } | null>(null)
+  const [fixed, setFixed] = useState<Map<string, { count: number; failed: number }>>(new Map())
   const readOnly = useApp((s) => s.readOnly)
   // Checked once, as the window opens.
   const [args] = useState(() => ({ root, files }))
@@ -84,8 +83,6 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
         if (!alive) return
         setLibrary(lib)
         setFolders(found)
-        // The camera's mistakes: their folder's correction is proposed ticked (the true dates are never changed).
-        setFix(new Set(found.filter((f) => f.wrong.some(clockMistake)).map((f) => f.dirs.join('/'))))
       } catch (e) {
         if (alive) setError(t('errors.generic', { message: (e as Error).message }))
       }
@@ -115,8 +112,6 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
     return m
   }, [library, withWrong])
   const inMyMedia = (w: { file: WalkedFile }) => !!library?.get(fileKey(w.file.name, w.file.size))?.length
-  const planned = [...toFix].filter(([k]) => fix.has(k))
-  const plannedCount = planned.reduce((n, [, recs]) => n + recs.length, 0)
   const busy = !!checking || !!fixing
 
   /** One file of another year: its picture, its path under the folder, its date and where it comes from. */
@@ -131,14 +126,12 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
       </li>
   )
 
-  async function applyFix() {
-    const jobs = planned.flatMap(([k, recs]) => {
-      const year = withWrong.find((f) => f.dirs.join('/') === k)!.year
-      return recs.map((r) => ({ r, years: yearsTo(r.takenAt, year) }))
-    })
+  /** The camera's mistakes of one folder: their dates in MyMedia are put in the folder's year (same day, same hour). */
+  async function applyFix(key: string, year: number) {
+    const jobs = (toFix.get(key) ?? []).map((r) => ({ r, years: yearsTo(r.takenAt, year) }))
+    if (!jobs.length) return
     let failed = 0
-    setFixed(null)
-    setFixing({ done: 0, total: jobs.length })
+    setFixing({ key, done: 0, total: jobs.length })
     for (const [i, { r, years }] of jobs.entries()) {
       try {
         if (!(await changeDate(r.id, { kind: 'shift', years, days: 0, hours: 0, minutes: 0 }))) failed++
@@ -146,15 +139,14 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
         console.error('[MyMedia] date not changed', r.name, e)
         failed++
       }
-      setFixing({ done: i + 1, total: jobs.length })
+      setFixing({ key, done: i + 1, total: jobs.length })
     }
     await datesChanged()
     // The records again: what was corrected is no longer proposed.
     const done = new Map((await db().media.bulkGet(jobs.map((j) => j.r.id))).filter((r): r is MediaRecord => !!r).map((r) => [r.id, r]))
     setLibrary((cur) => (cur ? new Map([...cur].map(([k, recs]) => [k, recs.map((r) => done.get(r.id) ?? r)])) : cur))
-    setFix(new Set())
     setFixing(null)
-    setFixed({ count: jobs.length - failed, failed })
+    setFixed((cur) => new Map(cur).set(key, { count: jobs.length - failed, failed }))
   }
 
   return (
@@ -193,23 +185,25 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
                     {t('diskYears.folderWrong', { count: f.wrong.length, checked: fmt.number(f.checked), year: f.year })}
                     {likely !== null && <span className="tag warn">{t('diskYears.likely', { year: likely })}</span>}
                   </p>
-                  {recs && !readOnly && (
-                    <label className="row">
-                      <input
-                        type="checkbox"
-                        checked={fix.has(key)}
-                        disabled={busy}
-                        onChange={() =>
-                          setFix((cur) => {
-                            const n = new Set(cur)
-                            if (n.has(key)) n.delete(key)
-                            else n.add(key)
-                            return n
-                          })
-                        }
-                      />
-                      <span>{t('diskYears.fixFolder', { count: recs.length, year: f.year })}</span>
-                    </label>
+                  {fixing?.key === key ? (
+                    <div className="import-progress" aria-live="polite">
+                      <strong>
+                        <Loader2 size={14} className="spin" /> {t('diskYears.fixing', { done: fmt.number(fixing.done), total: fmt.number(fixing.total) })}
+                      </strong>
+                      <progress max={fixing.total || 1} value={fixing.done} />
+                    </div>
+                  ) : recs && !readOnly ? (
+                    <p>
+                      <button className="btn primary" disabled={busy} onClick={() => void applyFix(key, f.year)}>
+                        <CalendarCheck size={16} /> {t('diskYears.fixFolder', { count: recs.length, year: f.year })}
+                      </button>
+                    </p>
+                  ) : null}
+                  {fixed.has(key) && (
+                    <p className={fixed.get(key)!.failed ? 'error-text' : 'ok-text'} aria-live="polite">
+                      {t('diskYears.fixed', { count: fixed.get(key)!.count })}
+                      {fixed.get(key)!.failed > 0 && ` ${t('dates.failed', { count: fixed.get(key)!.failed })}`}
+                    </p>
                   )}
                   {parts.map(({ why, list }) => {
                     const partKey = `${key}|${why}`
@@ -238,30 +232,11 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
             })}
           </>
         )}
-        {fixing && (
-          <div className="import-progress" aria-live="polite">
-            <strong>
-              <Loader2 size={14} className="spin" /> {t('diskYears.fixing', { done: fmt.number(fixing.done), total: fmt.number(fixing.total) })}
-            </strong>
-            <progress max={fixing.total || 1} value={fixing.done} />
-          </div>
-        )}
-        {fixed && (
-          <p className={fixed.failed ? 'error-text' : 'ok-text'} aria-live="polite">
-            {t('diskYears.fixed', { count: fixed.count })}
-            {fixed.failed > 0 && ` ${t('dates.failed', { count: fixed.failed })}`}
-          </p>
-        )}
       </div>
       <div className="actions">
         <button className="btn" disabled={busy} onClick={onClose}>
           {t('common.close')}
         </button>
-        {toFix.size > 0 && !readOnly && (
-          <button className="btn primary" disabled={busy || !plannedCount} onClick={() => void applyFix()}>
-            <CalendarCheck size={16} /> {t('diskYears.fix', { count: plannedCount })}
-          </button>
-        )}
       </div>
     </Modal>
   )

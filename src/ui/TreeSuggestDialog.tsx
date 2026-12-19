@@ -548,11 +548,11 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
                     <Download size={16} /> {t('treeSuggest.downloadTree')}
                   </button>
                 </details>
-                {!readOnly && (
+                {folder.handle && (
                   <div className="tree-followed">
-                    <p className="hint">{t('diskSync.offer')}</p>
-                    <button className="btn" disabled={busy} onClick={() => setSyncing(true)}>
-                      <FolderSync size={16} /> {t('diskSync.button')}
+                    <p className="hint">{t('diskYears.offer')}</p>
+                    <button className="btn" disabled={busy} onClick={() => setYears(true)}>
+                      <CalendarCheck size={16} /> {t('diskYears.button')}
                     </button>
                   </div>
                 )}
@@ -564,11 +564,11 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
                     </button>
                   </div>
                 )}
-                {folder.handle && (
+                {!readOnly && (
                   <div className="tree-followed">
-                    <p className="hint">{t('diskYears.offer')}</p>
-                    <button className="btn" disabled={busy} onClick={() => setYears(true)}>
-                      <CalendarCheck size={16} /> {t('diskYears.button')}
+                    <p className="hint">{t('diskSync.offer')}</p>
+                    <button className="btn" disabled={busy} onClick={() => setSyncing(true)}>
+                      <FolderSync size={16} /> {t('diskSync.button')}
                     </button>
                   </div>
                 )}
