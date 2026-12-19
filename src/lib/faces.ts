@@ -127,8 +127,28 @@ export interface KnownFace {
 export const NAME_SURE = 0.6
 /** Faces narrower than this share of the photo are blurry: never named on their own. */
 export const SMALL_FACE = 0.07
-/** "Is this X?" from this likeness. */
-export const MAYBE_SAME = 0.4
+/**
+ * "Is this X?" from this likeness. 0.4 asked about many other people (boys for girls, brothers for
+ * sisters: children's faces look much alike to SFace).
+ */
+export const MAYBE_SAME = 0.55
+/** "Is this X?" only when X is clearly ahead of the next named person (two children of one family). */
+export const SUGGEST_MARGIN = 0.07
+/** A face this alike to one the user said is not X is not X either (never named X nor asked about X). */
+export const REFUSED_ALIKE = 0.6
+
+/** A face the user took out of people, or answered "No" about: those people are never proposed for faces much like it. */
+export interface RefusedFace {
+  emb: Int8Array
+  rejected: string[]
+}
+
+/** The people refused for faces much like this one. */
+export function refusedFor(emb: Int8Array, refused: readonly RefusedFace[]): Set<string> {
+  const out = new Set<string>()
+  for (const r of refused) if (r.rejected.length && faceSimilarity(emb, r.emb) >= REFUSED_ALIKE) for (const p of r.rejected) out.add(p)
+  return out
+}
 /** A person is judged on its closest faces, not one: a single wrong face does not pull others in. */
 const TOP_FACES = 3
 const MANUAL_BONUS = 0.03
@@ -164,26 +184,45 @@ export function bestGroup(emb: Int8Array, known: KnownFace[], rejected: string[]
 }
 
 /**
+ * "Is this X?" for a face: the named person most alike, from MAYBE_SAME, clearly ahead of the next named
+ * one (SUGGEST_MARGIN), and never a person refused for this face or for faces much like it.
+ */
+export function suggestFor(scores: Map<string, number>, isNamed: (personId: string) => boolean, refused: ReadonlySet<string> = new Set()): string | undefined {
+  let first: { personId: string; s: number } | null = null
+  let second = -1
+  for (const [personId, s] of scores) {
+    if (!isNamed(personId) || refused.has(personId)) continue
+    if (!first || s > first.s) {
+      if (first) second = first.s
+      first = { personId, s }
+    } else if (s > second) second = s
+  }
+  return first && first.s >= MAYBE_SAME && first.s - second >= SUGGEST_MARGIN ? first.personId : undefined
+}
+
+/**
  * Where a new face goes. A named person needs NAME_SURE and a face big enough;
  * an unnamed group SAME_PERSON. A named person alike but not enough is only
- * suggested ("Is this X?"). personId null = a new group.
+ * suggested ("Is this X?", see `suggestFor`). The people refused for faces much
+ * like this one are left out. personId null = a new group.
  */
 export function placeFace(
   emb: Int8Array,
   width: number,
   known: KnownFace[],
   isNamed: (personId: string) => boolean,
+  refused: readonly RefusedFace[] = [],
 ): { personId: string | null; suggested?: string } {
+  const no = refusedFor(emb, refused)
+  const scores = personScores(emb, known)
+  for (const p of no) scores.delete(p)
   let best: { personId: string; s: number } | null = null
-  let maybe: { personId: string; s: number } | null = null
-  for (const [personId, s] of personScores(emb, known)) {
-    const named = isNamed(personId)
-    const sure = named ? s >= NAME_SURE && width >= SMALL_FACE : s >= SAME_PERSON
+  for (const [personId, s] of scores) {
+    const sure = isNamed(personId) ? s >= NAME_SURE && width >= SMALL_FACE : s >= SAME_PERSON
     if (sure && (!best || s > best.s)) best = { personId, s }
-    if (named && s >= MAYBE_SAME && (!maybe || s > maybe.s)) maybe = { personId, s }
   }
   if (best && isNamed(best.personId)) return { personId: best.personId }
-  return { personId: best?.personId ?? null, suggested: maybe?.personId }
+  return { personId: best?.personId ?? null, suggested: suggestFor(scores, isNamed) }
 }
 
 export interface GroupedFace {

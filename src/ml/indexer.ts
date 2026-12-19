@@ -2,7 +2,7 @@
 // (newest first), saves them to Drive regularly, then classifies.
 
 import { classifyPending } from '../classify/engine'
-import { addFaces } from '../faces/engine'
+import { addFaces, refreshSuggestions } from '../faces/engine'
 import { pullFaces, saveFaces } from '../faces/store'
 import { inReservedFolder, isCandidate, loadData } from '../classify/data'
 import { db, type MediaRecord } from '../db/db'
@@ -42,7 +42,10 @@ async function run(signal: AbortSignal) {
   const faces = app().settings.facesEnabled
   const data = await withStep('classify.gettingAnalyses', async () => {
     if (!rebuilding) await pullIndex().catch((e) => console.warn('[MyMedia] index download failed', e))
-    if (faces) await pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
+    if (faces) {
+      await pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
+      await refreshSuggestions().catch((e) => console.warn('[MyMedia] face questions not made again', e))
+    }
     return loadData(rootId)
   })
   const existing = new Map((await d.embeddings.toArray()).map((e) => [e.id, e]))

@@ -2,7 +2,7 @@ import { User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { db, type FaceRecord } from '../db/db'
 import { faceCrop } from '../faces/engine'
-import { loadThumb } from '../sync/thumbs'
+import { loadThumb, reloadThumb } from '../sync/thumbs'
 
 type Picture = { kind: 'crop'; url: string } | { kind: 'thumb'; url: string; ratio: number }
 
@@ -70,10 +70,27 @@ export function FaceImg({ face, size = 64 }: { face: FaceRecord; size?: number }
       alive = false
     }
   }, [face, pic])
+  // The photo's preview did not load (Google's link had expired): a new one, once.
+  const [retried, setRetried] = useState(false)
+  const onThumbError = () => {
+    if (retried) return
+    setRetried(true)
+    void db()
+      .media.get(face.mediaId)
+      .then((rec) => (rec ? reloadThumb(rec, () => true) : null))
+      .then(async (url) => {
+        if (!url) return
+        const p: Picture = { kind: 'thumb', url, ratio: await imageRatio(url) }
+        cache.set(face.id, p)
+        setPic(p)
+      })
+  }
   return (
     <span className="face" style={{ inlineSize: size, blockSize: size }}>
       {pic?.kind === 'crop' && <img src={pic.url} alt="" />}
-      {pic?.kind === 'thumb' && <img src={pic.url} alt="" referrerPolicy="no-referrer" className="zoomed" style={zoomOnFace(face.box, pic.ratio)} />}
+      {pic?.kind === 'thumb' && (
+        <img src={pic.url} alt="" referrerPolicy="no-referrer" className="zoomed" style={zoomOnFace(face.box, pic.ratio)} onError={onThumbError} />
+      )}
       {!pic && <User size={size * 0.5} />}
     </span>
   )

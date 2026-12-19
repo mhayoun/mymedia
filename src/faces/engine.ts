@@ -2,7 +2,7 @@
 // "people" of each media in mymedia.json up to date.
 
 import { db, type FaceRecord, type MediaRecord, type PersonRecord } from '../db/db'
-import { doubtfulFaces, faceSimilarity, facesToFollow, NAME_SURE, placeFace, SAME_PERSON, type KnownFace } from '../lib/faces'
+import { doubtfulFaces, faceSimilarity, facesToFollow, NAME_SURE, personScores, placeFace, refusedFor, SAME_PERSON, suggestFor, type KnownFace, type RefusedFace } from '../lib/faces'
 import type { FoundFace } from '../ml/faceModel'
 import { markMetaDirty } from '../sync/metaStore'
 import { app } from '../store'
@@ -20,6 +20,21 @@ async function knownFaces(): Promise<KnownFace[]> {
     .map((f) => ({ id: f.id, personId: f.personId!, emb: f.emb, rejected: f.rejected, manual: f.by === 'manual' }))
 }
 
+/** The person a merged one went into. */
+function resolver(persons: Map<string, PersonRecord>): (id: string) => string {
+  return (id) => {
+    let p = persons.get(id)
+    for (let guard = 0; p?.mergedInto && guard < 20; guard++) p = persons.get(p.mergedInto)
+    return p?.id ?? id
+  }
+}
+
+/** The faces the user took out of people or said "No" about, with those people (merged ones followed). */
+function refusedFaces(faces: FaceRecord[], persons: Map<string, PersonRecord>): RefusedFace[] {
+  const to = resolver(persons)
+  return faces.filter((f) => f.rejected?.length).map((f) => ({ emb: f.emb, rejected: [...new Set(f.rejected!.map(to))] }))
+}
+
 /** Video frames often show the same face several times: keep the best one per person. */
 function dedupe(frames: FoundFace[][]): FoundFace[] {
   const kept: FoundFace[] = []
@@ -35,6 +50,7 @@ export async function addFaces(rec: MediaRecord, version: string, frames: FoundF
   const found = dedupe(frames)
   const known = await knownFaces()
   const persons = new Map((await d.persons.toArray()).map((p) => [p.id, p]))
+  const refused = refusedFaces(await d.faces.toArray(), persons)
   const now = Date.now()
   const old = await d.faces.where('mediaId').equals(rec.id).primaryKeys()
   const faces: FaceRecord[] = []
@@ -42,7 +58,7 @@ export async function addFaces(rec: MediaRecord, version: string, frames: FoundF
   const newPersons: PersonRecord[] = []
   for (const [n, f] of found.entries()) {
     const id = `${rec.id}#${n}`
-    const place = placeFace(f.emb, f.box[2], known, (p) => !!persons.get(p)?.name)
+    const place = placeFace(f.emb, f.box[2], known, (p) => !!persons.get(p)?.name, refused)
     const suggested = place.suggested
     let personId = place.personId
     if (!personId) {
@@ -251,6 +267,48 @@ export async function rejectSuggestion(faceId: string): Promise<void> {
   await markFacesDirty()
 }
 
+const SUGGESTIONS_KEY = 'faces.suggestRules'
+/** Goes up when the rules of "Is this X?" change: the questions already asked are made again once. */
+const SUGGESTIONS_RULES = 3
+
+/**
+ * The "Is this X?" questions waiting, made again with today's rules (0.55, ahead of the next person, the
+ * "No" answers): once on each device after the rules changed. Returns how many questions were dropped.
+ */
+export async function refreshSuggestions(): Promise<number> {
+  const d = db()
+  if ((await d.getKv<number>(SUGGESTIONS_KEY)) === SUGGESTIONS_RULES) return 0
+  const persons = new Map((await d.persons.toArray()).map((p) => [p.id, p]))
+  const all = await d.faces.toArray()
+  const known = await knownFaces()
+  const refused = refusedFaces(all, persons)
+  const to = resolver(persons)
+  const isNamed = (id: string) => !!persons.get(id)?.name && !persons.get(id)?.mergedInto
+  const now = Date.now()
+  const changed: FaceRecord[] = []
+  let dropped = 0
+  for (const [i, f] of all.entries()) {
+    if (!f.suggested) continue
+    const others = known.filter((k) => k.id !== f.id)
+    const no = refusedFor(f.emb, refused)
+    for (const r of f.rejected ?? []) no.add(to(r))
+    const next = suggestFor(personScores(f.emb, others), isNamed, no)
+    if (next !== to(f.suggested)) {
+      changed.push({ ...f, suggested: next, updatedAt: now })
+      if (!next) dropped++
+    }
+    // The page stays responsive with many faces.
+    if (i % 200 === 199) await new Promise((go) => setTimeout(go, 0))
+  }
+  if (changed.length) {
+    await d.faces.bulkPut(changed)
+    await markFacesDirty()
+  }
+  await d.setKv(SUGGESTIONS_KEY, SUGGESTIONS_RULES)
+  if (changed.length) console.info(`[MyMedia] "Is this X?" made again: ${dropped} dropped, ${changed.length - dropped} changed`)
+  return dropped
+}
+
 /** The picture of a face; made again from Drive's thumbnail if this device has none. */
 export async function faceCrop(face: FaceRecord): Promise<Blob | null> {
   const d = db()
@@ -259,8 +317,9 @@ export async function faceCrop(face: FaceRecord): Promise<Blob | null> {
   const rec = await d.media.get(face.mediaId)
   // Video faces come from frames this device does not have: no picture.
   if (!rec || rec.type !== 'photo') return null
-  const { driveThumbnail } = await import('../sync/thumbs')
-  const image = await driveThumbnail(rec, 1024)
+  const { driveThumbnail, isPhone, localPhotoPreview } = await import('../sync/thumbs')
+  // Google's previews cannot be read any more: on a computer, made from the original (kept once made).
+  const image = (await driveThumbnail(rec, 1024)) ?? (isPhone() ? null : await localPhotoPreview(rec, 1024))
   if (!image) return null
   const bitmap = await createImageBitmap(image)
   const [x, y, w, h] = face.box

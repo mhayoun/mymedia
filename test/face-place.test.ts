@@ -19,8 +19,8 @@ describe('placing a new face', () => {
     expect(r.suggested).toBeUndefined()
   })
 
-  it('a named person needs 0.6: between 0.4 and 0.6 it is only suggested, below nothing', () => {
-    const known: KnownFace[] = [{ id: 'n1', personId: 'N', emb: unit(0.55) }]
+  it('a named person needs 0.6: between 0.55 and 0.6 it is only suggested, below nothing', () => {
+    const known: KnownFace[] = [{ id: 'n1', personId: 'N', emb: unit(0.57) }]
     expect(placeFace(v(1, 0, 0), 0.2, known, named)).toEqual({ personId: null, suggested: 'N' })
     expect(placeFace(v(1, 0, 0), 0.2, [{ id: 'n1', personId: 'N', emb: unit(0.35) }], named)).toEqual({ personId: null, suggested: undefined })
     expect(placeFace(v(1, 0, 0), 0.2, [{ id: 'n1', personId: 'N', emb: unit(0.65) }], named)).toEqual({ personId: 'N' })
@@ -38,5 +38,30 @@ describe('placing a new face', () => {
     const auto: KnownFace[] = [{ id: 'n1', personId: 'N', emb: unit(0.58) }]
     expect(placeFace(v(1, 0, 0), 0.2, auto, named).personId).toBeNull()
     expect(placeFace(v(1, 0, 0), 0.2, [{ ...auto[0], manual: true }], named).personId).toBe('N')
+  })
+
+  it('is not asked about from 0.4 anymore: 0.55 at least', () => {
+    expect(placeFace(v(1, 0, 0), 0.2, [{ id: 'n1', personId: 'N', emb: unit(0.52) }], named).suggested).toBeUndefined()
+  })
+
+  it('two named people almost as alike (two children of a family): no question', () => {
+    const both = (p: string) => p === 'N' || p === 'M'
+    const close: KnownFace[] = [
+      { id: 'n1', personId: 'N', emb: unit(0.58) },
+      { id: 'm1', personId: 'M', emb: v(0.53, 0, Math.sqrt(1 - 0.53 * 0.53)) },
+    ]
+    expect(placeFace(v(1, 0, 0), 0.2, close, both).suggested).toBeUndefined()
+    const ahead: KnownFace[] = [close[0], { id: 'm1', personId: 'M', emb: v(0.45, 0, Math.sqrt(1 - 0.45 * 0.45)) }]
+    expect(placeFace(v(1, 0, 0), 0.2, ahead, both).suggested).toBe('N')
+  })
+
+  it('a "No" for a face also holds for faces much like it, also for naming', () => {
+    const known: KnownFace[] = [{ id: 'n1', personId: 'N', emb: unit(0.7) }]
+    expect(placeFace(v(1, 0, 0), 0.2, known, named).personId).toBe('N')
+    // The user said a face almost the same (0.9) is not N.
+    const refused = [{ emb: unit(0.9), rejected: ['N'] }]
+    expect(placeFace(v(1, 0, 0), 0.2, known, named, refused)).toEqual({ personId: null, suggested: undefined })
+    // A refused face that looks little like this one changes nothing.
+    expect(placeFace(v(1, 0, 0), 0.2, known, named, [{ emb: v(0, 0, 1), rejected: ['N'] }]).personId).toBe('N')
   })
 })
