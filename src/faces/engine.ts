@@ -6,6 +6,7 @@ import { doubtfulFaces, faceSimilarity, facesToFollow, NAME_SURE, personScores, 
 import type { FoundFace } from '../ml/faceModel'
 import { markMetaDirty } from '../sync/metaStore'
 import { app } from '../store'
+import { learnFromAnswers, learntAllows, type Discriminant } from '../lib/faceLearn'
 import { markFacesDirty } from './store'
 
 /** Two faces found in different frames of one video are the same person above this. */
@@ -35,6 +36,28 @@ function refusedFaces(faces: FaceRecord[], persons: Map<string, PersonRecord>): 
   return faces.filter((f) => f.rejected?.length).map((f) => ({ emb: f.emb, rejected: [...new Set(f.rejected!.map(to))] }))
 }
 
+let learnt: { key: string; tests: Map<string, Discriminant> } | null = null
+
+/**
+ * What MyMedia learnt from the user's answers (see faceLearn.ts), made again only when the answers
+ * changed. `key` changes with them.
+ */
+function learntTests(faces: FaceRecord[], persons: Map<string, PersonRecord>): { key: string; tests: Map<string, Discriminant> } {
+  const to = resolver(persons)
+  const isNamed = (id: string) => !!persons.get(id)?.name && !persons.get(id)?.mergedInto
+  const answers = faces.filter((f) => f.by === 'manual' || f.rejected?.length)
+  let latest = 0
+  for (const f of answers) latest = Math.max(latest, f.updatedAt ?? 0)
+  const key = `${answers.length}:${latest}:${[...persons.values()].filter((p) => isNamed(p.id)).length}`
+  if (learnt?.key === key) return learnt
+  const tests = learnFromAnswers(
+    answers.map((f) => ({ emb: f.emb, personId: f.personId ? to(f.personId) : null, manual: f.by === 'manual', rejected: (f.rejected ?? []).map(to) })),
+    isNamed,
+  )
+  learnt = { key, tests }
+  return learnt
+}
+
 /** Video frames often show the same face several times: keep the best one per person. */
 function dedupe(frames: FoundFace[][]): FoundFace[] {
   const kept: FoundFace[] = []
@@ -50,7 +73,9 @@ export async function addFaces(rec: MediaRecord, version: string, frames: FoundF
   const found = dedupe(frames)
   const known = await knownFaces()
   const persons = new Map((await d.persons.toArray()).map((p) => [p.id, p]))
-  const refused = refusedFaces(await d.faces.toArray(), persons)
+  const allFaces = await d.faces.toArray()
+  const refused = refusedFaces(allFaces, persons)
+  const { tests } = learntTests(allFaces, persons)
   const now = Date.now()
   const old = await d.faces.where('mediaId').equals(rec.id).primaryKeys()
   const faces: FaceRecord[] = []
@@ -58,7 +83,7 @@ export async function addFaces(rec: MediaRecord, version: string, frames: FoundF
   const newPersons: PersonRecord[] = []
   for (const [n, f] of found.entries()) {
     const id = `${rec.id}#${n}`
-    const place = placeFace(f.emb, f.box[2], known, (p) => !!persons.get(p)?.name, refused)
+    const place = placeFace(f.emb, f.box[2], known, (p) => !!persons.get(p)?.name, refused, (p) => learntAllows(tests, p, f.emb))
     const suggested = place.suggested
     let personId = place.personId
     if (!personId) {
@@ -130,6 +155,7 @@ export async function namePerson(personId: string, name: string): Promise<void> 
   // Faces that were "maybe this person" are now asked about by name.
   await updatePeople(await mediaOfPersons([personId]))
   await markFacesDirty()
+  refreshSoon()
 }
 
 /** The face that shows this person. */
@@ -153,6 +179,7 @@ export async function mergePersons(targetId: string, sourceIds: string[]): Promi
   })
   await updatePeople(media)
   await markFacesDirty()
+  refreshSoon()
 }
 
 /**
@@ -220,6 +247,7 @@ export async function splitFaces(faceIds: string[]): Promise<string> {
   await updatePeople(faces.map((f) => f.mediaId))
   await fixOthers(id)
   await markFacesDirty()
+  refreshSoon()
   return id
 }
 
@@ -234,6 +262,7 @@ export async function removeFaces(faceIds: string[]): Promise<void> {
   }
   await updatePeople(faces.map((f) => f.mediaId))
   await markFacesDirty()
+  refreshSoon()
 }
 
 /** Puts faces into a person's group (confirmation of "Is this X?" or a manual choice). */
@@ -247,6 +276,7 @@ export async function assignFaces(faceIds: string[], personId: string): Promise<
   await updatePeople(faces.map((f) => f.mediaId))
   await fixOthers(personId)
   await markFacesDirty()
+  refreshSoon()
 }
 
 /** "No, it's not X": the suggestion is dropped. */
@@ -257,6 +287,7 @@ export async function rejectSuggestions(faceIds: string[]): Promise<void> {
   const faces = (await d.faces.bulkGet(faceIds)).filter((f): f is FaceRecord => !!f?.suggested)
   await d.faces.bulkPut(faces.map((f) => ({ ...f, rejected: [...new Set([...(f.rejected ?? []), f.suggested!])], suggested: undefined, updatedAt: now })))
   await markFacesDirty()
+  refreshSoon()
 }
 
 export async function rejectSuggestion(faceId: string): Promise<void> {
@@ -265,21 +296,25 @@ export async function rejectSuggestion(faceId: string): Promise<void> {
   if (!f?.suggested) return
   await d.faces.put({ ...f, rejected: [...new Set([...(f.rejected ?? []), f.suggested])], suggested: undefined, updatedAt: Date.now() })
   await markFacesDirty()
+  refreshSoon()
 }
 
 const SUGGESTIONS_KEY = 'faces.suggestRules'
 /** Goes up when the rules of "Is this X?" change: the questions already asked are made again once. */
-const SUGGESTIONS_RULES = 3
+const SUGGESTIONS_RULES = 4
 
 /**
  * The "Is this X?" questions waiting, made again with today's rules (0.55, ahead of the next person, the
- * "No" answers): once on each device after the rules changed. Returns how many questions were dropped.
+ * "No" answers, what was learnt from the answers): when the rules or the answers changed since the last
+ * time. Returns how many questions were dropped.
  */
 export async function refreshSuggestions(): Promise<number> {
   const d = db()
-  if ((await d.getKv<number>(SUGGESTIONS_KEY)) === SUGGESTIONS_RULES) return 0
   const persons = new Map((await d.persons.toArray()).map((p) => [p.id, p]))
   const all = await d.faces.toArray()
+  const { key, tests } = learntTests(all, persons)
+  const done = `${SUGGESTIONS_RULES}|${key}`
+  if ((await d.getKv<string | number>(SUGGESTIONS_KEY)) === done) return 0
   const known = await knownFaces()
   const refused = refusedFaces(all, persons)
   const to = resolver(persons)
@@ -292,7 +327,7 @@ export async function refreshSuggestions(): Promise<number> {
     const others = known.filter((k) => k.id !== f.id)
     const no = refusedFor(f.emb, refused)
     for (const r of f.rejected ?? []) no.add(to(r))
-    const next = suggestFor(personScores(f.emb, others), isNamed, no)
+    const next = suggestFor(personScores(f.emb, others), isNamed, no, (p) => learntAllows(tests, p, f.emb))
     if (next !== to(f.suggested)) {
       changed.push({ ...f, suggested: next, updatedAt: now })
       if (!next) dropped++
@@ -304,9 +339,19 @@ export async function refreshSuggestions(): Promise<number> {
     await d.faces.bulkPut(changed)
     await markFacesDirty()
   }
-  await d.setKv(SUGGESTIONS_KEY, SUGGESTIONS_RULES)
+  await d.setKv(SUGGESTIONS_KEY, done)
   if (changed.length) console.info(`[MyMedia] "Is this X?" made again: ${dropped} dropped, ${changed.length - dropped} changed`)
   return dropped
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | null = null
+/** After the user's answers: the questions waiting are made again with what was just learnt (a few seconds later). */
+function refreshSoon() {
+  if (refreshTimer) clearTimeout(refreshTimer)
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null
+    refreshSuggestions().catch((e) => console.warn('[MyMedia] face questions not made again', e))
+  }, 3000)
 }
 
 /** The picture of a face; made again from Drive's thumbnail if this device has none. */

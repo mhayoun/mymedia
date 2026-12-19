@@ -187,11 +187,22 @@ export function bestGroup(emb: Int8Array, known: KnownFace[], rejected: string[]
  * "Is this X?" for a face: the named person most alike, from MAYBE_SAME, clearly ahead of the next named
  * one (SUGGEST_MARGIN), and never a person refused for this face or for faces much like it.
  */
-export function suggestFor(scores: Map<string, number>, isNamed: (personId: string) => boolean, refused: ReadonlySet<string> = new Set()): string | undefined {
+export function suggestFor(
+  scores: Map<string, number>,
+  isNamed: (personId: string) => boolean,
+  refused: ReadonlySet<string> = new Set(),
+  allows: (personId: string) => boolean = () => true,
+): string | undefined {
   let first: { personId: string; s: number } | null = null
   let second = -1
   for (const [personId, s] of scores) {
     if (!isNamed(personId) || refused.has(personId)) continue
+    // What was learnt from the user's answers says it is someone else (see faceLearn.ts): left out, but
+    // still counts as the next person (no question when two people are close).
+    if (!allows(personId)) {
+      if (s > second) second = s
+      continue
+    }
     if (!first || s > first.s) {
       if (first) second = first.s
       first = { personId, s }
@@ -212,6 +223,8 @@ export function placeFace(
   known: KnownFace[],
   isNamed: (personId: string) => boolean,
   refused: readonly RefusedFace[] = [],
+  /** What was learnt from the user's answers lets this named person be asked about for this face (see faceLearn.ts). */
+  allows: (personId: string) => boolean = () => true,
 ): { personId: string | null; suggested?: string } {
   const no = refusedFor(emb, refused)
   const scores = personScores(emb, known)
@@ -222,7 +235,7 @@ export function placeFace(
     if (sure && (!best || s > best.s)) best = { personId, s }
   }
   if (best && isNamed(best.personId)) return { personId: best.personId }
-  return { personId: best?.personId ?? null, suggested: suggestFor(scores, isNamed) }
+  return { personId: best?.personId ?? null, suggested: suggestFor(scores, isNamed, new Set(), allows) }
 }
 
 export interface GroupedFace {
