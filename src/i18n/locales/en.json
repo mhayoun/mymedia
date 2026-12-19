@@ -432,6 +432,7 @@
   },
   "import": {
     "crashSkipped": "“{{detail}}” made the page crash while it was compressed: it is sent without compression.",
+    "frameCrashed": "Chrome stopped compressing “{{detail}}” (MyMedia stays open): the video is sent without compression.",
     "originPath": "Original folder (optional)",
     "originPathHint": "The browser only gives the folder's name. To keep where it was on the computer, paste its full path (in Files: Ctrl+L, then copy).",
     "button": "Add",

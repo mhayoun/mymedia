@@ -30,15 +30,37 @@ function mediabunnyDecoderOption(): Plugin {
   }
 }
 
+/** The video frame (video-worker.html) is not the app: no service worker nor app manifest there. */
+function videoWorkerWithoutPwa(): Plugin {
+  return {
+    name: 'video-worker-without-pwa',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const page = bundle['video-worker.html']
+      if (page?.type !== 'asset') return
+      const html = String(page.source)
+      const clean = html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/, '')
+      if (clean.includes('registerSW') || clean.includes('manifest')) throw new Error('video-worker.html: PWA tags not removed')
+      page.source = clean
+    },
+  }
+}
+
 export default defineConfig({
   base,
   define: { __APP_VERSION__: JSON.stringify(version) },
   worker: { format: 'es' },
+  // npm run dev has no /api (Pro access, model shop): the live site's answers it.
+  server: { proxy: { '/api': { target: 'https://www.media-keep.com', changeOrigin: true } } },
+  // video-worker.html: the isolated frame that compresses videos (src/compress/isolatedVideo.ts).
+  // stats.html: the statistics page of MyMedia's admins (www.media-keep.com/stats).
+  build: { rollupOptions: { input: { main: 'index.html', videoWorker: 'video-worker.html', stats: 'stats.html' } } },
   // ffmpeg.wasm starts its own worker (new URL('./worker.js', import.meta.url)): not pre-bundled in dev.
   // mediabunny: not pre-bundled in dev either, so that mediabunnyDecoderOption also applies there.
   optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util', 'mediabunny'] },
   plugins: [
     mediabunnyDecoderOption(),
+    videoWorkerWithoutPwa(),
     react(),
     VitePWA({
       strategies: 'injectManifest',

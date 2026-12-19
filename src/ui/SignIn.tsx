@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
 import { changeLanguage, LANGUAGES } from '../i18n'
@@ -5,6 +6,7 @@ import { signOut } from '../session'
 import { useApp } from '../store'
 import { fullProjectFor } from '../models/pro'
 import { useAuthError } from './hooks'
+import { trackStep } from '../stats/track'
 
 export function LanguageSwitch() {
   const { t } = useTranslation()
@@ -32,6 +34,10 @@ export function LanguageSwitch() {
 export function SignIn() {
   const { t, i18n } = useTranslation()
   const error = useAuthError()
+  // Statistics: the visitor closed Google's window or refused there.
+  useEffect(() => {
+    if (error === 'popup_closed' || error === 'access_denied' || error === 'scope_denied') trackStep('refused')
+  }, [error])
   return (
     <div className="center-screen">
       <div className="card">
@@ -39,7 +45,13 @@ export function SignIn() {
         <h1>{t('app.name')}</h1>
         <p className="hint">{t('app.tagline')}</p>
         <div className="actions">
-          <button className="btn primary" onClick={() => auth.signIn(!auth.loginHint)}>
+          <button
+            className="btn primary"
+            onClick={() => {
+              trackStep('click')
+              auth.signIn(!auth.loginHint)
+            }}
+          >
             {t('auth.signIn')}
           </button>
         </div>

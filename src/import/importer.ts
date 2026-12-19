@@ -6,6 +6,7 @@
 
 import { albumPath } from '../lib/cameraFolders'
 import SparkMD5 from 'spark-md5'
+import { VideoCrashError } from '../compress/isolatedVideo'
 import { canCompressVideo, compressPhoto, compressVideo, localVideoDuration } from '../compress/media'
 import { db, type MediaRecord } from '../db/db'
 import { createMediaFile, deleteFilePermanently, DriveError, ensureFolderPath } from '../drive/api'
@@ -322,6 +323,19 @@ function crashedFiles(): Set<string> {
   }
 }
 
+/** A video whose compression frame was killed by the browser: sent as it is now, and in later imports. */
+function noteFrameCrash(f: Compressing) {
+  try {
+    const list = JSON.parse(localStorage.getItem(CRASHED_KEY) ?? '[]') as Compressing[]
+    if (!list.some((x) => x.md5 === f.md5)) list.push(f)
+    localStorage.setItem(CRASHED_KEY, JSON.stringify(list.slice(-100)))
+  } catch {
+    // Storage unavailable: only this import knows it.
+  }
+  console.warn('[MyMedia] the browser closed the compression of this video: it is sent as it is', f.name)
+  app().set({ toast: { key: 'import.frameCrashed', detail: f.name } })
+}
+
 let videoChain: Promise<unknown> = Promise.resolve()
 function oneVideoAtATime<T>(task: () => Promise<T>): Promise<T> {
   const run = videoChain.then(task, task)
@@ -449,6 +463,10 @@ async function sendAll(
           }
         }).catch((e) => {
           if (signal.aborted) throw e
+          if (e instanceof VideoCrashError) {
+            noteFrameCrash(noted)
+            return null
+          }
           console.warn('[MyMedia] not compressed, sent as it is', item.file.name, e)
           return null
         })

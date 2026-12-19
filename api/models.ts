@@ -18,6 +18,7 @@
 //   sales/<seller hash>/<paypal order>.json  one per sale: price, commission, seller's share, paid out
 //   pro/<hash>.json            one per Pro account: until when, the purchases
 //   full/<hash>.json           one per account that gave the full Drive access (the Pro door), with its Google project
+//   stats/…                    usage statistics (see "Statistics" below)
 //
 //   GET    /api/models                      shop
 //   POST   /api/models                      publish (body: PublishBody)
@@ -32,6 +33,7 @@
 //   GET    /api/models?action=pro           this account's Pro, the plans, and whether it uses the full Drive access
 //   POST   /api/models?action=buyPro&plan=  a PayPal order for Pro (year or life) to approve
 //   POST   /api/models?action=capturePro&order=  after PayPal: take the payment, give Pro
+//   POST   /api/models?action=ping / visit, GET ?action=stats  usage statistics (see "Statistics" below)
 
 import { del, get, list, put } from '@vercel/blob'
 import { createHash, randomUUID } from 'node:crypto'
@@ -733,6 +735,266 @@ async function capturePro(req: Request, orderId: string | null) {
   return json({ ok: true, ...proStatus(rec), ...door })
 }
 
+// ---- Statistics (admins) ----------------------------------------------------
+//
+// Who uses MyMedia and how long (Google accounts), and the visitors who opened it without signing in.
+//
+//   stats/u/<hash>.json                  an account's first time in MyMedia (written once)
+//   stats/a/<month>/<hash>.json          an account's time, day by day, in that month
+//   stats/v/<month>/<day>~<visitor>~<step>~<device>~<lang>[~new][~<account hash>]
+//                                        an anonymous visitor reached a step that day (an empty file:
+//                                        everything is in its name, so the page only lists them)
+// Kept 12 months.
+//
+//   POST /api/models?action=ping    signed in: { s: seconds used since the last ping, v, fv, device, version, lang }
+//   POST /api/models?action=visit   anyone: { v, step, device, lang, new }
+//   GET  /api/models?action=stats&days=1|7|30|0   admins: the figures (0: everything kept)
+
+/** The days of the statistics are Israel's. */
+const statsDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+/** More than this without any use between two pings: a new session. */
+const SESSION_GAP_MS = 15 * 60 * 1000
+const STATS_MONTHS = 12
+const DEVICES = ['computer', 'android', 'iphone', 'app'] as const
+type Device = (typeof DEVICES)[number]
+const STEPS = ['open', 'click', 'refused', 'signed'] as const
+type Step = (typeof STEPS)[number]
+
+const validVisitor = (v: unknown): string | null => (typeof v === 'string' && /^[a-f0-9]{32}$/.test(v) ? v : null)
+const validDevice = (d: unknown): Device => (DEVICES.includes(d as Device) ? (d as Device) : 'computer')
+const validLang = (l: unknown): string => (typeof l === 'string' && /^[a-z]{2}$/.test(l) ? l : 'xx')
+
+interface StatsDayUse {
+  /** Seconds used. */
+  s: number
+  /** Sessions. */
+  n: number
+  first: string
+  last: string
+  devices: Device[]
+}
+
+interface AccountMonth {
+  email: string
+  /** First time in MyMedia (ISO). */
+  since: string
+  /** First visit of the site, before signing in (ISO), when known. */
+  firstVisit?: string
+  days: Record<string, StatsDayUse>
+  version: string
+  lang: string
+  door: 'free' | FullProject
+}
+
+interface AccountFirst {
+  email: string
+  since: string
+  firstVisit?: string
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  const b = (await req.json().catch(() => null)) as unknown
+  return b && typeof b === 'object' ? (b as Record<string, unknown>) : {}
+}
+
+async function ping(req: Request) {
+  const c = await caller(req)
+  const b = await readBody(req)
+  const s = Math.min(Math.max(Math.round(Number(b.s) || 0), 0), 30 * 60)
+  const now = new Date()
+  const iso = now.toISOString()
+  const day = statsDay(now)
+  const hash = hashOf(c.email)
+  const path = `stats/a/${day.slice(0, 7)}/${hash}.json`
+  let rec = await readJson<AccountMonth>(path)
+  if (!rec) {
+    // First ping of the month: the account's first time, from its own file (written on its very first ping).
+    let first = await readJson<AccountFirst>(`stats/u/${hash}.json`)
+    if (!first) {
+      const fv = Number(b.fv)
+      first = { email: c.email, since: iso, ...(fv > Date.parse('2026-01-01') && fv <= now.getTime() ? { firstVisit: new Date(fv).toISOString() } : {}) }
+      await writeJson(`stats/u/${hash}.json`, first)
+    }
+    rec = { email: c.email, since: first.since, ...(first.firstVisit ? { firstVisit: first.firstVisit } : {}), days: {}, version: '', lang: '', door: 'free' }
+  }
+  const device = validDevice(b.device)
+  const d = rec.days[day]
+  if (!d) rec.days[day] = { s, n: 1, first: iso, last: iso, devices: [device] }
+  else {
+    // The time before this ping's use, since the last ping: long enough, it was a new session.
+    if (now.getTime() - s * 1000 - Date.parse(d.last) > SESSION_GAP_MS) d.n++
+    d.s += s
+    d.last = iso
+    if (!d.devices.includes(device)) d.devices.push(device)
+  }
+  rec.version = typeof b.version === 'string' ? b.version.slice(0, 20) : rec.version
+  rec.lang = validLang(b.lang)
+  rec.door = c.fullToken ? (c.project ?? 'mymedia') : 'free'
+  await writeJson(path, rec)
+  return json({ ok: true })
+}
+
+async function visit(req: Request) {
+  const b = await readBody(req)
+  const v = validVisitor(b.v)
+  const step = b.step as Step
+  if (!v || !STEPS.includes(step)) throw new HttpError(400, 'bad visit')
+  // Signed in: the visitor is tied to the account (never its address, only its hash).
+  const email = step === 'signed' ? await optionalAccount(req) : null
+  const day = statsDay(new Date())
+  const name = [day, v, step, validDevice(b.device), validLang(b.lang), ...(b.new === true ? ['new'] : []), ...(email ? [hashOf(email)] : [])].join('~')
+  await put(`stats/v/${day.slice(0, 7)}/${name}`, '1', { access: 'private', contentType: 'text/plain', allowOverwrite: true, addRandomSuffix: false })
+  return json({ ok: true })
+}
+
+async function listAll(prefix: string): Promise<string[]> {
+  const out: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 })
+    for (const b of page.blobs) out.push(b.pathname)
+    cursor = page.hasMore ? page.cursor : undefined
+  } while (cursor)
+  return out
+}
+
+/** The months kept under `prefix` ("2026-12"); older than 12 months are deleted. */
+async function statsMonths(prefix: string, oldest: string): Promise<string[]> {
+  const page = await list({ prefix, mode: 'folded' })
+  const months = page.folders.map((f) => f.slice(prefix.length).replace(/\/$/, '')).filter((m) => /^\d{4}-\d{2}$/.test(m))
+  for (const m of months.filter((m) => m < oldest)) {
+    const old = await listAll(`${prefix}${m}/`)
+    for (let i = 0; i < old.length; i += 500) await del(old.slice(i, i + 500))
+  }
+  return months.filter((m) => m >= oldest).sort()
+}
+
+async function inParallel<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++
+        out[i] = await fn(items[i])
+      }
+    }),
+  )
+  return out
+}
+
+type ProKind = 'free' | 'year' | 'life' | 'offered'
+
+interface StepCounts {
+  visitors: number
+  newVisitors: number
+  clicked: number
+  refused: number
+  signed: number
+  notContinued: number
+}
+
+const noSteps = (): StepCounts => ({ visitors: 0, newVisitors: 0, clicked: 0, refused: 0, signed: 0, notContinued: 0 })
+
+async function stats(req: Request, days: number) {
+  await admin(req)
+  const now = new Date()
+  const today = statsDay(now)
+  const from = days > 0 ? statsDay(new Date(now.getTime() - (days - 1) * 86_400_000)) : '0000-00-00'
+  const oldestKept = statsDay(new Date(now.getFullYear(), now.getMonth() - (STATS_MONTHS - 1), 15)).slice(0, 7)
+  const inRange = (m: string) => m >= from.slice(0, 7) && m <= today.slice(0, 7)
+  const [accountMonths, visitorMonths] = await Promise.all([statsMonths('stats/a/', oldestKept), statsMonths('stats/v/', oldestKept)])
+
+  // Accounts: their months in the period, read, then only the days in the period.
+  const accountPaths = (await Promise.all(accountMonths.filter(inRange).map((m) => listAll(`stats/a/${m}/`)))).flat()
+  const months = await inParallel(accountPaths, 16, (p) => readJson<AccountMonth>(p))
+  const byAccount = new Map<string, { email: string; since: string; firstVisit?: string; version: string; lang: string; door: string; latest: string; days: Record<string, StatsDayUse> }>()
+  for (const [i, m] of months.entries()) {
+    if (!m) continue
+    const month = accountPaths[i].split('/')[2]
+    const a = byAccount.get(m.email) ?? { email: m.email, since: m.since, firstVisit: m.firstVisit, version: m.version, lang: m.lang, door: m.door, latest: '', days: {} }
+    if (month >= a.latest) Object.assign(a, { version: m.version, lang: m.lang, door: m.door, latest: month })
+    for (const [day, d] of Object.entries(m.days)) if (day >= from && day <= today) a.days[day] = d
+    byAccount.set(m.email, a)
+  }
+  const used = [...byAccount.values()].filter((a) => Object.keys(a.days).length)
+  const pros = await inParallel(used, 16, (a) => readJson<ProRecord>(proPath(a.email)))
+  const accounts = used.map((a, i) => {
+    const r = pros[i]
+    const pro: ProKind = PRO_ACCOUNTS.includes(a.email) ? 'offered' : !proActive(r) ? 'free' : r!.life ? 'life' : 'year'
+    const list = Object.entries(a.days)
+      .map(([day, d]) => ({ day, ...d }))
+      .sort((x, y) => y.day.localeCompare(x.day))
+    return {
+      email: a.email,
+      since: a.since,
+      firstVisit: a.firstVisit ?? null,
+      last: list.reduce((l, d) => (d.last > l ? d.last : l), ''),
+      daysActive: list.length,
+      seconds: list.reduce((s, d) => s + d.s, 0),
+      sessions: list.reduce((s, d) => s + d.n, 0),
+      devices: [...new Set(list.flatMap((d) => d.devices))],
+      version: a.version,
+      lang: a.lang,
+      door: a.door,
+      pro,
+      proUntil: pro === 'year' ? (r?.until ?? null) : null,
+      days: list,
+    }
+  })
+  accounts.sort((x, y) => y.seconds - x.seconds)
+
+  // Visitors: everything is in the names of their files.
+  const visitorNames = (await Promise.all(visitorMonths.filter(inRange).map((m) => listAll(`stats/v/${m}/`)))).flat()
+  const visitors = new Map<string, { device: Device; steps: Set<Step>; isNew: boolean; days: Set<string> }>()
+  for (const p of visitorNames) {
+    const [day, v, step, device, , ...rest] = p.split('/').pop()!.split('~')
+    if (!day || day < from || day > today || !STEPS.includes(step as Step)) continue
+    const x = visitors.get(v) ?? { device: validDevice(device), steps: new Set<Step>(), isNew: false, days: new Set<string>() }
+    x.steps.add(step as Step)
+    x.days.add(day)
+    if (rest.includes('new')) x.isNew = true
+    visitors.set(v, x)
+  }
+  const funnel = noSteps()
+  const byDevice: Record<string, StepCounts> = {}
+  for (const x of visitors.values()) {
+    for (const c of [funnel, (byDevice[x.device] ??= noSteps())]) {
+      c.visitors++
+      if (x.isNew) c.newVisitors++
+      if (x.steps.has('click')) c.clicked++
+      if (x.steps.has('refused')) c.refused++
+      if (x.steps.has('signed')) c.signed++
+      else c.notContinued++
+    }
+  }
+
+  // Day by day: visitors, who did not continue, accounts that used MyMedia and their time.
+  const daily = new Map<string, { day: string; visitors: number; notContinued: number; accounts: number; seconds: number }>()
+  const dayRow = (day: string) => daily.get(day) ?? daily.set(day, { day, visitors: 0, notContinued: 0, accounts: 0, seconds: 0 }).get(day)!
+  for (const x of visitors.values())
+    for (const day of x.days) {
+      const r = dayRow(day)
+      r.visitors++
+      if (!x.steps.has('signed')) r.notContinued++
+    }
+  for (const a of accounts)
+    for (const d of a.days) {
+      const r = dayRow(d.day)
+      r.accounts++
+      r.seconds += d.s
+    }
+
+  return json({
+    from: days > 0 ? from : (accountMonths[0] ?? visitorMonths[0] ?? today.slice(0, 7)) + '-01',
+    to: today,
+    accounts,
+    funnel,
+    byDevice,
+    daily: [...daily.values()].sort((x, y) => y.day.localeCompare(x.day)),
+  })
+}
+
 async function handle(req: Request): Promise<Response> {
   const res = await answer(req)
   // The Android app asks from its own address.
@@ -761,6 +1023,9 @@ async function answer(req: Request): Promise<Response> {
     if (req.method === 'GET' && action === 'pro') return await pro(req)
     if (req.method === 'POST' && action === 'buyPro') return await buyPro(req, validPlan(url.searchParams.get('plan')))
     if (req.method === 'POST' && action === 'capturePro') return await capturePro(req, url.searchParams.get('order'))
+    if (req.method === 'POST' && action === 'ping') return await ping(req)
+    if (req.method === 'POST' && action === 'visit') return await visit(req)
+    if (req.method === 'GET' && action === 'stats') return await stats(req, [1, 7, 30].includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 0)
     return json({ error: 'not found' }, 404)
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, e.status)

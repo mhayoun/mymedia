@@ -247,6 +247,11 @@ class GoogleAuth {
     else if (this.loginHint) this.setStatus('needsReconnect')
   }
 
+  /** The current token if it is still valid, without ever asking Google (e.g. for a statistics ping). */
+  validToken(): string | null {
+    return this.isValid() ? this.token!.accessToken : null
+  }
+
   private isValid(): boolean {
     return !!this.token && this.token.expiresAt - EXPIRY_MARGIN_MS > Date.now()
   }

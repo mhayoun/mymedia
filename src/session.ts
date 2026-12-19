@@ -8,6 +8,7 @@ import { app } from './store'
 import { usesFullDoor } from './models/pro'
 import { chosenLibrary, openLibrary, takeLibraryLost } from './sync/library'
 import { keepStreamTokenFresh } from './sync/stream'
+import { startStats } from './stats/track'
 
 let sessionStarted = false
 
@@ -29,6 +30,7 @@ export async function boot(): Promise<BootResult> {
     console.warn('[MyMedia]', e)
   }
 
+  startStats()
   auth.subscribe(() => {
     if (auth.status !== 'signedIn') return
     if (!sessionStarted) void startSession()
