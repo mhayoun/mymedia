@@ -1,4 +1,5 @@
-import { CalendarDays, Loader2, ChevronDown, ChevronRight, CircleHelp, Cloud, Copy, Crown, Download, Eye, Focus, Folder, FolderOpen, FolderTree, Gauge, Images, Inbox, MessagesSquare, MonitorDown, Plus, ScrollText, Send, Share2, Sparkles, Upload, Users, Wand2, Store } from 'lucide-react'
+import { Eraser, CalendarDays, Loader2, ChevronDown, ChevronRight, CircleHelp, Cloud, Copy, Crown, Download, Eye, Focus, Folder, FolderOpen, FolderTree, Gauge, Images, Inbox, MessagesSquare, MonitorDown, Plus, ScrollText, Send, Share2, Sparkles, Upload, Users, Wand2, Store } from 'lucide-react'
+import { canWalkFolders } from '../import/folderWalk'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -22,9 +23,10 @@ interface Props {
   onNewCategory: () => void
   /** "Tree suggestion": categories proposed from folder names. */
   onTreeSuggest: () => void
+  onDiskClean: () => void
 }
 
-export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
+export function Sidebar({ lib, people, onNewCategory, onTreeSuggest, onDiskClean }: Props) {
   const { t } = useTranslation()
   const filters = useApp((s) => s.filters)
   const setFilters = useApp((s) => s.setFilters)
@@ -195,6 +197,13 @@ export function Sidebar({ lib, people, onNewCategory, onTreeSuggest }: Props) {
         <DatesList lib={lib} />
         <ProvenanceList lib={lib} />
         <h2 />
+        {!readOnly && canWalkFolders() && (
+          <button className="nav-item" onClick={() => { onDiskClean(); set({ sidebarOpen: false }) }} title={t('diskClean.menuHint')}>
+            <Eraser size={18} />
+            <span className="label">{t('diskClean.menu')}</span>
+            <span className="tag auto">{t('treeSuggest.new')}</span>
+          </button>
+        )}
         {!readOnly && (
           <button className="nav-item" onClick={() => { onTreeSuggest(); set({ sidebarOpen: false }) }} title={t('treeSuggest.menuHint')}>
             <FolderTree size={18} />

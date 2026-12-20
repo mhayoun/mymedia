@@ -4,6 +4,7 @@
 // Files are compressed before upload, and duplicates (same content as a file
 // already in Drive) are detected by MD5.
 
+import { inTrash } from '../lib/diskClean'
 import { albumPath } from '../lib/cameraFolders'
 import SparkMD5 from 'spark-md5'
 import { VideoCrashError } from '../compress/isolatedVideo'
@@ -120,7 +121,8 @@ function md5InWorker(file: Blob): Promise<string> {
 
 /** Media files among the chosen files (others are ignored). */
 export function mediaFiles(files: File[]): File[] {
-  return files.filter((f) => mediaTypeOf(mimeOf(f), f.name) !== null)
+  // The photos put aside by "Clean the disk" are not imported.
+  return files.filter((f) => mediaTypeOf(mimeOf(f), f.name) !== null && !inTrash((f as File & { webkitRelativePath?: string }).webkitRelativePath ?? ''))
 }
 
 /**

@@ -12,13 +12,16 @@ interface FsHandle {
 interface FsFile extends FsHandle {
   kind: 'file'
   getFile(): Promise<File>
+  createWritable?(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>
+  /** Moved into another folder (the file keeps its date): recent Chrome / Edge. */
+  move?(dir: FsDir): Promise<void>
 }
 export interface FsDir extends FsHandle {
   kind: 'directory'
   values(): AsyncIterable<FsFile | FsDir>
-  getDirectoryHandle(name: string): Promise<FsDir>
-  getFileHandle(name: string): Promise<FsFile>
-  removeEntry(name: string): Promise<void>
+  getDirectoryHandle(name: string, o?: { create?: boolean }): Promise<FsDir>
+  getFileHandle(name: string, o?: { create?: boolean }): Promise<FsFile>
+  removeEntry(name: string, o?: { recursive?: boolean }): Promise<void>
   queryPermission?(o: { mode: 'read' | 'readwrite' }): Promise<PermissionState>
   requestPermission?(o: { mode: 'read' | 'readwrite' }): Promise<PermissionState>
   isSameEntry?(other: FsDir): Promise<boolean>
@@ -35,7 +38,7 @@ export interface WalkedFolder {
 }
 
 /** Folders a disk or a system puts everywhere, not photos. */
-const SKIPPED = /^(\.|\$RECYCLE\.BIN$|System Volume Information$|@eaDir$|__MACOSX$)/i
+const SKIPPED = /^(\.|\$RECYCLE\.BIN$|System Volume Information$|@eaDir$|__MACOSX$|MyMedia - à effacer$)/i
 
 export function canWalkFolders(): boolean {
   return typeof window !== 'undefined' && 'showDirectoryPicker' in window && !/Android|iPhone|iPad/i.test(navigator.userAgent)
@@ -66,7 +69,10 @@ export async function walkFolder(root: FsDir, onCount: (dirs: number, files: num
       } else {
         const type = mediaTypeOf('', h.name)
         // The size only: the file is not read.
-        if (type) out.files.push({ dirs: path, name: h.name, size: (await h.getFile().catch(() => null))?.size ?? 0, type })
+        if (type) {
+          const file = await h.getFile().catch(() => null)
+          out.files.push({ dirs: path, name: h.name, size: file?.size ?? 0, modified: file?.lastModified, type })
+        }
       }
       if (Date.now() - last > 150) {
         last = Date.now()

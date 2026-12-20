@@ -55,6 +55,7 @@ import { AlbumLinkDialog, PersonLinkDialog, SelectionLinkDialog } from './LinkSh
 import { MoveFolderDialog } from './MoveFolderDialog'
 import { AlbumsSelectDialog } from './AlbumsSelectDialog'
 import { canReadComputerFolder, TreeSuggestDialog } from './TreeSuggestDialog'
+import { DiskCleanDialog } from './DiskCleanDialog'
 import { markAlbum } from '../import/importTrack'
 import type { CategoryChoice } from './CategoryProposal'
 import { usePeople, type People } from './usePeople'
@@ -63,6 +64,7 @@ import { useProvenanceLabel } from './useProvenanceLabel'
 type DialogState =
   | { kind: 'newCategory' }
   | { kind: 'treeSuggest'; sync?: boolean }
+  | { kind: 'diskClean' }
   | { kind: 'newAlbum'; parentId: string; parentName: string }
   | { kind: 'rename'; id: string; name: string }
   | { kind: 'move'; id: string; name: string; count: number }
@@ -218,7 +220,7 @@ export function Shell() {
       <TopBar />
       <Banners />
       <div className={`body ${sidebarHidden ? 'sidebar-hidden' : ''}`} style={sidebarWidth ? ({ '--sidebar-w': `${sidebarWidth}px` } as React.CSSProperties) : undefined}>
-        <Sidebar lib={lib} people={people} onNewCategory={() => setDialog({ kind: 'newCategory' })} onTreeSuggest={() => setDialog({ kind: 'treeSuggest' })} />
+        <Sidebar lib={lib} people={people} onNewCategory={() => setDialog({ kind: 'newCategory' })} onTreeSuggest={() => setDialog({ kind: 'treeSuggest' })} onDiskClean={() => setDialog({ kind: 'diskClean' })} />
         {!sidebarHidden && <SidebarResizer onWidth={setSidebarWidth} />}
         <main className="main">
           <div className={`controls ${controlsHidden ? 'folded' : ''}`}>
@@ -266,6 +268,9 @@ export function Shell() {
       )}
       <Toast />
 
+      {dialog?.kind === 'diskClean' && rootId && (
+        <DiskCleanDialog onImport={(files) => setDialog({ kind: 'import', destId: rootId, files })} onClose={() => setDialog(null)} />
+      )}
       {dialog?.kind === 'treeSuggest' && rootId && (
         <TreeSuggestDialog
           lib={lib}

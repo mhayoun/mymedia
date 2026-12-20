@@ -892,3 +892,25 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .title-spin { margin-inline-start: 6px; vertical-align: -1px; opacity: .7; }
 .cleanup-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }
 .cleanup-scope > span { flex: 1; min-width: 0; }
+
+/* "Clean the disk": small pictures to tick, a group per line */
+.clean-group { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-block-end: 1px solid var(--border); }
+.clean-group-bar { flex-basis: 100%; gap: 6px; }
+.clean-tile { position: relative; inline-size: 128px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.clean-img { inline-size: 128px; block-size: 96px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: var(--surface-2); cursor: pointer; display: grid; place-items: center; color: var(--text-2); }
+.clean-img img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.clean-tile.on .clean-img { border-color: var(--danger, #d33); }
+.clean-tile.on .clean-img img { opacity: 0.45; }
+.clean-tile > input[type='checkbox'] { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; margin: 0; }
+.clean-zoom { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; padding: 3px; border: 0; border-radius: 6px; background: rgb(0 0 0 / 0.55); color: #fff; cursor: pointer; display: grid; }
+.clean-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.clean-zoom-view { position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / 0.9); display: grid; place-items: center; }
+.clean-zoom-view img { max-inline-size: 96vw; max-block-size: 92vh; object-fit: contain; }
+.clean-zoom-view .clean-zoom-close { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
+.clean-zoom-view .clean-zoom-prev, .clean-zoom-view .clean-zoom-next { position: absolute; inset-block-start: 50%; transform: translateY(-50%); padding: 10px 6px; background: rgb(0 0 0 / 0.5); color: #fff; border: 0; }
+.clean-zoom-view .clean-zoom-prev { inset-inline-start: 12px; }
+.clean-zoom-view .clean-zoom-next { inset-inline-end: 12px; }
+.clean-zoom-view .clean-zoom-prev:disabled, .clean-zoom-view .clean-zoom-next:disabled { opacity: 0.25; }
+.clean-zoom-bar { position: absolute; inset-block-end: 14px; inset-inline: 0; margin-inline: auto; inline-size: max-content; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 10px; background: rgb(0 0 0 / 0.65); color: #fff; }
+.clean-zoom-bar .hint { color: #ccc; }
+.clean-summary { margin-inline-end: auto; }

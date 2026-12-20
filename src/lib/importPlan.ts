@@ -8,6 +8,8 @@ export interface WalkedFile {
   dirs: string[]
   name: string
   size: number
+  /** Its date on the disk (ms), when read. */
+  modified?: number
   type: 'photo' | 'video' | 'document'
 }
 
