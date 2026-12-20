@@ -25,6 +25,8 @@ import { CameraInput, hasCamera } from './CameraButton'
 import { enqueuePhoto } from '../import/cameraQueue'
 import { FolderTreePicker } from './FolderTreePicker'
 import type { Library } from './useLibrary'
+import { filesByDay, isBigPick, knownNames, type ImportDay } from '../lib/importDays'
+import { db } from '../db/db'
 
 interface Props {
   lib: Library
@@ -142,17 +144,76 @@ function rememberPath(path: string) {
   }
 }
 
+/**
+ * Small previews of the chosen photos, made one at a time and only for the rows on screen: a big
+ * photo shown as it is takes ~100 MB once decoded, and thousands of them crashed the page.
+ */
+const previewQueue: (() => Promise<void>)[] = []
+let previewBusy = false
+async function runPreviews() {
+  if (previewBusy) return
+  previewBusy = true
+  while (previewQueue.length) await previewQueue.shift()!()
+  previewBusy = false
+}
+
+async function smallPreview(file: File): Promise<string | null> {
+  try {
+    const bitmap = await createImageBitmap(file, { resizeWidth: 80, resizeQuality: 'low' })
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    return URL.createObjectURL(await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.7 }))
+  } catch {
+    return null
+  }
+}
+
 function FilePreview({ item }: { item: ImportItem }) {
   const [url, setUrl] = useState<string | null>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    if (item.type !== 'photo' || /hei[cf]/i.test(item.mimeType)) return
-    const u = URL.createObjectURL(item.file)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
+    if (item.type !== 'photo' || /hei[cf]/i.test(item.mimeType) || !ref.current) return
+    let made: string | null = null
+    let gone = false
+    let queued: (() => Promise<void>) | null = null
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) {
+          // Scrolled past before its turn: not made.
+          if (queued) previewQueue.splice(previewQueue.indexOf(queued) >>> 0, 1)
+          queued = null
+          return
+        }
+        if (queued || made) return
+        queued = async () => {
+          queued = null
+          if (gone) return
+          const u = await smallPreview(item.file)
+          if (gone) {
+            if (u) URL.revokeObjectURL(u)
+            return
+          }
+          made = u
+          observer.disconnect()
+          setUrl(u)
+        }
+        previewQueue.push(queued)
+        void runPreviews()
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(ref.current)
+    return () => {
+      gone = true
+      observer.disconnect()
+      if (queued) previewQueue.splice(previewQueue.indexOf(queued) >>> 0, 1)
+      if (made) URL.revokeObjectURL(made)
+    }
   }, [item])
   return (
-    <span className="list-thumb">
-      {url ? <img src={url} alt="" loading="lazy" /> : item.type === 'video' ? <Play size={18} className="flip-rtl" style={{ margin: 11 }} /> : item.type === 'document' ? <FileText size={18} style={{ margin: 11 }} /> : null}
+    <span className="list-thumb" ref={ref}>
+      {url ? <img src={url} alt="" /> : item.type === 'video' ? <Play size={18} className="flip-rtl" style={{ margin: 11 }} /> : item.type === 'document' ? <FileText size={18} style={{ margin: 11 }} /> : null}
     </span>
   )
 }
@@ -184,7 +245,10 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const [current, setCurrent] = useState<{ index: number; name: string } | null>(null)
   const stopped = useRef(false)
   const [yearOn, setYearOn] = useState(!!yearFirstAsked)
-  const [phase, setPhase] = useState<'pick' | 'zip' | 'groups' | 'analyze' | 'match' | 'choose' | 'upload' | 'done'>('pick')
+  const [phase, setPhase] = useState<'pick' | 'zip' | 'groups' | 'days' | 'analyze' | 'match' | 'choose' | 'upload' | 'done'>('pick')
+  // A big folder: its files by day, the days ticked to send now, and whether it adds to the folders chosen before.
+  const [days, setDays] = useState<{ list: ImportDay<File>[]; add: boolean; back: typeof phase } | null>(null)
+  const [dayTicks, setDayTicks] = useState<Set<string>>(new Set())
   const [fb, setFb] = useState<FacebookExport | null>(null)
   const [fbGroups, setFbGroups] = useState<Set<string>>(new Set())
   const [zipName, setZipName] = useState<string | undefined>()
@@ -249,9 +313,19 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function onFiles(list: FileList | File[] | null, posts?: FacebookExport['posts'], add = false) {
+  async function onFiles(list: FileList | File[] | null, posts?: FacebookExport['posts'], add = false, byDay = true) {
     const files = mediaFiles([...(list ?? [])])
     if (!files.length) return
+    // Thousands of files: the days to send now are chosen first, before any file is read.
+    if (byDay && !posts && isBigPick(files)) {
+      const list = filesByDay(files, knownNames(await db().media.toArray()))
+      if (list.length > 1) {
+        setDays({ list, add, back: phase })
+        setDayTicks(new Set(list.filter((d) => d.inMyMedia < d.files.length).slice(0, 1).map((d) => d.day)))
+        setPhase('days')
+        return
+      }
+    }
     setPhase('analyze')
     setAnalyzed({ done: 0, total: files.length })
     let result = await analyze(files, (done) => setAnalyzed({ done, total: files.length }))
@@ -310,6 +384,14 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
       setZipError(e instanceof FacebookFormatError ? t('facebook.notExport') : t('facebook.unreadable'))
       setPhase('pick')
     }
+  }
+
+  function fromDays() {
+    if (!days) return
+    const files = days.list.filter((d) => dayTicks.has(d.day)).flatMap((d) => d.files)
+    const add = days.add
+    setDays(null)
+    void onFiles(files, undefined, add, false)
   }
 
   async function fromGroups() {
@@ -683,6 +765,44 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         </>
       )}
 
+      {phase === 'days' && days && (
+        <>
+          <p>{t('import.days.intro', { count: days.list.reduce((n, d) => n + d.files.length, 0), size: fmt.bytes(days.list.reduce((n, d) => n + d.bytes, 0)) })}</p>
+          <ul className="compress-list">
+            {days.list.map((d) => {
+              const all = d.inMyMedia === d.files.length
+              return (
+                <li key={d.day} className={dayTicks.has(d.day) ? '' : 'off'}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={dayTicks.has(d.day)}
+                      onChange={() =>
+                        setDayTicks((cur) => {
+                          const next = new Set(cur)
+                          if (!next.delete(d.day)) next.add(d.day)
+                          return next
+                        })
+                      }
+                    />
+                    <span className="name">
+                      <strong>{fmt.date(`${d.day}T12:00:00`)}</strong>
+                      <br />
+                      <span className="hint">
+                        {t('import.days.files', { count: d.files.length })} · {fmt.bytes(d.bytes)}
+                        {d.inMyMedia > 0 && <> · {all ? t('import.days.allIn') : t('import.days.someIn', { count: d.inMyMedia })}</>}
+                      </span>
+                    </span>
+                    {all && <Check size={16} />}
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="hint">{t('import.days.hint')}</p>
+        </>
+      )}
+
       {phase === 'analyze' && (
         <>
           <p>{t('import.analyzing', { done: analyzed.done, total: analyzed.total })}</p>
@@ -910,6 +1030,28 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
             </button>
             <button className="btn primary" disabled={!selected.length} onClick={start}>
               {t('import.uploadN', { count: selected.length })}
+            </button>
+          </>
+        )}
+        {phase === 'days' && days && (
+          <>
+            <span className="hint" style={{ marginInlineEnd: 'auto' }}>
+              {(() => {
+                const on = days.list.filter((d) => dayTicks.has(d.day))
+                return t('import.days.selection', { count: on.reduce((n, d) => n + d.files.length, 0), size: fmt.bytes(on.reduce((n, d) => n + d.bytes, 0)) })
+              })()}
+            </span>
+            <button
+              className="btn"
+              onClick={() => {
+                setPhase(days.back === 'choose' ? 'choose' : 'pick')
+                setDays(null)
+              }}
+            >
+              {t('common.cancel')}
+            </button>
+            <button className="btn primary" disabled={!dayTicks.size} onClick={fromDays}>
+              {t('import.days.go')}
             </button>
           </>
         )}

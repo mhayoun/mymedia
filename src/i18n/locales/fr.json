@@ -500,7 +500,18 @@
     "albumOf": "Album {{index}} / {{total}} :",
     "yearFirst": "Mettre l'année au début du nom des albums (celle du nom, sinon celle des photos)",
     "diskRoot": "Dossier d'origine (facultatif)",
-    "diskRootHint": "Le chemin complet de « {{name}} » sur l'ordinateur ou le disque externe (par exemple E:\\myBackup). Chaque album garde le chemin de son dossier d'origine, avec son nom sur le disque."
+    "diskRootHint": "Le chemin complet de « {{name}} » sur l'ordinateur ou le disque externe (par exemple E:\\myBackup). Chaque album garde le chemin de son dossier d'origine, avec son nom sur le disque.",
+    "days": {
+      "intro": "Ce dossier est gros ({{count}} fichiers, {{size}}). Cochez les jours à envoyer maintenant : les autres pourront être envoyés plus tard, en choisissant à nouveau le dossier.",
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "allIn": "déjà dans MyMedia",
+      "someIn": "{{count}} déjà dans MyMedia",
+      "hint": "Le jour est la date du fichier sur le disque : pour les fichiers d'un appareil photo, c'est le jour de la prise de vue.",
+      "selection_one": "Choisi : {{count}} fichier, {{size}}",
+      "selection_other": "Choisis : {{count}} fichiers, {{size}}",
+      "go": "Continuer avec ces jours"
+    }
   },
   "faces": {
     "showPhoto": "Voir la photo",
