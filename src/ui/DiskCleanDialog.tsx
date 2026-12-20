@@ -3,7 +3,7 @@
 // ticked are moved into "MyMedia - à effacer" inside the folder (a web page cannot use the Recycle Bin), which
 // can then be emptied for good. MyMedia and Google Drive are not touched.
 
-import { Check, ChevronLeft, ChevronRight, Copy, Eraser, Film, FolderOpen, Layers, Loader2, Trash2, Upload, X, ZoomIn } from 'lucide-react'
+import { Check, ChevronLeft, CircleHelp, ChevronRight, Copy, Eraser, Film, FolderOpen, Layers, Loader2, Trash2, Upload, X, ZoomIn } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fileAt, filesBelow, removeAt, walkFolder, type FsDir } from '../import/folderWalk'
@@ -112,6 +112,11 @@ export function DiskCleanDialog({ onImport, onClose }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const [phase, setPhase] = useState<Phase>('pick')
+  const [moveHelp, setMoveHelp] = useState(false)
+  const moveHelpRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (moveHelp) moveHelpRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [moveHelp])
   const [root, setRoot] = useState<FsDir | null>(null)
   const [files, setFiles] = useState<WalkedFile[]>([])
   const [walked, setWalked] = useState(0)
@@ -562,6 +567,11 @@ export function DiskCleanDialog({ onImport, onClose }: Props) {
                 </ul>
               </details>
             )}
+            {moveHelp && (
+              <p className="cleanup-help" ref={moveHelpRef}>
+                {t('diskClean.moveHelp', { name: TRASH_DIR })}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -650,6 +660,15 @@ export function DiskCleanDialog({ onImport, onClose }: Props) {
             </button>
             <button className="btn danger" disabled={busy || !tickedFiles.length} onClick={() => void moveTicked()}>
               <Trash2 size={16} /> {t('diskClean.move', { count: tickedFiles.length, size: fmt.bytes(tickedBytes) })}
+            </button>
+            <button
+              className={`icon-btn small ${moveHelp ? 'active' : ''}`}
+              onClick={() => setMoveHelp((v) => !v)}
+              aria-expanded={moveHelp}
+              title={t('diskClean.moveHelpButton')}
+              aria-label={t('diskClean.moveHelpButton')}
+            >
+              <CircleHelp size={18} />
             </button>
           </>
         )}

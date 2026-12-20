@@ -1797,6 +1797,8 @@
     "aside": "à effacer",
     "move_one": "Effacer du disque {{count}} photo ({{size}})",
     "move_other": "Effacer du disque {{count}} photos ({{size}})",
+    "moveHelpButton": "Que devient une photo effacée ?",
+    "moveHelp": "Les photos ne sont pas effacées tout de suite. MyMedia les déplace dans un dossier « {{name}} », créé dans le dossier choisi, avec les mêmes sous-dossiers : c'est comme une corbeille, vous pouvez encore les reprendre de là.\nPour libérer vraiment la place, cliquez sur « Vider ce dossier » (en haut de cette fenêtre) et confirmez : alors seulement elles sont supprimées pour de bon. Une page web ne peut pas utiliser la Corbeille de l'ordinateur, elles ne pourront plus être récupérées.",
     "groupMove_one": "Effacer du disque {{count}} photo",
     "groupMove_other": "Effacer du disque {{count}} photos",
     "moved_one": "{{count}} photo ({{size}}) effacée du disque. Elle est dans « {{name}} » tant que ce dossier n'est pas vidé.",
