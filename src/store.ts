@@ -35,6 +35,8 @@ export interface Settings {
   sidebarWidth?: number
   /** Thumbnail packs used on this device (off: one by one, as before them). */
   thumbPacks?: boolean
+  /** Slow connection mode: automatic (2G/3G, data saver), always, or never. */
+  lowData?: 'auto' | 'on' | 'off'
   /** 3: the grid became the default again (earlier saved settings are moved to it once). */
   viewDefault?: number
 }

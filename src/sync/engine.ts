@@ -206,6 +206,7 @@ async function scanTrees(
   folderIds: string[],
   signal: AbortSignal,
   onCount: (folders: number, files: number) => void,
+  onPage?: (folders: FolderNode[], media: MediaRecord[]) => Promise<void>,
 ): Promise<{ folders: FolderNode[]; media: MediaRecord[] }> {
   const folders: FolderNode[] = []
   const media: MediaRecord[] = []
@@ -215,17 +216,25 @@ async function scanTrees(
     queue = queue.slice(PARENTS_PER_QUERY)
     await listFiles(
       childrenQuery(batch),
-      (files) => {
+      async (files) => {
+        const pageFolders: FolderNode[] = []
+        const pageMedia: MediaRecord[] = []
         for (const f of files) {
           if (f.mimeType === FOLDER_MIME) {
-            folders.push(toFolder(f))
+            const node = toFolder(f)
+            folders.push(node)
+            pageFolders.push(node)
             queue.push(f.id)
           } else {
             const r = toRecord(f)
-            if (r) media.push(r)
+            if (r) {
+              media.push(r)
+              pageMedia.push(r)
+            }
           }
         }
         onCount(folders.length, media.length)
+        if (onPage && (pageFolders.length || pageMedia.length)) await onPage(pageFolders, pageMedia)
       },
       signal,
     )
@@ -254,10 +263,27 @@ async function saveCount(rootId: string) {
 async function fullScan(rootId: string, signal: AbortSignal) {
   // Token first: changes made during the scan are picked up next time.
   const [pageToken, total] = await Promise.all([getStartPageToken(), knownCount(rootId)])
-  await db().setKv('rootCount', total)
+  const d = db()
+  await d.setKv('rootCount', total)
+  // Nothing on this device yet (first load, or the browser cleared its data): each page read is
+  // written at once, so the photos appear, and can be searched, opened and added to, while the
+  // rest is still read (on a slow phone connection the whole library took minutes before any).
+  const progressive = (await d.media.count()) === 0
   app().set({ sync: { step: 'sync.scanning', done: 0, total } })
-  const { folders, media } = await scanTrees([rootId], signal, (_f, files) =>
-    app().set({ sync: { step: 'sync.scanning', done: files, total: Math.max(total, files) } }),
+  const { folders, media } = await scanTrees(
+    [rootId],
+    signal,
+    (_f, files) => app().set({ sync: { step: 'sync.scanning', done: files, total: Math.max(total, files) } }),
+    progressive
+      ? async (pageFolders, pageMedia) => {
+          signal.throwIfAborted()
+          await keepPendingPlaces(pageMedia)
+          await d.transaction('rw', [d.media, d.folders], async () => {
+            await d.folders.bulkPut(pageFolders)
+            await d.media.bulkPut(pageMedia)
+          })
+        }
+      : undefined,
   )
   signal.throwIfAborted()
   await keepPendingPlaces(media)
@@ -267,10 +293,13 @@ async function fullScan(rootId: string, signal: AbortSignal) {
     if (listed.has(id)) madeHere.delete(id)
     else folders.push(f)
   }
-  const d = db()
   await d.transaction('rw', [d.media, d.folders, d.kv], async () => {
-    await d.media.clear()
-    await d.folders.clear()
+    // Progressive: the device had nothing before, so nothing is to be removed; what was added here
+    // during the scan (a photo sent meanwhile) stays.
+    if (!progressive) {
+      await d.media.clear()
+      await d.folders.clear()
+    }
     await d.folders.bulkPut(folders)
     await d.media.bulkPut(media)
     await d.setKv('pageToken', pageToken)
@@ -428,13 +457,28 @@ export function syncNow(options: { full?: boolean } = {}): Promise<void> {
       app().set({ error: null })
       // Someone else's MyMedia: Drive's changes miss files its owner adds (seen: 1000 photos imported
       // from the phone never came), so it is read again in full (a few requests).
+      // Nothing on this device yet: the photos' infos (one file) come before the long read of the
+      // library, so the search finds the photos (species, people, notes) as soon as they appear.
+      let metaFirst = !(await db().getKv<string>('pageToken')) && (await db().media.count()) === 0
+      if (metaFirst) {
+        app().set({ sync: { step: 'sync.metadata', done: 0, total: 0 } })
+        // Not read: the library is read all the same, the infos are tried again after it.
+        await pullMeta(rootId).catch((e) => {
+          console.warn('[MyMedia] infos first failed', e)
+          app().set({ error: null })
+          metaFirst = false
+        })
+        if (metaFirst && app().settings.facesEnabled) void pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
+      }
       if (options.full || app().shared) await fullScan(rootId, signal)
       else await applyChanges(rootId, signal)
       if (app().phase === 'rootMissing') return
-      // The people first (for searching by person), beside the photos' infos, before the background work.
-      if (app().settings.facesEnabled) void pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
-      app().set({ sync: { step: 'sync.metadata', done: 0, total: 0 } })
-      await pullMeta(rootId)
+      if (!metaFirst) {
+        // The people first (for searching by person), beside the photos' infos, before the background work.
+        if (app().settings.facesEnabled) void pullFaces().catch((e) => console.warn('[MyMedia] faces download failed', e))
+        app().set({ sync: { step: 'sync.metadata', done: 0, total: 0 } })
+        await pullMeta(rootId)
+      }
       // Read-only: what the owner's devices wrote is shown as it is.
       if (!app().readOnly) {
         await reconcileMeta(rootId)

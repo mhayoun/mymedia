@@ -11,8 +11,11 @@ import { kick as sendMoves } from './sync/moveQueue'
 import { copyNotesToPublic } from './sync/publicProps'
 import { buildPacks, preparePacks } from './sync/thumbPacks'
 import { fixVideoDates } from './sync/videoDates'
+import { lowData, whenNotLowData } from './lib/lowData'
+import { note } from './activity'
 
 let running: Promise<void> | null = null
+let lowDataWaiting = false
 
 export function afterSync(): Promise<void> {
   // Read-only: nothing is analysed, sorted or compressed; the people found by the owner are shown.
@@ -29,6 +32,19 @@ export function afterSync(): Promise<void> {
   sendMoves()
   // The files' notes as public properties too (once, then what older versions wrote): beside the rest.
   void copyNotesToPublic()
+  // Slow connection: the analysis, the compression and the thumbnail packs download a lot; they
+  // wait until the connection is good again (what is on screen, the search and the sending go on).
+  if (lowData()) {
+    if (!lowDataWaiting) {
+      lowDataWaiting = true
+      note('activity.lowDataPaused')
+      whenNotLowData(() => {
+        lowDataWaiting = false
+        void afterSync()
+      })
+    }
+    return Promise.resolve()
+  }
   // Still busy with an earlier load (the thumbnail packs can take long): what this load brought
   // (e.g. the photos of an import) is analysed now instead of waiting for the next load.
   if (running) {

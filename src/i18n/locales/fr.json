@@ -154,7 +154,9 @@
     "offline": "Hors ligne – affichage des miniatures enregistrées",
     "moving": "Rangement dans Drive : {{count}}",
     "movingHint": "Photos déjà rangées dans MyMedia, que Google Drive met dans leur dossier en arrière-plan. Vous pouvez continuer ; s'il n'y a pas de connexion, ce sera fait plus tard.",
-    "packing": "Préparation des miniatures"
+    "packing": "Préparation des miniatures",
+    "lowData": "Connexion lente",
+    "lowDataHint": "Mode connexion lente : seul ce qui est à l'écran est chargé ; l'analyse, la compression et les vignettes à l'avance attendent une bonne connexion. Réglages pour le changer."
   },
   "viewer": {
     "info": "Informations",
@@ -221,7 +223,12 @@
     "version": "Version {{version}}",
     "thumbPacks": "Paquets de miniatures",
     "thumbPacksHint": "Les miniatures d'un album arrivent en un seul fichier au lieu d'une par une. Décochez si les albums restent vides sur cet appareil.",
-    "thumbDiagnosis": "Diagnostic miniatures"
+    "thumbDiagnosis": "Diagnostic miniatures",
+    "lowData": "Connexion lente",
+    "lowData_auto": "Automatique (téléphone en 2G/3G ou économiseur de données)",
+    "lowData_on": "Toujours (j'ai peu de réseau ou peu de forfait)",
+    "lowData_off": "Jamais",
+    "lowDataHint": "En mode connexion lente, MyMedia ne charge que ce que vous regardez : les vignettes à l'écran, la photo ouverte, la recherche et les photos envoyées marchent normalement. L'analyse des photos, la compression et les vignettes préparées à l'avance attendent une bonne connexion (Wi-Fi). Sur iPhone, le navigateur ne dit pas la vitesse : choisissez « Toujours » si besoin."
   },
   "errors": {
     "syncFailed": "Le chargement depuis Google Drive a échoué. Il sera réessayé.",
@@ -1111,7 +1118,8 @@
     "driveTrouble": "Google Drive pendant ce chargement : {{requests}} requêtes, ralentissement demandé {{limited}} fois, {{failed}} échecs réseau (dernier : {{detail}})",
     "waitingReconnect": "En attente de reconnexion à Google (touchez « Se reconnecter »)",
     "copy": "Copier",
-    "copied": "Copié"
+    "copied": "Copié",
+    "lowDataPaused": "Connexion lente : l'analyse des photos, la compression et les vignettes à l'avance attendront une bonne connexion."
   },
   "reclaim": {
     "title": "Reprendre mes photos non acceptées",

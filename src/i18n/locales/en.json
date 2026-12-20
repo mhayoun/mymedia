@@ -156,7 +156,9 @@
     "offline": "Offline – showing saved thumbnails",
     "moving": "Filing in Drive: {{count}}",
     "movingHint": "Photos already filed in MyMedia that Google Drive is putting in their folder in the background. You can carry on; without a connection it is done later.",
-    "packing": "Preparing thumbnails"
+    "packing": "Preparing thumbnails",
+    "lowData": "Slow connection",
+    "lowDataHint": "Slow connection mode: only what is on screen is loaded; the analysis, the compression and the thumbnails in advance wait for a good connection. Settings to change it."
   },
   "viewer": {
     "info": "Information",
@@ -223,7 +225,12 @@
     "version": "Version {{version}}",
     "thumbPacks": "Thumbnail packs",
     "thumbPacksHint": "The thumbnails of an album come in one file instead of one by one. Untick if albums stay empty on this device.",
-    "thumbDiagnosis": "Thumbnail diagnosis"
+    "thumbDiagnosis": "Thumbnail diagnosis",
+    "lowData": "Slow connection",
+    "lowData_auto": "Automatic (phone on 2G/3G or data saver)",
+    "lowData_on": "Always (weak network or small data plan)",
+    "lowData_off": "Never",
+    "lowDataHint": "In slow connection mode, MyMedia loads only what you look at: the thumbnails on screen, the open photo, the search and the photos you send work as usual. The analysis of the photos, the compression and the thumbnails prepared in advance wait for a good connection (Wi-Fi). On iPhone the browser does not tell the speed: choose \"Always\" if needed."
   },
   "errors": {
     "syncFailed": "Loading from Google Drive failed. It will be retried.",
@@ -1113,7 +1120,8 @@
     "driveTrouble": "Google Drive during this load: {{requests}} requests, asked to slow down {{limited}} times, {{failed}} network failures (last: {{detail}})",
     "waitingReconnect": "Waiting for reconnection to Google (tap \"Reconnect\")",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "lowDataPaused": "Slow connection: the analysis of the photos, the compression and the thumbnails in advance will wait for a good connection."
   },
   "reclaim": {
     "title": "Take back my photos not accepted",

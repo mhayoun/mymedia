@@ -98,6 +98,17 @@ export function SettingsPanel() {
           <p className="hint">{t('settings.rescanHint')}</p>
         </section>
 
+        <section>
+          <h3>{t('settings.lowData')}</h3>
+          {(['auto', 'on', 'off'] as const).map((v) => (
+            <label key={v} className="radio-row">
+              <input type="radio" name="lowData" checked={(settings.lowData ?? 'auto') === v} onChange={() => updateSettings({ lowData: v })} />
+              {t(`settings.lowData_${v}`)}
+            </label>
+          ))}
+          <p className="hint">{t('settings.lowDataHint')}</p>
+        </section>
+
         {!readOnly && (
         <>
         <section>

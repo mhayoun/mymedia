@@ -31,6 +31,7 @@ export async function boot(): Promise<BootResult> {
   }
 
   startStats()
+  void keepLocalData()
   auth.subscribe(() => {
     if (auth.status !== 'signedIn') return
     if (!sessionStarted) void startSession()
@@ -47,6 +48,21 @@ export async function boot(): Promise<BootResult> {
     app().set({ phase: 'signedOut' })
   }
   return 'ok'
+}
+
+/**
+ * Asks the browser to keep MyMedia's data on the device. Without it, Chrome on Android may clear
+ * it when the phone is short of space: the whole library is then read again from Drive, which
+ * takes long on a phone connection. Chrome answers by itself (no question to the user).
+ */
+async function keepLocalData() {
+  try {
+    if (!navigator.storage?.persist || (await navigator.storage.persisted())) return
+    const kept = await navigator.storage.persist()
+    console.info('[MyMedia] local data kept by the browser:', kept)
+  } catch (e) {
+    console.warn('[MyMedia] storage.persist', e)
+  }
 }
 
 export async function startSession(): Promise<void> {

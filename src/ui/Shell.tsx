@@ -1,5 +1,6 @@
 import { useCleanupArea } from './CleanupScope'
-import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { lowData, watchLowData } from '../lib/lowData'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
@@ -453,6 +454,13 @@ function SidebarResizer({ onWidth }: { onWidth: (w: number | null, done?: boolea
   )
 }
 
+/** True while the slow connection mode is on (follows the connection and the setting). */
+function useLowData(): boolean {
+  const [on, setOn] = useState(lowData)
+  useEffect(() => watchLowData(() => setOn(lowData())), [])
+  return on
+}
+
 function TopBar() {
   const { t } = useTranslation()
   const fmt = useFormat()
@@ -466,6 +474,7 @@ function TopBar() {
   const readOnly = useApp((s) => s.readOnly)
   const shared = useApp((s) => s.shared)
   const online = useOnline()
+  const lowDataOn = useLowData()
   const user = useApp((s) => s.user)
   // Whether another account shares its MyMedia with this one (else no eye on one's own).
   const [othersShared, setOthersShared] = useState(false)
@@ -509,6 +518,12 @@ function TopBar() {
             {' '}
             {t(readOnly ? 'library.readOnlyOf' : 'library.sharedOf', { owner: shared.ownerName ?? shared.ownerEmail ?? '' })}
           </span>
+        </button>
+      )}
+      {lowDataOn && (
+        <button className="sync-info as-link" onClick={() => set({ settingsOpen: true })} title={t('sync.lowDataHint')} aria-label={t('sync.lowData')}>
+          <Snail size={14} />
+          <span className="only-desktop"> {t('sync.lowData')}</span>
         </button>
       )}
       {working && !indexing && (
