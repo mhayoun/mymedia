@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,7 @@ import { useFormat } from '../i18n/format'
 import { canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin } from '../lib/media'
 import { ALBUM_SEPARATOR } from '../lib/tree'
 import { bytesBeforePlay, VIDEO_CHANNEL, type VideoProgress } from '../lib/videoBuffer'
+import { MAX_ZOOM } from '../lib/zoom'
 import { app, useApp } from '../store'
 import { trashMedia } from '../sync/media'
 import { updateMeta } from '../sync/metaStore'
@@ -27,6 +28,7 @@ import { useLibraryContext } from './libraryContext'
 import { useOpenPerson, usePeopleContext } from './peopleContext'
 import type { LibraryItem } from './useLibrary'
 import { useProvenanceLabel } from './useProvenanceLabel'
+import { useZoom } from './useZoom'
 
 const NEW_PERSON = '__new'
 const NO_PERSON = '__none'
@@ -63,6 +65,9 @@ export function Viewer({ ids, items }: Props) {
         setTurning((p) => (p.id === id && !p.turns ? { ...p, progress: null } : p))
       })
   }
+  const isPhoto = item?.rec.type === 'photo'
+  const { stage, zoom, gesture, zoomIn, zoomOut, reset, handlers } = useZoom(viewerId, isPhoto, pendingTurns % 2 !== 0)
+  const zoomed = zoom.scale > 1
   const rotateBlocked = item ? cannotRotate(item.rec) : null
 
   useEffect(() => {
@@ -92,13 +97,20 @@ export function Viewer({ ids, items }: Props) {
       // In Hebrew the "next" photo is on the left.
       if (e.key === 'ArrowRight') go(rtl ? -1 : 1)
       if (e.key === 'ArrowLeft') go(rtl ? 1 : -1)
+      if (e.ctrlKey || e.metaKey) return // the browser's own zoom
+      if (e.key === '+' || e.key === '=') zoomIn()
+      if (e.key === '-') zoomOut()
+      if (e.key === '0') reset()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [close, go, rtl])
+  }, [close, go, rtl, zoomIn, zoomOut, reset])
 
   const touchX = useRef<number | null>(null)
-  const onTouchStart = (e: React.TouchEvent) => (touchX.current = e.touches[0].clientX)
+  const onTouchStart = (e: React.TouchEvent) => {
+    // Zoomed in, a finger moves the photo; two fingers zoom: neither goes to another photo.
+    touchX.current = zoomed || e.touches.length > 1 ? null : e.touches[0].clientX
+  }
   const onTouchEnd = (e: React.TouchEvent) => {
     if (touchX.current === null) return
     const dx = e.changedTouches[0].clientX - touchX.current
@@ -113,7 +125,13 @@ export function Viewer({ ids, items }: Props) {
 
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={item.rec.name}>
-      <div className="stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div
+        ref={stage}
+        className={`stage ${isPhoto ? 'zoomable' : ''} ${zoomed ? 'zoomed' : ''} ${gesture ? 'gesture' : ''}`}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        {...handlers}
+      >
         <div className="top">
           <button className="icon-btn" onClick={close} aria-label={t('common.close')}>
             <X />
@@ -158,7 +176,7 @@ export function Viewer({ ids, items }: Props) {
           </button>
         )}
         {/* A new version (turned) is shown again from its new content. */}
-        <div className={`turn ${pendingTurns % 2 ? 'sideways' : ''}`} style={{ '--turn': `${pendingTurns * 90}deg` } as React.CSSProperties}>
+        <div className={`turn ${pendingTurns % 2 ? 'sideways' : ''}`} style={{ '--turn': `${pendingTurns * 90}deg`, '--zoom': zoom.scale, '--zoom-x': `${zoom.x}px`, '--zoom-y': `${zoom.y}px` } as React.CSSProperties}>
           {item.rec.type === 'document' ? (
             <DocumentStage key={item.rec.id} item={item} />
           ) : item.rec.type === 'photo' ? (
@@ -167,6 +185,21 @@ export function Viewer({ ids, items }: Props) {
             <VideoStage key={`${item.rec.id}:${thumbVersion(item.rec)}`} item={item} />
           )}
         </div>
+        {isPhoto && (
+          <div className="zoom-bar" dir="ltr">
+            <button className="icon-btn" disabled={!zoomed} onClick={zoomOut} aria-label={t('viewer.zoomOut')} title={t('viewer.zoomOut')}>
+              <ZoomOut />
+            </button>
+            {zoomed && (
+              <button className="icon-btn zoom-level" onClick={reset} aria-label={t('viewer.zoomReset')} title={t('viewer.zoomReset')}>
+                {fmt.percent(zoom.scale)}
+              </button>
+            )}
+            <button className="icon-btn" disabled={zoom.scale >= MAX_ZOOM} onClick={zoomIn} aria-label={t('viewer.zoomIn')} title={t('viewer.zoomIn')}>
+              <ZoomIn />
+            </button>
+          </div>
+        )}
         {turning.id === item.rec.id && turning.progress !== null && item.rec.type === 'video' && (
           <div className="status">
             <span>

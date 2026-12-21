@@ -5,7 +5,10 @@
 //      otherwise a suggestion; below the medium threshold it is "To check".
 //      A media that resembles no album enough is never moved: it is marked
 //      "New?" (e.g. a bird species that has no album yet).
-// User decisions always win (keepHere, manual moves, corrections).
+//      Nor when only one album was possible: with nothing to compare it to, its
+//      confidence is always 100 %, whatever the photo. It is proposed only.
+// User decisions always win (keepHere, manual moves, corrections, albums where
+// nothing is to be put automatically).
 
 import { db, type MediaRecord } from '../db/db'
 import { albumInName, meaningfulName, nameKey } from '../lib/filename'
@@ -18,7 +21,7 @@ import { ensureAlbum, fileHashes, referenceExamples } from '../models/references
 import { app, withStep } from '../store'
 import { markMetaDirty } from '../sync/metaStore'
 import { queueMove } from '../sync/moveQueue'
-import { albumsNotReady, albumsUnder, allowedFor, isCandidate, labeledSet, loadData, type ClassifyData } from './data'
+import { albumsNotReady, albumsUnder, allowedFor, autoAllowed, isCandidate, labeledSet, loadData, type ClassifyData } from './data'
 
 let running: Promise<void> | null = null
 
@@ -90,7 +93,7 @@ async function run(): Promise<void> {
     // The very file of an example of a model (e.g. the same photos imported on another account): its album.
     const known = fileHashes(rec).map((h) => refs?.files.get(h)).find((f): f is string => !!f)
     const allowed = known ? allowedFor(rec, data) : null
-    if (known && !data.meta.get(rec.id)?.keepHere && (!allowed || allowed.includes(known))) {
+    if (known && autoAllowed(known, data) && !data.meta.get(rec.id)?.keepHere && (!allowed || allowed.includes(known))) {
       await moveMedia(rec, known, { source: 'model', confidence: 1, auto: true }, refs?.albumModel.get(known))
       continue
     }
@@ -99,7 +102,7 @@ async function run(): Promise<void> {
     const pool = (rec.folderId === rootId ? [...data.folders.values()] : albumsUnder(rec.folderId, data)).filter((f) => f.id !== rootId)
     const key = text ? nameKey(text) : null
     const match = (key && pool.find((f) => nameKey(f.name) === key)) || albumInName(rec.name, pool)
-    if (match && !meta?.keepHere) {
+    if (match && autoAllowed(match.id, data) && !meta?.keepHere) {
       await moveMedia(rec, match.id, { source: 'filename', confidence: 1, auto: false })
       continue
     }
@@ -128,6 +131,17 @@ async function run(): Promise<void> {
       queries.map((r) => ({ id: r.id, vec: data.vecs.get(r.id)!, allowed: allowedFor(r, data) })),
       tau,
     )
+    // Only one album possible (e.g. the only one of its category): "100 %" compares it to nothing.
+    // Its confidence is then the one it has among all the albums.
+    const alone = queries.flatMap((r, i) => (preds[i].length === 1 && (preds[i][0].closest ?? 0) < SAME_PHOTO ? [{ r, i }] : []))
+    const onlyChoice = new Set(alone.map(({ i }) => i))
+    if (alone.length) {
+      const among = await predictMany(set, alone.map(({ r }) => ({ id: r.id, vec: data.vecs.get(r.id)!, allowed: null })), tau)
+      alone.forEach(({ i }, k) => {
+        const [p] = preds[i]
+        preds[i] = [{ ...p, confidence: among[k].find((x) => x.label === p.label)?.confidence ?? 0 }]
+      })
+    }
     for (let i = 0; i < queries.length; i++) {
       const rec = queries[i]
       const top = preds[i][0]
@@ -136,7 +150,7 @@ async function run(): Promise<void> {
       const novel = novelty != null && top.similarity < novelty && (top.closest ?? 0) < SAME_PHOTO
       // The same photo as an example: sure, even for an album with only one or two examples.
       const samePhoto = (top.closest ?? 0) >= SAME_PHOTO
-      if (!novel && settings.classifyAuto && top.confidence >= settings.thresholdHigh && (examples >= 3 || samePhoto)) {
+      if (!novel && settings.classifyAuto && !onlyChoice.has(i) && autoAllowed(top.label, data) && top.confidence >= settings.thresholdHigh && (examples >= 3 || samePhoto)) {
         await moveMedia(rec, top.label, { source: 'model', confidence: top.confidence, auto: true }, refs?.albumModel.get(top.label))
         continue
       }

@@ -69,6 +69,13 @@
     "account": "Compte"
   },
   "folders": {
+    "noAuto": "Ne rien ranger ici automatiquement",
+    "noAutoOn": "Rien n'est rangé ici automatiquement. Cliquez pour l'autoriser à nouveau.",
+    "noAutoFrom": "Rien n'est rangé ici automatiquement : c'est réglé sur « {{name}} ».",
+    "noAutoFromToast": "C'est réglé sur « {{detail}} » : ouvrez-le pour changer ce choix.",
+    "noAutoSet": "« {{detail}} » : MyMedia n'y rangera plus rien tout seul, il proposera seulement.",
+    "noAutoRemoved": "« {{detail}} » : MyMedia peut de nouveau y ranger des photos tout seul.",
+    "noAutoFailed": "Le choix n'a pas pu être enregistré dans Google Drive. Réessayez.",
     "move": "Déplacer vers…",
     "moveTitle": "Déplacer « {{name}} » vers…",
     "moveRootHint": "(comme catégorie)",
@@ -159,6 +166,9 @@
     "lowDataHint": "Mode connexion lente : seul ce qui est à l'écran est chargé ; l'analyse, la compression et les vignettes à l'avance attendent une bonne connexion. Réglages pour le changer."
   },
   "viewer": {
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "zoomReset": "Voir la photo entière",
     "info": "Informations",
     "date": "Date",
     "size": "Taille",
@@ -474,6 +484,9 @@
     "progressFailed_other": "{{count}} en erreur",
     "retryFailed_one": "Réessayer le fichier en erreur",
     "retryFailed_other": "Réessayer les {{count}} fichiers en erreur",
+    "retryAsIs_one": "Réessayer le fichier en erreur sans compression",
+    "retryAsIs_other": "Réessayer les {{count}} fichiers en erreur sans compression",
+    "retryAsIsHint": "Envoie les originaux tels quels, dans leur taille complète : utile quand c'est la compression qui échoue.",
     "shareDone_one": "La photo ou vidéo est bien dans MyMedia, vérifiée (Google Drive l'a reçue en entier). Vous pouvez la supprimer de l'application Photos : MyMedia ne peut pas le faire lui-même.",
     "shareDone_other": "Les {{count}} photos et vidéos sont bien dans MyMedia, vérifiées (Google Drive les a reçues en entier). Vous pouvez les supprimer de l'application Photos : MyMedia ne peut pas le faire lui-même.",
     "shareAlready_one": "{{count}} était déjà dans MyMedia : vous pouvez aussi la supprimer de Photos.",

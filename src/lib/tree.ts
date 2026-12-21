@@ -4,7 +4,12 @@ export interface FolderNode {
   id: string
   name: string
   parentId: string
+  /** The user's choice: MyMedia never puts anything here, nor in its albums, by itself (it still proposes). */
+  noAuto?: boolean
 }
+
+/** On the Drive folder, so every device follows it: see FolderNode.noAuto. */
+export const NO_AUTO_KEY = 'mymedia_no_auto'
 
 export interface Placement {
   category: string | null

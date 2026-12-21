@@ -26,7 +26,7 @@ import { keepPendingPlaces } from './moveQueue'
 import { markLinksFresh } from './thumbs'
 import { DATE_SET_KEY, dateFromFileName, detectOrigin, FOLDER_MIME, mediaTypeOf, parseExifDate } from '../lib/media'
 import { isMassRemoval, type MediaMeta } from '../lib/metadata'
-import { placementOf, subtreeIds, type FolderNode } from '../lib/tree'
+import { NO_AUTO_KEY, placementOf, subtreeIds, type FolderNode } from '../lib/tree'
 import { app } from '../store'
 import { note } from '../activity'
 import { markMetaDirty, pullMeta, saveMeta } from './metaStore'
@@ -90,7 +90,7 @@ export function toRecord(f: DriveFile): MediaRecord | null {
 }
 
 function toFolder(f: DriveFile): FolderNode {
-  return { id: f.id, name: f.name, parentId: f.parents?.[0] ?? '' }
+  return { id: f.id, name: f.name, parentId: f.parents?.[0] ?? '', ...(f.appProperties?.[NO_AUTO_KEY] === '1' ? { noAuto: true } : {}) }
 }
 
 /** Signs in the Drive user, opens their local database. */

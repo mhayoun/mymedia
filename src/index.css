@@ -64,6 +64,7 @@ bdi { unicode-bidi: isolate; }
 }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn.small { width: 30px; height: 30px; }
+.icon-btn.no-auto-on { background: var(--accent); color: #fff; }
 button.sync-info.as-link { border: none; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 button.sync-info.as-link:hover { text-decoration: underline; }
 .activity-list { list-style: none; margin: 0; padding: 0; max-block-size: 60vh; overflow-y: auto; font-size: 0.9rem; }
@@ -245,7 +246,18 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 /* The full-quality photo decodes out of sight, then replaces the preview. */
 /* Turned here and not saved yet: shown turned meanwhile. */
 .viewer .stage .turn { display: contents; }
-.viewer .stage .turn img, .viewer .stage .turn video { transform: rotate(var(--turn)); transition: transform 0.2s; }
+.viewer .stage .turn img, .viewer .stage .turn video { transform: translate(var(--zoom-x), var(--zoom-y)) scale(var(--zoom)) rotate(var(--turn)); transition: transform 0.2s; }
+/* Zoom (photos): the fingers are for MyMedia, not for the browser; no delay while they move. */
+.viewer .stage.zoomable { touch-action: none; user-select: none; -webkit-user-select: none; }
+.viewer .stage.zoomable img { cursor: zoom-in; -webkit-touch-callout: none; }
+.viewer .stage.zoomed img { cursor: grab; }
+.viewer .stage.zoomed.gesture img { cursor: grabbing; }
+.viewer .stage.gesture .turn img { transition: none; }
+/* Placed on the whole photo: hidden once zoomed in. */
+.viewer .stage.zoomed .face-frame { display: none; }
+.viewer .zoom-bar { position: absolute; inset-block-end: calc(12px + env(safe-area-inset-bottom)); inset-inline-end: 12px; z-index: 3; display: flex; align-items: center; border-radius: 999px; background: rgb(0 0 0 / 0.55); }
+.viewer .zoom-bar .icon-btn:disabled { opacity: 0.35; }
+.viewer .zoom-bar .zoom-level { inline-size: auto; min-inline-size: 52px; font-size: 0.85rem; }
 .viewer .stage .turn.sideways :is(img, video):not(.placeholder) { max-inline-size: 100vh; max-block-size: 100vw; }
 .viewer .stage img.loading-original { position: absolute; opacity: 0; pointer-events: none; }
 .viewer .stage .placeholder { position: absolute; z-index: 0; inset: 0; max-inline-size: none; max-block-size: none; inline-size: 100%; block-size: 100%; object-fit: contain; filter: blur(2px); opacity: 0.6; }

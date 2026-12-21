@@ -69,6 +69,13 @@
     "account": "Account"
   },
   "folders": {
+    "noAuto": "Put nothing here automatically",
+    "noAutoOn": "Nothing is put here automatically. Click to allow it again.",
+    "noAutoFrom": "Nothing is put here automatically: this is set on \"{{name}}\".",
+    "noAutoFromToast": "This is set on \"{{detail}}\": open it to change this choice.",
+    "noAutoSet": "\"{{detail}}\": MyMedia will no longer put anything there by itself, only propose.",
+    "noAutoRemoved": "\"{{detail}}\": MyMedia can again put photos there by itself.",
+    "noAutoFailed": "The choice could not be saved in Google Drive. Try again.",
     "move": "Move to…",
     "moveTitle": "Move “{{name}}” to…",
     "moveRootHint": "(as a category)",
@@ -161,6 +168,9 @@
     "lowDataHint": "Slow connection mode: only what is on screen is loaded; the analysis, the compression and the thumbnails in advance wait for a good connection. Settings to change it."
   },
   "viewer": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Show the whole photo",
     "info": "Information",
     "date": "Date",
     "size": "Size",
@@ -476,6 +486,9 @@
     "progressFailed_other": "{{count}} failed",
     "retryFailed_one": "Retry the file in error",
     "retryFailed_other": "Retry the {{count}} files in error",
+    "retryAsIs_one": "Retry the file in error without compression",
+    "retryAsIs_other": "Retry the {{count}} files in error without compression",
+    "retryAsIsHint": "Sends the originals as they are, at their full size: useful when it is the compression that fails.",
     "shareDone_one": "The photo or video is in MyMedia, checked (Google Drive received it whole). You may delete it from the Photos app: MyMedia cannot do it itself.",
     "shareDone_other": "The {{count}} photos and videos are in MyMedia, checked (Google Drive received them whole). You may delete them from the Photos app: MyMedia cannot do it itself.",
     "shareAlready_one": "{{count}} was already in MyMedia: you may delete it from Photos too.",

@@ -3,7 +3,7 @@
 
 import { db, type MediaRecord } from '../db/db'
 import type { MediaMeta } from '../lib/metadata'
-import { folderChain, isReservedFolderName, type FolderNode } from '../lib/tree'
+import { folderChain, isReservedFolderName, parsePendingAlbum, type FolderNode } from '../lib/tree'
 import { mediaVersion } from '../ml/indexStore'
 import { EMBED_DIM, type PackedSet } from '../ml/protocol'
 
@@ -65,6 +65,13 @@ export function albumsNotReady(data: ClassifyData): Set<string> {
 export function inReservedFolder(folderId: string, data: ClassifyData): boolean {
   const chain = folderChain(folderId, data.folders, data.rootId)
   return !!chain?.some((f) => isReservedFolderName(f.name))
+}
+
+/** False when the user asked that nothing be put there automatically (on the album, or on what holds it). */
+export function autoAllowed(folderId: string, data: ClassifyData): boolean {
+  // An album of a model, not created yet: what its category says.
+  const chain = folderChain(parsePendingAlbum(folderId)?.categoryId ?? folderId, data.folders, data.rootId)
+  return !chain?.some((f) => f.noAuto)
 }
 
 /** Albums (all levels) below a category. */

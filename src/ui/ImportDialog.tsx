@@ -477,7 +477,8 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
 
   const sendOpts = useRef<{ from: string; path?: string }>({ from: '' })
   const sentTotal = useRef(0)
-  async function send(list: ImportItem[]) {
+  /** `squeeze`: compress before sending (a retry can send the originals as they are). */
+  async function send(list: ImportItem[], squeeze = compress) {
     setPhase('upload')
     const toSend = fb
       ? list.map((i) => {
@@ -488,7 +489,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     const onItem = (key: string, o: ImportOutcome) => setOutcomes((prev) => ({ ...prev, [key]: o }))
     stopped.current = false
     if (albums) {
-      const r = await sendAlbums(toSend, albums, onItem)
+      const r = await sendAlbums(toSend, albums, onItem, squeeze)
       setResult((prev) => (prev ? { count: prev.count + r.count, before: prev.before + r.before, after: prev.after + r.after } : r))
       setCurrent(null)
       setPhase('done')
@@ -496,7 +497,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     }
     const started = performance.now()
     const r = await runImport(toSend, destId, {
-      compress,
+      compress: squeeze,
       keepFolders: !sortByModel,
       ...sendOpts.current,
     }, onItem)
@@ -510,7 +511,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
 
   /** Album after album, each into its destination; each one marked as soon as it is done. */
   const sentByAlbum = useRef(new Map<string, number>())
-  async function sendAlbums(list: ImportItem[], targets: AlbumTarget[], onItem: (key: string, o: ImportOutcome) => void) {
+  async function sendAlbums(list: ImportItem[], targets: AlbumTarget[], onItem: (key: string, o: ImportOutcome) => void, squeeze: boolean) {
     const total = { count: 0, before: 0, after: 0 }
     for (const [index, target] of targets.entries()) {
       // Its folder as the analysis named it ("442___02Pourim5773" → "Pourim5773").
@@ -535,7 +536,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         const from = dir?.[dir.length - 1] ?? target.name
         const path = dir && diskBase ? joinPath(diskBase, dir) : undefined
         const started = performance.now()
-        const r = await runImport(part, target.destId, { compress, keepFolders: true, from, path }, onItem)
+        const r = await runImport(part, target.destId, { compress: squeeze, keepFolders: true, from, path }, onItem)
         recordImport(r.before, r.after, performance.now() - started)
         count += r.count
         total.before += r.before
@@ -1080,6 +1081,12 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         {phase === 'done' && failed.length > 0 && (
           <button className="btn" onClick={() => void send(failed)}>
             <RefreshCw size={16} /> {t('import.retryFailed', { count: failed.length })}
+          </button>
+        )}
+        {/* Only where it changes something: one of them would be compressed. */}
+        {phase === 'done' && compress && failed.some((i) => i.estimate !== null) && (
+          <button className="btn" onClick={() => void send(failed, false)} title={t('import.retryAsIsHint')}>
+            <RefreshCw size={16} /> {t('import.retryAsIs', { count: failed.length })}
           </button>
         )}
         {(phase === 'done' || phase === 'pick') && (

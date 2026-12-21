@@ -1,8 +1,8 @@
 // Category / album management (categories = folders in the root, albums = sub-folders).
 
-import { createNewFolder, FolderExistsError, findFolderNamed, getFile, moveInto, renameFile, trashFile } from '../drive/api'
+import { createNewFolder, FolderExistsError, findFolderNamed, getFile, moveInto, renameFile, setAppProperties, trashFile } from '../drive/api'
 import { db } from '../db/db'
-import { folderChain } from '../lib/tree'
+import { folderChain, NO_AUTO_KEY } from '../lib/tree'
 import { app } from '../store'
 import { forgetFolder, isSyncing, madeFolder, syncNow } from './engine'
 
@@ -60,6 +60,18 @@ export async function renameFolder(id: string, name: string): Promise<void> {
     await named()
   }
   await syncNow()
+}
+
+/** Whether MyMedia may put photos into this folder (and its albums) by itself. Kept on the Drive folder: every device follows it. */
+export async function setNoAuto(id: string, noAuto: boolean): Promise<void> {
+  await setAppProperties(id, { [NO_AUTO_KEY]: noAuto ? '1' : null })
+  const marked = () => db().folders.update(id, { noAuto: noAuto || undefined })
+  await marked()
+  // A load already running may have read the old choice.
+  if (isSyncing()) {
+    await syncNow()
+    await marked()
+  }
 }
 
 /**

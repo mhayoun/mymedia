@@ -1,5 +1,5 @@
 import { useCleanupArea } from './CleanupScope'
-import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { lowData, watchLowData } from '../lib/lowData'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,9 +8,9 @@ import { knownAccounts } from '../auth/accounts'
 import { sameFolderName } from '../drive/api'
 import { useFormat } from '../i18n/format'
 import { app, useApp, type User } from '../store'
-import { createAlbum, createCategory, deleteFolder, renameFolder } from '../sync/folders'
+import { createAlbum, createCategory, deleteFolder, renameFolder, setNoAuto } from '../sync/folders'
 import { cancelCompression } from '../compress/engine'
-import { subtreeIds } from '../lib/tree'
+import { folderChain, subtreeIds, type FolderNode } from '../lib/tree'
 import { setLibraryForWarm } from '../sync/thumbs'
 import { findSharedLibraries, openLibrary } from '../sync/library'
 import { cancelSync, syncNow } from '../sync/engine'
@@ -889,6 +889,7 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
           >
             <FolderInput size={18} />
           </button>
+          <NoAutoButton key={folder.id} folder={folder} folders={lib.folders} />
           {!!folderInfo?.children.length && (
             <button
               className="icon-btn small"
@@ -971,6 +972,36 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
       </button>
       </div>
     </div>
+  )
+}
+
+/** "Put nothing here automatically", for the open category or album. */
+function NoAutoButton({ folder, folders }: { folder: FolderNode; folders: Map<string, FolderNode> }) {
+  const { t } = useTranslation()
+  const rootId = useApp((s) => s.rootId)
+  const [busy, setBusy] = useState(false)
+  // Asked on the category (or album) that holds it: changed there.
+  const from = folderChain(folder.id, folders, rootId ?? '')?.find((f) => f.noAuto && f.id !== folder.id)
+  const on = !!folder.noAuto || !!from
+  const label = from ? t('folders.noAutoFrom', { name: from.name }) : t(on ? 'folders.noAutoOn' : 'folders.noAuto')
+  const toggle = async () => {
+    // Told in words too: a phone shows no tooltip.
+    if (from) return app().set({ toast: { key: 'folders.noAutoFromToast', detail: from.name } })
+    setBusy(true)
+    try {
+      await setNoAuto(folder.id, !on)
+      app().set({ toast: { key: on ? 'folders.noAutoRemoved' : 'folders.noAutoSet', detail: folder.name } })
+    } catch (e) {
+      app().set({ toast: { key: 'folders.noAutoFailed' } })
+      console.warn('[MyMedia] automatic sorting choice not saved', e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button className={`icon-btn small ${on ? 'no-auto-on' : ''}`} disabled={busy} aria-pressed={on} title={label} aria-label={label} onClick={() => void toggle()}>
+      {busy ? <Loader2 size={18} className="spin" /> : <FolderLock size={18} />}
+    </button>
   )
 }
 
