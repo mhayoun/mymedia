@@ -48,10 +48,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Android 11+: lets the WebView find the camera app for "Take a photo" (input capture), else it shows the file picker. -->
+    <!-- Android 11+: lets the WebView find the camera app for "Take a photo" and "Film" (input capture), else it shows the file picker. -->
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
         </intent>
     </queries>
 </manifest>

@@ -265,7 +265,7 @@ export function Shell() {
       {storageOpen && <StorageDialog lib={lib} onClose={() => app().set({ storageOpen: false })} />}
       {activityOpen && <ActivityDialog onClose={() => app().set({ activityOpen: false })} />}
       {compressOffer && (
-        <CompressDialog mode="offer" title={t('compress.offerTitle')} planned={compressOffer} onClose={() => useApp.getState().set({ compressOffer: null })} />
+        <CompressDialog mode="offer" title={t(compressOffer.every((p) => p.filmed) ? 'compress.filmedTitle' : 'compress.offerTitle', { count: compressOffer.length })} planned={compressOffer} onClose={() => useApp.getState().set({ compressOffer: null })} />
       )}
       <Toast />
 

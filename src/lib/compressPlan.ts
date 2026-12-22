@@ -82,6 +82,8 @@ export interface PlanInput {
   createdTime: string
   appProperties?: Record<string, string>
   origin: Origin
+  /** A video made with MyMedia's camera button (sent as it was): proposed whatever its date, size and origin. */
+  filmed?: boolean
   /** JPEG quality read from the file's first bytes, if known. */
   jpegQuality?: number | null
 }
@@ -133,7 +135,9 @@ export function planCompression(input: PlanInput, s: CompressSettings, ctx: Plan
   if (input.size < s.minSizeKB * 1024) return { ok: false, reason: 'tooSmall' }
   if (input.origin === 'whatsapp' || ALREADY_NAMES.test(input.name)) return { ok: false, reason: 'alreadyCompressed' }
 
-  if (ctx.mode === 'auto') {
+  if (ctx.mode === 'auto' && input.filmed) {
+    if (!s.autoVideos) return { ok: false, reason: 'notBig' }
+  } else if (ctx.mode === 'auto') {
     if (!s.origins[input.origin]) return { ok: false, reason: 'origin' }
     if (ctx.since && input.createdTime < ctx.since) return { ok: false, reason: 'old' }
     const min = (input.type === 'photo' ? s.autoPhotoMinMB : s.autoVideoMinMB) * 1024 * 1024

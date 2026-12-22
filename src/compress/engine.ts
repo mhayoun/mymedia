@@ -25,6 +25,17 @@ let abort: AbortController | null = null
 export interface Planned {
   rec: MediaRecord
   plan: Plan
+  /** Made with MyMedia's camera button. */
+  filmed?: boolean
+}
+
+/** On this device: how many times the compression of a video failed. After MAX_FAILURES it is not proposed any more. */
+const FAILURES_KEY = 'compressFailures'
+const MAX_FAILURES = 2
+
+async function noteFailure(id: string): Promise<void> {
+  const failures = (await db().getKv<Record<string, number>>(FAILURES_KEY)) ?? {}
+  await db().setKv(FAILURES_KEY, { ...failures, [id]: (failures[id] ?? 0) + 1 })
 }
 
 async function planInput(rec: MediaRecord): Promise<PlanInput> {
@@ -42,6 +53,7 @@ async function planInput(rec: MediaRecord): Promise<PlanInput> {
     createdTime: rec.createdTime,
     appProperties: rec.appProperties,
     origin: meta?.origin ?? 'unknown',
+    filmed: rec.type === 'video' && meta?.imported?.via === 'camera',
   }
 }
 
@@ -63,7 +75,7 @@ export async function planMany(recs: MediaRecord[], mode: 'auto' | 'manual'): Pr
         // quality unknown: keep the first plan
       }
     }
-    out.push({ rec, plan })
+    out.push({ rec, plan, filmed: input.filmed })
   }
   return out
 }
@@ -205,6 +217,9 @@ function runQueue(items: MediaRecord[], savedOriginals: Set<string> = new Set())
       } catch (e) {
         if (signal.aborted) break
         console.error('[MyMedia] compression failed', rec.name, e)
+        // Not proposed again until MyMedia is reopened; no more after a few failures (a lost network is not one).
+        later.add(rec.id)
+        if (navigator.onLine) await noteFailure(rec.id)
         outcome(rec.id, { status: 'error', reason: e instanceof Error ? e.message || e.name : String(e) })
       }
       done++
@@ -230,10 +245,16 @@ export async function findRecommendations(): Promise<Planned[]> {
   const d = db()
   const since = await autoSince()
   const candidates = (await d.media.toArray()).filter(
-    (m) => m.createdTime >= since && !m.appProperties?.mymedia_compressed && !later.has(m.id),
+    (m) => (m.createdTime >= since || m.type === 'video') && !m.appProperties?.mymedia_compressed && !later.has(m.id),
   )
   const metas = new Map((await d.meta.bulkGet(candidates.map((c) => c.id))).filter(Boolean).map((m) => [m!.id, m!]))
-  const fresh = candidates.filter((c) => !metas.get(c.id)?.compression?.status)
+  const failures = (await d.getKv<Record<string, number>>(FAILURES_KEY)) ?? {}
+  const fresh = candidates.filter((c) => {
+    const meta = metas.get(c.id)
+    // Older than this feature: only the videos made with MyMedia's camera button.
+    if (c.createdTime < since && meta?.imported?.via !== 'camera') return false
+    return !meta?.compression?.status && (failures[c.id] ?? 0) < MAX_FAILURES
+  })
   if (!fresh.length) return []
   const planned = await planMany(fresh, 'auto')
   await recordSkips(planned)

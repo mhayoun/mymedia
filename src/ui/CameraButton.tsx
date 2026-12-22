@@ -1,13 +1,13 @@
-// "Take a photo": opens the phone's camera; the photo goes straight into the
+// "Take a photo" / "Film": opens the phone's camera; the photo or video goes straight into the
 // album shown. It is kept on the device until Google Drive has it whole
 // (import/cameraQueue.ts), with a counter while photos wait.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Loader2, RefreshCw, X } from 'lucide-react'
+import { Camera, Loader2, RefreshCw, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { db, hasDb } from '../db/db'
-import { enqueuePhoto, retryNow } from '../import/cameraQueue'
+import { deliver, enqueuePhoto, heldBack, retryNow, type CaptureKind } from '../import/cameraQueue'
 import { isNative } from '../native'
 import { app } from '../store'
 import { Modal } from './Dialog'
@@ -21,12 +21,12 @@ export function hasCamera(): boolean {
 }
 
 /** The hidden input that opens the camera (shared by the top bar and the import window). */
-export function CameraInput({ inputRef, onPhoto }: { inputRef: React.RefObject<HTMLInputElement | null>; onPhoto: (f: File) => void }) {
+export function CameraInput({ inputRef, kind = 'photo', onPhoto }: { inputRef: React.RefObject<HTMLInputElement | null>; kind?: CaptureKind; onPhoto: (f: File) => void }) {
   return (
     <input
       ref={inputRef}
       type="file"
-      accept="image/*"
+      accept={kind === 'video' ? 'video/*' : 'image/*'}
       capture="environment"
       hidden
       onChange={(e) => {
@@ -44,23 +44,37 @@ export function usePendingPhotos() {
 
 /** Keeps the photo on the device and tells where it goes; "Another one" opens the camera again. */
 export function useTakePhoto(destId: string, destName: string) {
-  const input = useRef<HTMLInputElement>(null)
-  const [added, setAdded] = useState<string | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const videoInput = useRef<HTMLInputElement>(null)
+  const [added, setAdded] = useState<{ name: string; kind: CaptureKind } | null>(null)
+  /** A video the device could not keep (no room): sent directly, with the window open. */
+  const [unkept, setUnkept] = useState<{ file: File; destId: string; destName: string } | null>(null)
   useEffect(() => {
     if (!added) return
     const timer = setTimeout(() => setAdded(null), 6000)
     return () => clearTimeout(timer)
   }, [added])
-  const onPhoto = (f: File) => {
-    enqueuePhoto(f, destId).then(
-      () => setAdded(destName),
+  const onCapture = (f: File, kind: CaptureKind) => {
+    enqueuePhoto(f, destId, kind).then(
+      () => setAdded({ name: destName, kind }),
       (e) => {
         console.error('[MyMedia] photo not kept', e)
+        if (kind === 'video') return setUnkept({ file: f, destId, destName })
         app().set({ toast: { key: 'camera.notKept', detail: e instanceof Error ? e.message : String(e) } })
       },
     )
   }
-  return { input, added, dismiss: () => setAdded(null), open: () => input.current?.click(), onPhoto }
+  return {
+    photoInput,
+    videoInput,
+    added,
+    setAdded,
+    unkept,
+    closeUnkept: () => setUnkept(null),
+    dismiss: () => setAdded(null),
+    open: (kind: CaptureKind) => (kind === 'video' ? videoInput : photoInput).current?.click(),
+    onCapture,
+  }
 }
 
 export function CameraButton({ destId, destName }: { destId: string; destName: string }) {
@@ -70,7 +84,7 @@ export function CameraButton({ destId, destName }: { destId: string; destName: s
   const take = useTakePhoto(destId, destName)
   return (
     <>
-      <button className="btn camera-btn" onClick={take.open} title={t('camera.button')} aria-label={t('camera.button')}>
+      <button className="btn camera-btn" onClick={() => take.open('photo')} title={t('camera.button')} aria-label={t('camera.button')}>
         <Camera size={16} />
         {pending.length > 0 && (
           <span
@@ -86,18 +100,33 @@ export function CameraButton({ destId, destName }: { destId: string; destName: s
           </span>
         )}
       </button>
-      <CameraInput inputRef={take.input} onPhoto={take.onPhoto} />
+      <button className="btn" onClick={() => take.open('video')} title={t('camera.film')} aria-label={t('camera.film')}>
+        <Video size={16} />
+      </button>
+      <CameraInput inputRef={take.photoInput} onPhoto={(f) => take.onCapture(f, 'photo')} />
+      <CameraInput inputRef={take.videoInput} kind="video" onPhoto={(f) => take.onCapture(f, 'video')} />
+      {take.unkept && (
+        <UnkeptDialog
+          {...take.unkept}
+          onSent={() => {
+            take.setAdded({ name: take.unkept!.destName, kind: 'video' })
+            take.closeUnkept()
+          }}
+          onClose={take.closeUnkept}
+        />
+      )}
       {take.added !== null && (
         <div className="toast" role="status">
-          <bdi>{t('camera.added', { name: take.added })}</bdi>
+          <bdi>{t(take.added.kind === 'video' ? 'camera.addedVideo' : 'camera.added', { name: take.added.name })}</bdi>
           <button
             className="btn small"
             onClick={() => {
+              const { kind } = take.added!
               take.dismiss()
-              take.open()
+              take.open(kind)
             }}
           >
-            <Camera size={14} /> {t('camera.another')}
+            {take.added.kind === 'video' ? <Video size={14} /> : <Camera size={14} />} {t('camera.another')}
           </button>
           <button className="icon-btn small" onClick={take.dismiss} aria-label={t('common.close')}>
             <X size={16} />
@@ -109,7 +138,38 @@ export function CameraButton({ destId, destName }: { destId: string; destName: s
   )
 }
 
-/** The photos waiting to be sent, with why the last try failed. */
+/** A video that could not be kept on the device (no room left): only this window has it until Drive receives it. */
+function UnkeptDialog({ file, destId, onSent, onClose }: { file: File; destId: string; onSent: () => void; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [state, setState] = useState<'ask' | 'sending'>('ask')
+  const [error, setError] = useState<string | null>(null)
+  const send = async () => {
+    setState('sending')
+    setError(null)
+    const typed = file.type ? file : new File([file], file.name || `VID_${Date.now()}.mp4`, { type: 'video/mp4', lastModified: file.lastModified })
+    const why = await deliver(typed, destId).catch((e) => (e instanceof Error ? e.message || e.name : String(e)))
+    if (why === null) return onSent()
+    setError(why)
+    setState('ask')
+  }
+  return (
+    // A tap beside the window must not lose the video.
+    <Modal title={t('camera.unkeptTitle')} onClose={() => undefined}>
+      <p>{t('camera.unkept')}</p>
+      {error && <p className="error-text">{error}</p>}
+      <div className="actions">
+        <button className="btn" disabled={state === 'sending'} onClick={onClose}>
+          {t('camera.discard')}
+        </button>
+        <button className="btn primary" disabled={state === 'sending'} onClick={() => void send()}>
+          {state === 'sending' ? <Loader2 size={16} className="spin" /> : <Video size={16} />} {t(state === 'sending' ? 'camera.sending' : 'camera.sendDirect')}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** The photos and videos waiting to be sent, with why the last try failed. */
 function PendingDialog({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const pending = usePendingPhotos()
@@ -122,8 +182,12 @@ function PendingDialog({ onClose }: { onClose: () => void }) {
       <ul className="compress-list">
         {pending.map((p) => (
           <li key={p.id}>
-            <span>{new Date(p.createdAt).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}</span>
-            {p.lastError ? (
+            <span>
+              {p.mimeType.startsWith('video/') ? <Video size={14} /> : <Camera size={14} />} {new Date(p.createdAt).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
+            </span>
+            {heldBack(p) ? (
+              <span className="hint">{t('camera.slowWait')}</span>
+            ) : p.lastError ? (
               <span className="error-text">{p.lastError}</span>
             ) : (
               <span className="hint">

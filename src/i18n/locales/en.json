@@ -445,7 +445,10 @@
       "ask": "Show me the list and let me choose (recommended)",
       "auto": "Compress them automatically",
       "off": "Do nothing"
-    }
+    },
+    "filmedTitle_one": "{{count}} video filmed with MyMedia to compress",
+    "filmedTitle_other": "{{count}} videos filmed with MyMedia to compress",
+    "filmedIntro": "These videos were sent from the phone in their original size. Tick the ones to compress:"
   },
   "import": {
     "crashSkipped": "“{{detail}}” made the page crash while it was compressed: it is sent without compression.",
@@ -1773,15 +1776,22 @@
     "addedTo": "Photo added to “{{detail}}”",
     "another": "Another one",
     "notKept": "The photo could not be kept on the device: {{detail}}",
-    "albumGone": "The photo's album was deleted: it is in MyMedia, outside any album.",
-    "waiting_one": "{{count}} photo waiting to be sent",
-    "waiting_other": "{{count}} photos waiting to be sent",
-    "waitingTitle_one": "{{count}} photo waiting",
-    "waitingTitle_other": "{{count}} photos waiting",
-    "waitingHint": "They are kept on this device until Google Drive has received them whole. Sending resumes by itself.",
+    "albumGone": "The album it was meant for was deleted: it is in MyMedia, outside any album.",
+    "waiting_one": "{{count}} file waiting to be sent",
+    "waiting_other": "{{count}} files waiting to be sent",
+    "waitingTitle_one": "{{count}} file waiting",
+    "waitingTitle_other": "{{count}} files waiting",
+    "waitingHint": "Photos and videos are kept on this device until Google Drive has received them whole. Sending resumes by itself.",
     "sending": "Sending…",
     "offline": "No connection: sending will resume when the network is back.",
-    "retry": "Try again now"
+    "retry": "Send now",
+    "film": "Film",
+    "addedVideo": "Video added to “{{name}}”",
+    "slowWait": "Waiting for a better connection",
+    "unkeptTitle": "Not enough room on the phone",
+    "unkept": "The video could not be kept on the phone. Send it now and leave this window open until the end, otherwise it will be lost.",
+    "discard": "Discard the video",
+    "sendDirect": "Send now"
   },
   "diskClean": {
     "menu": "Sort before importing",

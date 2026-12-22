@@ -126,7 +126,7 @@ export function CompressDialog(props: Props) {
 
       {planned && ok.length > 0 && (
         <>
-          {phase === 'choose' && <p>{t(props.mode === 'offer' ? 'compress.offerIntro' : 'compress.chooseIntro')}</p>}
+          {phase === 'choose' && <p>{t(props.mode !== 'offer' ? 'compress.chooseIntro' : ok.every((p) => p.filmed) ? 'compress.filmedIntro' : 'compress.offerIntro')}</p>}
           {phase === 'choose' && ok.length > 1 && (
             <div className="row" style={{ marginBlockEnd: 6 }}>
               <button className="btn ghost" onClick={() => setChecked(new Set(ok.map((p) => p.rec.id)))}>

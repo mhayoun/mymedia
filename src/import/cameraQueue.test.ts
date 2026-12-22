@@ -6,6 +6,9 @@ import type { ImportOutcome } from './importer'
 const state = { rootId: 'root', readOnly: false, set: vi.fn() }
 vi.mock('../store', () => ({ app: () => state }))
 
+let slow = false
+vi.mock('../lib/lowData', () => ({ lowData: () => slow, watchLowData: () => () => undefined }))
+
 const analyzed = { duplicate: false }
 let outcome: ImportOutcome = { status: 'done', size: 1 }
 const runImport = vi.fn(async (_items: unknown[], _dest: string, _opts: unknown, onItem: (k: string, o: ImportOutcome) => void) => {
@@ -17,9 +20,11 @@ vi.mock('./importer', () => ({
   runImport: (...a: Parameters<typeof runImport>) => runImport(...a),
 }))
 
-const { drainCameraQueue, enqueuePhoto, retryDelay } = await import('./cameraQueue')
+const { drainCameraQueue, enqueuePhoto, retryDelay, retryNow } = await import('./cameraQueue')
 
 const photo = () => new File([new Uint8Array([1, 2, 3])], 'IMG_1.jpg', { type: 'image/jpeg', lastModified: 1_700_000_000_000 })
+
+const video = () => new File([new Uint8Array([4, 5, 6])], 'VID_1.mp4', { type: 'video/mp4', lastModified: 1_700_000_000_000 })
 
 let n = 0
 beforeEach(async () => {
@@ -27,6 +32,7 @@ beforeEach(async () => {
   openDb(`test${n++}@x`)
   await db().folders.put({ id: 'album', name: 'Album', parentId: 'root' } as never)
   analyzed.duplicate = false
+  slow = false
   outcome = { status: 'done', size: 1 }
   runImport.mockClear()
   state.set.mockClear()
@@ -72,6 +78,40 @@ describe('photos taken with the camera button', () => {
     await drainCameraQueue()
     expect(runImport.mock.calls[0][1]).toBe('root')
     expect(state.set).toHaveBeenCalledWith({ toast: { key: 'camera.albumGone' } })
+  })
+
+  it('videos are sent without compression', async () => {
+    await enqueuePhoto(video(), 'album', 'video')
+    await drainCameraQueue()
+    expect(runImport.mock.calls[0][2]).toMatchObject({ via: 'camera', compress: false })
+    expect(await db().pendingUploads.count()).toBe(0)
+  })
+
+  it('a video being sent does not hold the photos back', async () => {
+    let finish = () => {}
+    runImport.mockImplementationOnce(async (_i, _d, _o, onItem) => {
+      await new Promise<void>((r) => (finish = r))
+      onItem('k', { status: 'done', size: 1 })
+      return { count: 1, before: 0, after: 0 }
+    })
+    await enqueuePhoto(video(), 'album', 'video')
+    await vi.waitFor(() => expect(runImport).toHaveBeenCalledTimes(1))
+    await enqueuePhoto(photo(), 'album')
+    await vi.waitFor(async () => expect((await db().pendingUploads.toArray()).map((p) => p.name)).toEqual(['VID_1.mp4']))
+    finish()
+    await drainCameraQueue()
+    expect(await db().pendingUploads.count()).toBe(0)
+  })
+
+  it('videos wait on a slow connection, photos do not, until the user asks', async () => {
+    slow = true
+    await enqueuePhoto(video(), 'album', 'video')
+    await enqueuePhoto(photo(), 'album')
+    await drainCameraQueue()
+    expect((await db().pendingUploads.toArray()).map((p) => p.name)).toEqual(['VID_1.mp4'])
+    await retryNow()
+    await drainCameraQueue()
+    expect(await db().pendingUploads.count()).toBe(0)
   })
 
   it('wait longer after each failure', () => {

@@ -1,5 +1,5 @@
 import { CheckSquare, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LOCALES } from '../i18n'
 import { ORIGINS, type Origin } from '../lib/media'
@@ -22,6 +22,28 @@ function folderOptions(list: FolderInfo[], depth = 0): { id: string; label: stri
   ])
 }
 
+/**
+ * Computer: when the buttons do not all fit on the line, they keep only their icon (their name stays in the
+ * tooltip). Measured, as the room depends on the window, the side menu, the language and the text size.
+ */
+function useIconsWhenTight() {
+  const row = useRef<HTMLDivElement>(null)
+  const fit = () => {
+    const el = row.current
+    if (!el) return
+    el.classList.remove('icons-only')
+    el.classList.toggle('icons-only', el.scrollWidth > el.clientWidth + 1)
+  }
+  // After each render: a button may have appeared, or changed its text.
+  useLayoutEffect(fit)
+  useEffect(() => {
+    const seen = new ResizeObserver(fit)
+    if (row.current) seen.observe(row.current)
+    return () => seen.disconnect()
+  }, [])
+  return row
+}
+
 export function FilterBar({ people, lib, actions }: { people: People; lib: Library; actions?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const selection = useApp((s) => s.selection)
@@ -31,6 +53,7 @@ export function FilterBar({ people, lib, actions }: { people: People; lib: Libra
   const setFilters = useApp((s) => s.setFilters)
   const [query, setQuery] = useState(filters.query ?? '')
   const [open, setOpen] = useState(false)
+  const row = useIconsWhenTight()
 
   // Search as you type, without recomputing at every key press.
   useEffect(() => {
@@ -50,7 +73,7 @@ export function FilterBar({ people, lib, actions }: { people: People; lib: Libra
 
   return (
     <div className={`filter-bar ${open || chips.length ? 'expanded' : ''}`}>
-      <div className="row">
+      <div className="row" ref={row}>
         <label className="search">
           <Search size={16} />
           <input

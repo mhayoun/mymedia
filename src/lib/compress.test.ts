@@ -118,6 +118,22 @@ describe('compression plan', () => {
   })
 })
 
+describe('videos made with the camera button', () => {
+  const filmed: PlanInput = {
+    name: 'VID_1.mp4', type: 'video', mimeType: 'video/mp4', size: 30_000_000, width: 1920, height: 1080, durationMs: 15_000,
+    createdTime: '2020-01-01T00:00:00Z', origin: 'import', filmed: true,
+  }
+  const auto = { mode: 'auto' as const, videoSupported: true, since: '2026-10-01T00:00:00Z' }
+  it('are proposed whatever their date and size, other videos are not', () => {
+    expect(planCompression(filmed, DEFAULT_COMPRESS, auto).ok).toBe(true)
+    expect(planCompression({ ...filmed, filmed: false }, DEFAULT_COMPRESS, auto).ok).toBe(false)
+  })
+  it('are not proposed on a phone, nor once compressed', () => {
+    expect(planCompression(filmed, DEFAULT_COMPRESS, { ...auto, videoSupported: false })).toEqual({ ok: false, reason: 'videoNotHere' })
+    expect(planCompression({ ...filmed, appProperties: { mymedia_compressed: '1' } }, DEFAULT_COMPRESS, auto).ok).toBe(false)
+  })
+})
+
 describe('media dates', () => {
   it('reads the date a photo was taken', async () => {
     const { exifDateTime, jpegDimensions } = await import('./jpeg')
