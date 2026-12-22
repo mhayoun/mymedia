@@ -41,15 +41,16 @@ export class VideoCrashError extends Error {
   }
 }
 
-/** The frame page could not be used (not loaded in time, no other site here). */
-class NoFrameError extends Error {}
+/** The frame page could not be used (not loaded in time, no other site here): nothing is wrong with the video. */
+export class NoFrameError extends Error {}
 
 /** The site the frame is loaded from, for the site this page is on: another site, so another process. */
 export function frameOrigin(here: string): string | null {
   const known: Record<string, string> = {
     'https://www.media-keep.com': 'https://media-keep.vercel.app',
     'https://media-keep.com': 'https://media-keep.vercel.app',
-    'https://media-keep.vercel.app': 'https://mymedia-keep.vercel.app',
+    // Not mymedia-keep.vercel.app: it redirects to media-keep.vercel.app, so the frame never answered (2026-12-22).
+    'https://media-keep.vercel.app': 'https://www.media-keep.com',
     'https://mymedia-keep.vercel.app': 'https://media-keep.vercel.app',
   }
   if (known[here]) return known[here]
@@ -86,7 +87,7 @@ export async function compressVideoIsolated(
     // Never compressed in this page instead: the decoder can kill the page (SIGILL), and a frame is
     // slow to load precisely when the computer is short of memory. The video is sent as it is.
     console.warn('[MyMedia] video frame not available, the video is not compressed', e.message)
-    throw new Error(`video frame not available (${e.message})`)
+    throw new NoFrameError(`video frame not available (${e.message})`)
   }
 }
 

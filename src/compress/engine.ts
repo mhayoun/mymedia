@@ -13,6 +13,7 @@ import { mediaVersion } from '../ml/indexStore'
 import { app } from '../store'
 import { toRecord } from '../sync/engine'
 import { markMetaDirty } from '../sync/metaStore'
+import { NoFrameError } from './isolatedVideo'
 import { canCompressVideo, compressPhoto, compressVideo } from './media'
 
 const ORIGINALS = '_Originals'
@@ -30,7 +31,8 @@ export interface Planned {
 }
 
 /** On this device: how many times the compression of a video failed. After MAX_FAILURES it is not proposed any more. */
-const FAILURES_KEY = 'compressFailures'
+// (A new name since 1.0.182: the failures noted before came from the video frame, not from the videos.)
+const FAILURES_KEY = 'compressFailures2'
 const MAX_FAILURES = 2
 
 async function noteFailure(id: string): Promise<void> {
@@ -219,7 +221,7 @@ function runQueue(items: MediaRecord[], savedOriginals: Set<string> = new Set())
         console.error('[MyMedia] compression failed', rec.name, e)
         // Not proposed again until MyMedia is reopened; no more after a few failures (a lost network is not one).
         later.add(rec.id)
-        if (navigator.onLine) await noteFailure(rec.id)
+        if (navigator.onLine && !(e instanceof NoFrameError)) await noteFailure(rec.id)
         outcome(rec.id, { status: 'error', reason: e instanceof Error ? e.message || e.name : String(e) })
       }
       done++
