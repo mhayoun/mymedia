@@ -13,6 +13,7 @@ import { mediaVersion } from '../ml/indexStore'
 import { app } from '../store'
 import { toRecord } from '../sync/engine'
 import { markMetaDirty } from '../sync/metaStore'
+import { withScreenOn } from '../lib/phone'
 import { NoFrameError } from './isolatedVideo'
 import { canCompressVideo, compressPhoto, compressVideo } from './media'
 
@@ -59,10 +60,10 @@ async function planInput(rec: MediaRecord): Promise<PlanInput> {
   }
 }
 
-/** Plans each media; reads the first 64 KB of JPEGs to know their quality. */
-export async function planMany(recs: MediaRecord[], mode: 'auto' | 'manual'): Promise<Planned[]> {
+/** `videosOnPhone`: the user chose these very files, their videos may be compressed on a phone too. Plans each media; reads the first 64 KB of JPEGs to know their quality. */
+export async function planMany(recs: MediaRecord[], mode: 'auto' | 'manual', videosOnPhone = false): Promise<Planned[]> {
   const s = app().settings.compress
-  const ctx = { mode, videoSupported: await canCompressVideo(), since: await autoSince() }
+  const ctx = { mode, videoSupported: await canCompressVideo(videosOnPhone), since: await autoSince() }
   const out: Planned[] = []
   for (const rec of recs) {
     const input = await planInput(rec)
@@ -227,7 +228,7 @@ function runQueue(items: MediaRecord[], savedOriginals: Set<string> = new Set())
       done++
     }
   }
-  const run = (running ?? Promise.resolve()).then(job).finally(() => {
+  const run = (running ?? Promise.resolve()).then(() => withScreenOn(job)).finally(() => {
     app().set({ compressing: null })
     abort = null
   })

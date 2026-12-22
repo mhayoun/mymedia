@@ -1,5 +1,6 @@
 // Photo and video re-encoding (used by the compression engine).
 
+import { isPhone } from '../lib/phone'
 import { compressVideoIsolated } from './isolatedVideo'
 import { compressVideoHere, type VideoSource } from './videoEncode'
 import type { MediaRecord } from '../db/db'
@@ -55,12 +56,11 @@ export async function compressPhoto(rec: Named, original: Blob, s: CompressSetti
 
 let videoCheck: Promise<boolean> | null = null
 
-/** True on a computer whose browser can encode H.264 video. */
-export function canCompressVideo(): Promise<boolean> {
+/** True where the browser can encode H.264 video. On a phone, only when the user asks for it (`asked`): long, and it uses the battery. */
+export async function canCompressVideo(asked = false): Promise<boolean> {
+  if (isPhone() && !asked) return false
   videoCheck ??= (async () => {
-    const ua = navigator as Navigator & { userAgentData?: { mobile?: boolean } }
-    const mobile = ua.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-    if (mobile || typeof VideoEncoder === 'undefined') return false
+    if (typeof VideoEncoder === 'undefined') return false
     try {
       const r = await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 5_000_000 })
       return !!r.supported

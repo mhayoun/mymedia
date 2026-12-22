@@ -408,7 +408,7 @@
       "medium": "Moyenne",
       "high": "Haute"
     },
-    "videoHint": "La compression des vidéos demande un ordinateur avec Chrome ou Edge. Sur téléphone, les vidéos attendent que l'application soit ouverte sur un ordinateur.",
+    "videoHint": "Sur ordinateur (Chrome ou Edge), les vidéos se compressent comme les photos. Sur téléphone, seulement si vous le demandez : ouvrez une vidéo ou sélectionnez-en plusieurs, puis Compresser.",
     "keepTitle": "L'original",
     "keep": {
       "version": "Le remplacer (Drive garde l'ancienne version environ 30 jours)",
@@ -446,7 +446,10 @@
     },
     "filmedTitle_one": "{{count}} vidéo filmée avec MyMedia à compresser",
     "filmedTitle_other": "{{count}} vidéos filmées avec MyMedia à compresser",
-    "filmedIntro": "Ces vidéos ont été envoyées du téléphone dans leur taille d'origine. Cochez celles à compresser :"
+    "filmedIntro": "Ces vidéos ont été envoyées du téléphone dans leur taille d'origine. Cochez celles à compresser :",
+    "phoneWarning": "Sur téléphone, compresser une vidéo peut prendre plusieurs minutes et utiliser beaucoup de batterie. Gardez MyMedia ouvert et l'écran allumé, de préférence en Wi-Fi.",
+    "phoneRunning": "Gardez MyMedia ouvert et l'écran allumé jusqu'à la fin. Si la compression s'arrête, la vidéo d'origine reste intacte.",
+    "phoneCannot": "Ce téléphone ne sait pas compresser les vidéos : utilisez un ordinateur (Chrome ou Edge)."
   },
   "import": {
     "crashSkipped": "« {{detail}} » a fait planter la page pendant sa compression : il est envoyé sans compression.",

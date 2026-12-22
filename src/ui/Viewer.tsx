@@ -888,7 +888,7 @@ function InfoEdit({ item }: { item: LibraryItem }) {
           {t('compress.button')}
         </button>
       )}
-      {compressOpen && <CompressDialog mode="manual" title={t('compress.titleFor', { name: rec.name })} items={[rec]} onClose={() => setCompressOpen(false)} />}
+      {compressOpen && <CompressDialog mode="manual" title={t('compress.titleFor', { name: rec.name })} items={[rec]} videosOnPhone onClose={() => setCompressOpen(false)} />}
       {lib && (
         <div className="field">
           {t('classify.moveTo')}

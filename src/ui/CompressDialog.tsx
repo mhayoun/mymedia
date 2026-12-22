@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next'
 import { compressNow, decline, planMany, postpone, type Planned } from '../compress/engine'
 import type { MediaRecord } from '../db/db'
 import { useFormat } from '../i18n/format'
+import { isPhone } from '../lib/phone'
 import type { SkipReason } from '../lib/compressPlan'
 import { useApp } from '../store'
 import { cachedThumbUrl, loadThumb } from '../sync/thumbs'
 import { Modal } from './Dialog'
 
 type Props =
-  | { mode: 'manual'; title: string; items: MediaRecord[]; onClose: () => void }
+  /** videosOnPhone: files the user chose one by one, whose videos may be compressed on a phone too. */
+  | { mode: 'manual'; title: string; items: MediaRecord[]; videosOnPhone?: boolean; onClose: () => void }
   | { mode: 'offer'; title: string; planned: Planned[]; onClose: () => void }
 
 const REASONS: SkipReason[] = ['alreadyCompressed', 'compressedByApp', 'tooSmall', 'noGain', 'videoNotHere', 'format']
@@ -45,14 +47,15 @@ export function CompressDialog(props: Props) {
   // The list is fixed when the window opens (the library changes while compressing).
   const [initialItems] = useState(props.mode === 'manual' ? props.items : [])
 
+  const videosOnPhone = props.mode === 'manual' && !!props.videosOnPhone
   useEffect(() => {
     if (props.mode !== 'manual') return
     let alive = true
-    planMany(initialItems, 'manual').then((p) => alive && setPlanned(p))
+    planMany(initialItems, 'manual', videosOnPhone).then((p) => alive && setPlanned(p))
     return () => {
       alive = false
     }
-  }, [props.mode, initialItems])
+  }, [props.mode, initialItems, videosOnPhone])
 
   const ok = useMemo(() => (planned ?? []).filter((p) => p.plan.ok), [planned])
   useEffect(() => setChecked(new Set(ok.map((p) => p.rec.id))), [ok])
@@ -64,6 +67,7 @@ export function CompressDialog(props: Props) {
   }, [planned])
 
   const selected = ok.filter((p) => checked.has(p.rec.id))
+  const longOnPhone = isPhone() && selected.some((p) => p.rec.type === 'video')
   const before = selected.reduce((n, p) => n + p.rec.size, 0)
   const after = selected.reduce((n, p) => n + (p.plan.ok ? p.plan.estimate : 0), 0)
 
@@ -122,7 +126,8 @@ export function CompressDialog(props: Props) {
     <Modal wide title={props.title} onClose={close}>
       {!planned && <p>{t('compress.planning', { count: initialItems.length })}</p>}
 
-      {planned && ok.length === 0 && <p>{t('compress.nothing')}</p>}
+      {/* Only videos this device does not compress: the line below says so, there is something to compress. */}
+      {planned && ok.length === 0 && !(skipped.size === 1 && skipped.has('videoNotHere')) && <p>{t('compress.nothing')}</p>}
 
       {planned && ok.length > 0 && (
         <>
@@ -163,7 +168,8 @@ export function CompressDialog(props: Props) {
           )}
           {phase === 'choose' && <p className="hint">{t(`compress.keepHint.${useApp.getState().settings.compress.keepOriginal}`)}</p>}
           {phase === 'choose' && props.mode === 'offer' && <p className="hint">{t('compress.uncheckedHint')}</p>}
-          {phase === 'running' && <p className="hint">{t('compress.background')}</p>}
+          {phase === 'choose' && longOnPhone && <p>{t('compress.phoneWarning')}</p>}
+          {phase === 'running' && <p className="hint">{t(longOnPhone ? 'compress.phoneRunning' : 'compress.background')}</p>}
           {phase === 'done' && result && <p><strong>{t('compress.done', { count: result.count, saved: fmt.bytes(result.saved) })}</strong></p>}
         </>
       )}
@@ -171,7 +177,7 @@ export function CompressDialog(props: Props) {
       {planned && skipped.size > 0 && phase === 'choose' && (
         <ul className="hint">
           {REASONS.filter((r) => skipped.has(r)).map((r) => (
-            <li key={r}>{t(`compress.skip.${r}`, { count: skipped.get(r) })}</li>
+            <li key={r}>{t(r === 'videoNotHere' && videosOnPhone && isPhone() ? 'compress.phoneCannot' : `compress.skip.${r}`, { count: skipped.get(r) })}</li>
           ))}
         </ul>
       )}

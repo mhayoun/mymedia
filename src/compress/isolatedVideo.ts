@@ -170,7 +170,9 @@ async function inFrame(
     return await new Promise((resolve, reject) => {
       let last = Date.now()
       timer = window.setInterval(() => {
-        if (Date.now() - last > SILENCE_MS) reject(new VideoCrashError())
+        // Page hidden (a phone put aside): the frame is paused too, its silence is not a crash.
+        if (document.hidden) last = Date.now()
+        else if (Date.now() - last > SILENCE_MS) reject(new VideoCrashError())
       }, 1000)
       const send = (m: ToFrame, transfer: Transferable[] = []) => port.postMessage(m, transfer)
       signal.addEventListener(

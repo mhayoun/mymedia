@@ -2,6 +2,7 @@
 // isolated video frame (video-worker.html), which must load nothing else.
 
 import { BlobParts } from '../lib/blobParts'
+import { isPhone } from '../lib/phone'
 import { VIDEO_BITRATES, type CompressSettings } from '../lib/compressPlan'
 
 let aacReady: Promise<void> | null = null
@@ -42,12 +43,13 @@ export async function compressVideoHere(
         ? new BlobSource(from)
         : new CustomSource({ getSize: () => from.size, read: from.read, prefetchProfile: 'network' }),
   })
+  const phone = isPhone()
   const bitrate = VIDEO_BITRATES[s.videoHeight][s.videoQuality]
   try {
     // A big result (a long camera video) is written by pieces kept as Blobs, which the browser can keep on
     // disk: made whole in memory, it made the page crash. Its index then goes at the end of the file.
     const seconds = await input.computeDuration().catch(() => 0)
-    const big = !seconds || ((bitrate + 128_000) / 8) * seconds > videoLimits.bigBytes
+    const big = !seconds || ((bitrate + 128_000) / 8) * seconds > (phone ? videoLimits.bigBytesOnPhone : videoLimits.bigBytes)
     const parts = big ? new BlobParts() : null
     const buffer = big ? null : new BufferTarget()
     const target = parts
@@ -63,7 +65,8 @@ export async function compressVideoHere(
         const resize = short > s.videoHeight ? (landscape ? { height: s.videoHeight } : { width: s.videoHeight }) : {}
         // Decoded and encoded by the browser's software: the graphics card's (Intel, VA-API) made Chrome crash
         // on Nikon videos (1080p 60 fps, 53 Mbit/s, full-range colours); the software path was checked on them.
-        return { codec: 'avc', bitrate, forceTranscode: true, hardwareAcceleration: 'prefer-software', ...resize }
+        // A phone uses its own video chip: far quicker, and it spares the battery.
+        return { codec: 'avc', bitrate, forceTranscode: true, hardwareAcceleration: phone ? 'no-preference' : 'prefer-software', ...resize }
       },
       // AAC sound is copied as is (most phone videos); other formats are converted to AAC.
       audio: (track) => (track.codec === 'aac' ? {} : { codec: 'aac', bitrate: 128_000 }),
@@ -88,4 +91,4 @@ export async function compressVideoHere(
 }
 
 /** Above this expected size, a compressed video is not made in memory (changeable for the tests). */
-export const videoLimits = { bigBytes: 150 * 1024 * 1024 }
+export const videoLimits = { bigBytes: 150 * 1024 * 1024, bigBytesOnPhone: 30 * 1024 * 1024 }

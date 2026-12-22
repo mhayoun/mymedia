@@ -159,7 +159,7 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         <DiskBackupDialog title={t('backup.selectionTitle', { count: ids.length })} recs={selectedItems.map((i) => i.rec)} onClose={() => setAction(null)} />
       )}
       {action === 'compress' && (
-        <CompressDialog mode="manual" title={t('select.compressTitle', { count: ids.length })} items={selectedItems.map((i) => i.rec)} onClose={() => setAction(null)} />
+        <CompressDialog mode="manual" title={t('select.compressTitle', { count: ids.length })} items={selectedItems.map((i) => i.rec)} videosOnPhone onClose={() => setAction(null)} />
       )}
       {action === 'delete' && (
         <ConfirmDialog
