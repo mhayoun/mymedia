@@ -19,9 +19,9 @@ const ENOUGH_MBPS = 2
 
 export type SlowReason = 'setting' | 'saveData' | 'network'
 
-/** Whether the network is weak. A recent speed test is believed first, except on mobile data (it may date from the Wi-Fi). */
+/** Whether the network is weak. A recent speed test on this kind of network is believed first. */
 function weakNetwork(c: ConnectionInfo): boolean {
-  const tested = c.type === 'cellular' ? null : freshTest()
+  const tested = freshTest()
   if (tested !== null) return tested < SLOW_MBPS
   const mbps = typeof c.downlink === 'number' && c.downlink > 0 ? c.downlink : null
   if (mbps !== null && mbps < SLOW_MBPS) return true
@@ -43,7 +43,7 @@ export function slowConnection(): boolean {
 export function slowInfo(): { reason: SlowReason | null; testable: boolean } {
   const s = app().settings.lowData ?? 'auto'
   const reason = s === 'on' ? 'setting' : s === 'off' ? null : connectionReason()
-  return { reason, testable: reason === 'network' && connection()?.type !== 'cellular' }
+  return { reason, testable: reason === 'network' }
 }
 
 /** True when MyMedia loads only what is on screen (the setting, or a slow connection in automatic). */

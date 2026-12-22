@@ -15,10 +15,13 @@ export interface SpeedResult {
   /** Download, megabits per second. */
   down: number
   at: number
+  /** The network it was made on ('wifi', 'cellular'…), when the browser tells it. */
+  type?: string
 }
 
 interface NetworkInformation extends EventTarget {
   downlink?: number
+  type?: string
 }
 /** Chrome and Android only: the browser's own estimate (at most 10 Mbit/s). */
 const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection
@@ -40,9 +43,9 @@ export function browserEstimate(): number | null {
   return connection?.downlink ? connection.downlink : null
 }
 
-/** The result of a recent test, else null. */
+/** The result of a recent test made on the same kind of network (Wi-Fi, mobile data), else null. */
 export function freshTest(): number | null {
-  return last && Date.now() - last.at < FRESH_MS ? last.down : null
+  return last && Date.now() - last.at < FRESH_MS && last.type === connection?.type ? last.down : null
 }
 
 /** The speed to show now: a recent test, else the browser's estimate. */
@@ -84,7 +87,7 @@ export async function testSpeed(onProgress: (ratio: number) => void, signal: Abo
     }
   }
   await Promise.all(Array.from({ length: STREAMS }, stream))
-  last = { down: toMbps(bytes, elapsed()), at: Date.now() }
+  last = { down: toMbps(bytes, elapsed()), at: Date.now(), type: connection?.type }
   try {
     localStorage.setItem(KEY, JSON.stringify(last))
   } catch {

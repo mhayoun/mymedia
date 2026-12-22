@@ -26,12 +26,12 @@ describe('slow connection mode', () => {
     net({ effectiveType: '3g', downlink: 8 })
     expect(lowData()).toBe(false)
   })
-  it('believes a recent speed test more than the browser, except on mobile data', () => {
+  it('believes a recent speed test more than the browser, on mobile data too', () => {
     test = 134
     net({ effectiveType: '3g', downlink: 0.6 })
     expect(lowData()).toBe(false)
     net({ effectiveType: '3g', downlink: 0.6, type: 'cellular' })
-    expect(slowInfo()).toEqual({ reason: 'network', testable: false })
+    expect(lowData()).toBe(false)
   })
   it('follows the setting', () => {
     test = 134
