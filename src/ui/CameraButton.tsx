@@ -7,7 +7,7 @@ import { Camera, Loader2, RefreshCw, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { db, hasDb } from '../db/db'
-import { deliver, enqueuePhoto, heldBack, retryNow, type CaptureKind } from '../import/cameraQueue'
+import { deliver, enqueuePhoto, heldBack, kindOf, retryNow, type CaptureKind } from '../import/cameraQueue'
 import { isNative } from '../native'
 import { app } from '../store'
 import { Modal } from './Dialog'
@@ -82,26 +82,34 @@ export function CameraButton({ destId, destName }: { destId: string; destName: s
   const pending = usePendingPhotos()
   const [listOpen, setListOpen] = useState(false)
   const take = useTakePhoto(destId, destName)
+  /** How many wait to be sent, each kind on its own button; a tap tells why. */
+  const badge = (kind: CaptureKind) => {
+    const count = pending.filter((p) => kindOf(p) === kind).length
+    return (
+      count > 0 && (
+        <span
+          className="camera-badge"
+          role="button"
+          title={t('camera.waiting', { count })}
+          onClick={(e) => {
+            e.stopPropagation()
+            setListOpen(true)
+          }}
+        >
+          {count}
+        </span>
+      )
+    )
+  }
   return (
     <>
       <button className="btn camera-btn" onClick={() => take.open('photo')} title={t('camera.button')} aria-label={t('camera.button')}>
         <Camera size={16} />
-        {pending.length > 0 && (
-          <span
-            className="camera-badge"
-            role="button"
-            title={t('camera.waiting', { count: pending.length })}
-            onClick={(e) => {
-              e.stopPropagation()
-              setListOpen(true)
-            }}
-          >
-            {pending.length}
-          </span>
-        )}
+        {badge('photo')}
       </button>
-      <button className="btn" onClick={() => take.open('video')} title={t('camera.film')} aria-label={t('camera.film')}>
+      <button className="btn camera-btn" onClick={() => take.open('video')} title={t('camera.film')} aria-label={t('camera.film')}>
         <Video size={16} />
+        {badge('video')}
       </button>
       <CameraInput inputRef={take.photoInput} onPhoto={(f) => take.onCapture(f, 'photo')} />
       <CameraInput inputRef={take.videoInput} kind="video" onPhoto={(f) => take.onCapture(f, 'video')} />

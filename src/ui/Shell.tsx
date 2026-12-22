@@ -45,6 +45,7 @@ import { ProDialog } from './ProDialog'
 import { TransferDialog } from './TransferDialog'
 import { ShareDialog } from './ShareDialog'
 import { FilterBar } from './FilterBar'
+import { LowDataDialog } from './LowDataDialog'
 import { SelectionBar } from './SelectionBar'
 import { PeopleContext, PersonDialogContext } from './peopleContext'
 import { PeopleView } from './PeopleView'
@@ -475,6 +476,7 @@ function TopBar() {
   const shared = useApp((s) => s.shared)
   const online = useOnline()
   const lowDataOn = useLowData()
+  const [lowDataOpen, setLowDataOpen] = useState(false)
   const user = useApp((s) => s.user)
   // Whether another account shares its MyMedia with this one (else no eye on one's own).
   const [othersShared, setOthersShared] = useState(false)
@@ -521,11 +523,12 @@ function TopBar() {
         </button>
       )}
       {lowDataOn && (
-        <button className="sync-info as-link" onClick={() => set({ settingsOpen: true })} title={t('sync.lowDataHint')} aria-label={t('sync.lowData')}>
+        <button className="sync-info as-link" onClick={() => setLowDataOpen(true)} title={t('sync.lowDataHint')} aria-label={t('sync.lowData')}>
           <Snail size={14} />
           <span className="only-desktop"> {t('sync.lowData')}</span>
         </button>
       )}
+      {lowDataOpen && <LowDataDialog onClose={() => setLowDataOpen(false)} />}
       {working && !indexing && (
         <span className="sync-info" aria-live="polite" title={t('classify.workingHint')}>
           <Loader2 size={14} className="spin" />

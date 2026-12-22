@@ -163,7 +163,7 @@
     "movingHint": "Photos déjà rangées dans MyMedia, que Google Drive met dans leur dossier en arrière-plan. Vous pouvez continuer ; s'il n'y a pas de connexion, ce sera fait plus tard.",
     "packing": "Préparation des miniatures",
     "lowData": "Connexion lente",
-    "lowDataHint": "Mode connexion lente : seul ce qui est à l'écran est chargé ; l'analyse, la compression et les vignettes à l'avance attendent une bonne connexion. Réglages pour le changer."
+    "lowDataHint": "Mode connexion lente : seul ce qui est à l'écran est chargé ; l'analyse, la compression et les vignettes à l'avance attendent une bonne connexion. Cliquez pour savoir pourquoi."
   },
   "viewer": {
     "zoomIn": "Agrandir",
@@ -1851,5 +1851,15 @@
     "summary_other": "{{days}} · {{count}} photos au total",
     "keptSplit_one": "{{count}} non cochée : {{alone}} qui ne ressemble à aucune autre (pas montrée ici) et {{shown}} gardée dans les groupes",
     "keptSplit_other": "{{count}} non cochées : {{alone}} qui ne ressemblent à aucune autre (pas montrées ici) et {{shown}} gardées dans les groupes"
+  },
+  "lowDataInfo": {
+    "why": {
+      "setting": "Vous avez choisi « Toujours » dans les Réglages : ce mode reste activé, même avec une bonne connexion.",
+      "saveData": "L'économiseur de données du navigateur ou du téléphone est activé.",
+      "network": "Votre connexion semble lente.",
+      "none": "Votre connexion est de nouveau bonne : tout fonctionne normalement."
+    },
+    "waits": "Pour que vos photos s'affichent vite, MyMedia met en pause l'analyse des photos, la compression et l'envoi des vidéos filmées. Tout reprendra seul quand ce mode s'arrêtera.",
+    "wrong": "Vous pensez que c'est une erreur ? Testez la vitesse : si elle est bonne, l'escargot disparaît."
   }
 }

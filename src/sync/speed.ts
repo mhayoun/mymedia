@@ -40,10 +40,14 @@ export function browserEstimate(): number | null {
   return connection?.downlink ? connection.downlink : null
 }
 
+/** The result of a recent test, else null. */
+export function freshTest(): number | null {
+  return last && Date.now() - last.at < FRESH_MS ? last.down : null
+}
+
 /** The speed to show now: a recent test, else the browser's estimate. */
 export function currentMbps(): number | null {
-  if (last && Date.now() - last.at < FRESH_MS) return last.down
-  return browserEstimate()
+  return freshTest() ?? browserEstimate()
 }
 
 export function subscribeSpeed(cb: () => void): () => void {

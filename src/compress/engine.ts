@@ -6,7 +6,7 @@
 
 import { db, type MediaRecord } from '../db/db'
 import { copyFile, deleteOlderVersions, downloadBlob, downloadRange, ensureFolderPath, keepPreviousVersion, uploadNewContent, type DriveFile } from '../drive/api'
-import { isJpegMime, planCompression, type Plan, type PlanInput, type SkipReason } from '../lib/compressPlan'
+import { isFilmed, isJpegMime, planCompression, type Plan, type PlanInput, type SkipReason } from '../lib/compressPlan'
 import { estimateJpegQuality } from '../lib/jpeg'
 import { placementOf } from '../lib/tree'
 import { mediaVersion } from '../ml/indexStore'
@@ -53,7 +53,7 @@ async function planInput(rec: MediaRecord): Promise<PlanInput> {
     createdTime: rec.createdTime,
     appProperties: rec.appProperties,
     origin: meta?.origin ?? 'unknown',
-    filmed: rec.type === 'video' && meta?.imported?.via === 'camera',
+    filmed: isFilmed(rec, meta?.imported?.via),
   }
 }
 
@@ -252,7 +252,7 @@ export async function findRecommendations(): Promise<Planned[]> {
   const fresh = candidates.filter((c) => {
     const meta = metas.get(c.id)
     // Older than this feature: only the videos made with MyMedia's camera button.
-    if (c.createdTime < since && meta?.imported?.via !== 'camera') return false
+    if (c.createdTime < since && !isFilmed(c, meta?.imported?.via)) return false
     return !meta?.compression?.status && (failures[c.id] ?? 0) < MAX_FAILURES
   })
   if (!fresh.length) return []
@@ -261,8 +261,17 @@ export async function findRecommendations(): Promise<Planned[]> {
   return planned.filter((p) => p.plan.ok)
 }
 
-/** After each load from Drive: propose (or, if chosen in Settings, run) compression of new big files. */
-export async function afterLoadCompression(): Promise<void> {
+let looking: Promise<void> | null = null
+
+/** After each load from Drive: propose (or, if chosen in Settings, run) compression of new big files. One at a time. */
+export function afterLoadCompression(): Promise<void> {
+  looking ??= proposeOrRun().finally(() => {
+    looking = null
+  })
+  return looking
+}
+
+async function proposeOrRun(): Promise<void> {
   const recs = await findRecommendations()
   if (!recs.length) return
   if (app().settings.compress.autoMode === 'auto') {

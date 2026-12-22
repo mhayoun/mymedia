@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_COMPRESS, planCompression, type PlanInput } from './compressPlan'
+import { DEFAULT_COMPRESS, isFilmed, planCompression, type PlanInput } from './compressPlan'
 import { estimateJpegQuality, heicExif, insertExif, jpegExif, resetOrientation } from './jpeg'
 
 const fx = (name: string) => new Uint8Array(readFileSync(join(__dirname, '__fixtures__', name)))
@@ -127,6 +127,12 @@ describe('videos made with the camera button', () => {
   it('are proposed whatever their date and size, other videos are not', () => {
     expect(planCompression(filmed, DEFAULT_COMPRESS, auto).ok).toBe(true)
     expect(planCompression({ ...filmed, filmed: false }, DEFAULT_COMPRESS, auto).ok).toBe(false)
+  })
+  it('are known from the Drive file alone, or from the infos', () => {
+    expect(isFilmed({ type: 'video', appProperties: { mymedia_filmed: '1' } })).toBe(true)
+    expect(isFilmed({ type: 'video' }, 'camera')).toBe(true)
+    expect(isFilmed({ type: 'video' })).toBe(false)
+    expect(isFilmed({ type: 'photo' }, 'camera')).toBe(false)
   })
   it('are not proposed on a phone, nor once compressed', () => {
     expect(planCompression(filmed, DEFAULT_COMPRESS, { ...auto, videoSupported: false })).toEqual({ ok: false, reason: 'videoNotHere' })

@@ -11,7 +11,7 @@ import { VideoCrashError } from '../compress/isolatedVideo'
 import { canCompressVideo, compressPhoto, compressVideo, localVideoDuration } from '../compress/media'
 import { db, type MediaRecord } from '../db/db'
 import { createMediaFile, deleteFilePermanently, DriveError, ensureFolderPath } from '../drive/api'
-import { isJpegMime, planCompression } from '../lib/compressPlan'
+import { FILMED_KEY, isJpegMime, planCompression } from '../lib/compressPlan'
 import { exifDateTime, heicExif, jpegDimensions, jpegExif } from '../lib/jpeg'
 import { dateFromFileName, detectOrigin, DOC_EXT_MIME, localIso, mediaTypeOf, type MediaType } from '../lib/media'
 import { localHeaderFix, mp4CreationTime } from '../lib/mp4'
@@ -495,6 +495,8 @@ async function sendAll(
             mymedia_taken: item.takenAt,
             // The original's, to know it again once compressed (its MD5 is then another).
             mymedia_source_md5: item.md5,
+            // On the file itself: a computer knows it at once, before the photos' infos are merged.
+            ...(opts.via === 'camera' && item.type === 'video' ? { [FILMED_KEY]: '1' } : {}),
             ...(compressed
               ? { mymedia_compressed: '1', mymedia_quality: String(Math.round(s.quality * 100)), mymedia_original_size: String(item.file.size) }
               : {}),

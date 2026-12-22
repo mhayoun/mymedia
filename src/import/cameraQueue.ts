@@ -20,7 +20,7 @@ export function retryDelay(attempts: number): number {
 }
 
 export type CaptureKind = 'photo' | 'video'
-const kindOf = (p: Pick<PendingUpload, 'mimeType'>): CaptureKind => (p.mimeType.startsWith('video/') ? 'video' : 'photo')
+export const kindOf = (p: Pick<PendingUpload, 'mimeType'>): CaptureKind => (p.mimeType.startsWith('video/') ? 'video' : 'photo')
 
 /** A video waiting for a better connection. */
 export function heldBack(p: PendingUpload): boolean {

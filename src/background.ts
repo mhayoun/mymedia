@@ -49,6 +49,8 @@ export function afterSync(): Promise<void> {
   // (e.g. the photos of an import) is analysed now instead of waiting for the next load.
   if (running) {
     void startIndexer()
+    // Also the videos and big files it brought: proposed now, not after the thumbnail packs.
+    void afterLoadCompression().catch((e) => console.error('[MyMedia] automatic compression failed', e))
     return running
   }
   running = (async () => {

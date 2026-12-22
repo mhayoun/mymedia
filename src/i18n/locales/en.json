@@ -165,7 +165,7 @@
     "movingHint": "Photos already filed in MyMedia that Google Drive is putting in their folder in the background. You can carry on; without a connection it is done later.",
     "packing": "Preparing thumbnails",
     "lowData": "Slow connection",
-    "lowDataHint": "Slow connection mode: only what is on screen is loaded; the analysis, the compression and the thumbnails in advance wait for a good connection. Settings to change it."
+    "lowDataHint": "Slow connection mode: only what is on screen is loaded; the analysis, the compression and the thumbnails in advance wait for a good connection. Click to see why."
   },
   "viewer": {
     "zoomIn": "Zoom in",
@@ -1853,5 +1853,15 @@
     "summary_other": "{{days}} · {{count}} photos in all",
     "keptSplit_one": "{{count}} unticked: {{alone}} like no other one (not shown here) and {{shown}} kept in the groups",
     "keptSplit_other": "{{count}} unticked: {{alone}} like no other one (not shown here) and {{shown}} kept in the groups"
+  },
+  "lowDataInfo": {
+    "why": {
+      "setting": "You chose “Always” in the settings: this mode stays on, even with a good connection.",
+      "saveData": "The data saver of the browser or the phone is on.",
+      "network": "Your connection seems slow.",
+      "none": "Your connection is good again: everything works normally."
+    },
+    "waits": "So that your photos show fast, MyMedia pauses the analysis of the photos, compression and the sending of filmed videos. Everything resumes by itself when this mode ends.",
+    "wrong": "You think this is a mistake? Test the speed: if it is good, the snail goes away."
   }
 }

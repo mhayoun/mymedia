@@ -56,6 +56,13 @@ export const VIDEO_BITRATES: Record<720 | 1080, Record<VideoQuality, number>> = 
 }
 const AUDIO_BITRATE = 128_000
 
+/** Property of the Drive file of a video made with MyMedia's camera button. */
+export const FILMED_KEY = 'mymedia_filmed'
+
+export function isFilmed(rec: { type: MediaType; appProperties?: Record<string, string> }, via?: string): boolean {
+  return rec.type === 'video' && (rec.appProperties?.[FILMED_KEY] === '1' || via === 'camera')
+}
+
 export type SkipReason =
   | 'compressedByApp'
   | 'tooSmall'

@@ -1,7 +1,7 @@
 // Thumbnails: Drive's thumbnail (any format, incl. HEIC and video), cached in
 // IndexedDB for offline browsing. Loaded lazily, what is on screen first, in reading order.
 
-import { lowData } from '../lib/lowData'
+import { lowData, slowConnection } from '../lib/lowData'
 import { db, type MediaRecord } from '../db/db'
 import { childrenQuery, downloadBlob, driveStats, getFile, listFiles } from '../drive/api'
 import { sizedThumbnailLink } from '../lib/media'
@@ -585,7 +585,7 @@ export function warmThumbs(all: MediaRecord[]): void {
   const gen = ++warmGen
   // Data saver or slow network: nothing in advance; mobile data: the first 200 only.
   const c = connection()
-  if (c?.saveData || /2g|3g/.test(c?.effectiveType ?? '') || lowData()) return
+  if (slowConnection() || lowData()) return
   const fast = isFastConnection()
   // On Wi-Fi, then the rest of the library: every album opens at once the first time too.
   const inList = new Set(all.map((r) => r.id))

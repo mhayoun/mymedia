@@ -5,41 +5,65 @@
 // Chrome on Android tells the connection's speed; Safari on iPhone does not: there, the setting.
 
 import { app, useApp } from '../store'
+import { freshTest, subscribeSpeed } from '../sync/speed'
 
 export type LowDataSetting = 'auto' | 'on' | 'off'
 
 type ConnectionInfo = EventTarget & { saveData?: boolean; type?: string; effectiveType?: string; downlink?: number }
 const connection = () => (navigator as Navigator & { connection?: ConnectionInfo }).connection
 
-/** Below this many megabits per second (Chrome's estimate), the connection counts as slow. */
+/** Below this many megabits per second, the connection counts as slow. */
 const SLOW_MBPS = 1
+/** From this many on, it does not, even when Chrome calls it "3G": it does so for a fast line that answers slowly. */
+const ENOUGH_MBPS = 2
 
-/** What the browser says of the connection: data saver, 2G/3G, or a very low speed. */
-export function slowConnection(): boolean {
+export type SlowReason = 'setting' | 'saveData' | 'network'
+
+/** Whether the network is weak. A recent speed test is believed first, except on mobile data (it may date from the Wi-Fi). */
+function weakNetwork(c: ConnectionInfo): boolean {
+  const tested = c.type === 'cellular' ? null : freshTest()
+  if (tested !== null) return tested < SLOW_MBPS
+  const mbps = typeof c.downlink === 'number' && c.downlink > 0 ? c.downlink : null
+  if (mbps !== null && mbps < SLOW_MBPS) return true
+  return /2g|3g/.test(c.effectiveType ?? '') && (mbps === null || mbps < ENOUGH_MBPS)
+}
+
+function connectionReason(): 'saveData' | 'network' | null {
   const c = connection()
-  if (!c) return false
-  if (c.saveData) return true
-  if (/2g|3g/.test(c.effectiveType ?? '')) return true
-  return typeof c.downlink === 'number' && c.downlink > 0 && c.downlink < SLOW_MBPS
+  if (!c) return null
+  return c.saveData ? 'saveData' : weakNetwork(c) ? 'network' : null
+}
+
+/** What is known of the connection: data saver, or a weak network. */
+export function slowConnection(): boolean {
+  return connectionReason() !== null
+}
+
+/** Why the mode is on (null: it is off). `testable`: a good speed test would turn it off. */
+export function slowInfo(): { reason: SlowReason | null; testable: boolean } {
+  const s = app().settings.lowData ?? 'auto'
+  const reason = s === 'on' ? 'setting' : s === 'off' ? null : connectionReason()
+  return { reason, testable: reason === 'network' && connection()?.type !== 'cellular' }
 }
 
 /** True when MyMedia loads only what is on screen (the setting, or a slow connection in automatic). */
 export function lowData(): boolean {
-  const s = app().settings.lowData ?? 'auto'
-  return s === 'on' || (s === 'auto' && slowConnection())
+  return slowInfo().reason !== null
 }
 
-/** Calls `fn` each time the mode may have changed (connection or setting). Returns the unsubscribe. */
+/** Calls `fn` each time the mode may have changed (connection, speed test or setting). Returns the unsubscribe. */
 export function watchLowData(fn: () => void): () => void {
   const c = connection()
   c?.addEventListener('change', fn)
   window.addEventListener('online', fn)
+  const unspeed = subscribeSpeed(fn)
   const unsub = useApp.subscribe((s, prev) => {
     if (s.settings.lowData !== prev.settings.lowData) fn()
   })
   return () => {
     c?.removeEventListener('change', fn)
     window.removeEventListener('online', fn)
+    unspeed()
     unsub()
   }
 }
