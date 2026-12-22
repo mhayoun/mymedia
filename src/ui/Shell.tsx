@@ -74,8 +74,9 @@ type DialogState =
   | { kind: 'albumLink'; id: string; name: string }
   | { kind: 'personLink'; id: string; name: string }
   | { kind: 'delete'; id: string; name: string; count: number }
-  | { kind: 'compress'; title: string; folderId: string | null }
-  | { kind: 'backup'; title: string; folderId: string | null }
+  /** ids: the selected media, instead of the folder or list shown. */
+  | { kind: 'compress'; title: string; folderId: string | null; ids?: string[] }
+  | { kind: 'backup'; title: string; folderId: string | null; ids?: string[] }
   | { kind: 'import'; destId: string; files?: File[]; fromShare?: boolean; categories?: CategoryChoice; albums?: AlbumTarget[]; diskRoot?: string; yearFirst?: boolean }
   | null
 
@@ -185,12 +186,20 @@ export function Shell() {
         <ImagePlus size={16} />
         <span className="only-desktop">{t('import.button')}</span>
       </button>
-      <button className="btn" onClick={() => setDialog({ kind: 'compress', title: t('compress.titleFor', { name: currentTitle }), folderId: currentFolderId })} title={t('compress.button')}>
+      <button className="btn" onClick={() => setDialog(
+            selection?.length
+              ? { kind: 'compress', title: t('select.compressTitle', { count: selection.length }), folderId: null, ids: selection }
+              : { kind: 'compress', title: t('compress.titleFor', { name: currentTitle }), folderId: currentFolderId },
+          )} title={t('compress.button')}>
         <Minimize2 size={16} />
         <span className="only-desktop">{t('compress.button')}</span>
       </button>
       {canWalkFolders() && (
-        <button className="btn" onClick={() => setDialog({ kind: 'backup', title: t('backup.titleFor', { name: currentTitle }), folderId: currentFolderId })} title={t('backup.buttonTitle')}>
+        <button className="btn" onClick={() => setDialog(
+              selection?.length
+                ? { kind: 'backup', title: t('backup.selectionTitle', { count: selection.length }), folderId: null, ids: selection }
+                : { kind: 'backup', title: t('backup.titleFor', { name: currentTitle }), folderId: currentFolderId },
+            )} title={t('backup.buttonTitle')}>
           <HardDriveDownload size={16} />
           <span className="only-desktop">{t('backup.button')}</span>
         </button>
@@ -207,6 +216,15 @@ export function Shell() {
     () => (rootId ? sortItems(filterItems(lib, filters, rootId, personMedia ?? new Set()), sort) : []),
     [lib, filters, rootId, sort, personMedia],
   )
+  /** What Compress and Save act on: the selected media, else the folder shown with its albums, else the list shown. */
+  const recsFor = ({ ids, folderId }: { ids?: string[]; folderId: string | null }) => {
+    if (ids) {
+      const chosen = new Set(ids)
+      return lib.items.filter((i) => chosen.has(i.rec.id)).map((i) => i.rec)
+    }
+    const folders = folderId ? subtreeIds(folderId, lib.folders.values()) : null
+    return (folders ? lib.items.filter((i) => folders.has(i.rec.folderId)) : items).map((i) => i.rec)
+  }
   const itemsSize = useMemo(() => items.reduce((n, i) => n + (i.rec.size || 0), 0), [items])
 
   const siblingsHaveName = (parentId: string, name: string, exceptId?: string) =>
@@ -335,26 +353,15 @@ export function Shell() {
         <CompressDialog
           mode="manual"
           title={dialog.title}
-          items={(dialog.folderId
-            ? (() => {
-                const ids = subtreeIds(dialog.folderId, lib.folders.values())
-                return lib.items.filter((i) => ids.has(i.rec.folderId))
-              })()
-            : items
-          ).map((i) => i.rec)}
+          items={recsFor(dialog)}
+          videosOnPhone={!!dialog.ids}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === 'backup' && (
         <DiskBackupDialog
           title={dialog.title}
-          recs={(dialog.folderId
-            ? (() => {
-                const ids = subtreeIds(dialog.folderId, lib.folders.values())
-                return lib.items.filter((i) => ids.has(i.rec.folderId))
-              })()
-            : items
-          ).map((i) => i.rec)}
+          recs={recsFor(dialog)}
           onClose={() => setDialog(null)}
         />
       )}
