@@ -22,6 +22,7 @@
     "@ffmpeg/ffmpeg": "0.12.15",
     "@mediabunny/aac-encoder": "^1.61.3",
     "@tanstack/react-virtual": "^3.14.13",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.1",
     "dexie": "^4.4.6",
     "dexie-react-hooks": "^4.4.0",
