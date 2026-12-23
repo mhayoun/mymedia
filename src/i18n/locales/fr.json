@@ -460,7 +460,6 @@
     "intro": "Choisissez des photos et vidéos sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date.",
     "chooseFiles": "Choisir des photos / vidéos",
     "chooseFolder": "Choisir un ou plusieurs dossiers entiers",
-    "dateHint": "La date vient de la photo (EXIF) ou de l'enregistrement de la vidéo, sinon du nom du fichier, sinon du fichier lui-même — pas de la date d'envoi.",
     "analyzing": "Lecture des dates et recherche des doublons… {{done}} / {{total}}",
     "source": {
       "exif": "date de la photo",
@@ -534,6 +533,40 @@
       "selection_one": "Choisi : {{count}} fichier, {{size}}",
       "selection_other": "Choisis : {{count}} fichiers, {{size}}",
       "go": "Continuer avec ces jours"
+    },
+    "help": {
+      "where": {
+        "title": "Où vont mes fichiers ?",
+        "text": "MyMedia a créé un dossier « {{name}} » dans votre Google Drive, et tout ce que vous ajoutez y est enregistré. Vos albums sont des dossiers à l'intérieur. Après « Vers : », vous voyez le dossier choisi ; « Autre dossier… » permet d'en changer et « Nouveau dossier » d'en créer un. Les originaux restent sur votre appareil."
+      },
+      "files": {
+        "title": "Photos, vidéos et documents",
+        "text": "Cochez un ou plusieurs fichiers sur cet appareil, une clé USB ou une carte SD. Ils vont directement dans le dossier choisi."
+      },
+      "folders": {
+        "title": "Dossiers entiers (sur ordinateur)",
+        "text": "Choisissez un dossier : il devient un album du même nom, et ses sous-dossiers deviennent aussi des albums. Avant l'envoi, vous pouvez préférer mettre les fichiers directement dans le dossier choisi, sans nouvel album."
+      },
+      "zip": {
+        "title": "Fichier ZIP",
+        "text": "Un ou plusieurs ZIP de photos et vidéos, par exemple téléchargés depuis Google Drive (sélection → Télécharger). Ils sont ajoutés comme un dossier, sous-dossiers compris : inutile de les décompresser. Sur téléphone, préférez des ZIP de moins de 1 Go."
+      },
+      "facebook": {
+        "title": "Photos de Facebook",
+        "text": "Dans Facebook, choisissez « Télécharger vos informations », format HTML, puis donnez à MyMedia le ZIP reçu. Chaque photo garde la date et le texte de sa publication."
+      },
+      "drive": {
+        "title": "Depuis Google Drive",
+        "text": "Les photos déjà dans votre Google Drive sont déplacées dans MyMedia : le même fichier change de dossier, il ne prend pas plus de place. Les fichiers qu'un autre compte Google a partagés avec vous sont copiés (MyMedia Pro)."
+      },
+      "dups": {
+        "title": "Déjà dans MyMedia ?",
+        "text": "Les photos déjà présentes sont repérées et décochées, pour ne pas les avoir en double."
+      },
+      "date": {
+        "title": "Quelle date est gardée ?",
+        "text": "La date de la photo ou de la vidéo elle-même, sinon celle du nom du fichier, sinon celle du fichier. Jamais la date d'envoi."
+      }
     }
   },
   "faces": {
@@ -696,7 +729,6 @@
   },
   "facebook": {
     "choose": "Fichier ZIP (photos ou export Facebook)",
-    "hint": "Fichier ZIP : un ou plusieurs ZIP de photos et vidéos (par exemple téléchargés depuis Google Drive : sélection → Télécharger), importés comme un dossier, sous-dossiers compris. Ou un export Facebook (« Télécharger vos informations », format HTML) : chaque photo garde la date et le texte de son post. Les photos déjà dans MyMedia sont décochées. Sur téléphone, préférez des ZIP de moins de 1 Go.",
     "reading": "Lecture du fichier ZIP…",
     "notExport": "Ce ZIP n'est pas un export Facebook au format HTML (fichier group_posts_and_comments.html introuvable).",
     "unreadable": "Impossible de lire ce fichier ZIP.",

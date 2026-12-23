@@ -691,8 +691,13 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         <>
           {helpOpen && (
             <div className="help-box" id="import-help">
-              <p>{t('import.dateHint')}</p>
-              <p>{t('facebook.hint')}</p>
+              {(['where', 'files', 'folders', 'zip', 'facebook', 'drive', 'dups', 'date'] as const).map((k) => (
+                <p key={k}>
+                  <strong>{t(`import.help.${k}.title`)}</strong>
+                  <br />
+                  {t(`import.help.${k}.text`, { name: useApp.getState().settings.rootName })}
+                </p>
+              ))}
             </div>
           )}
           <p>{t('import.intro')}</p>
