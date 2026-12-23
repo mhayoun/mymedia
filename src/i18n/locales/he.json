@@ -31,7 +31,13 @@
     "scopeDenied": "MyMedia צריכה גישה ל-Google Drive שלך. יש להתחבר שוב ולסמן את ההרשאה ל-Drive.",
     "popupBlocked": "חלון Google לא נפתח. יש לאפשר חלונות קופצים לאתר זה ולנסות שוב.",
     "configMissing": "האפליקציה עדיין לא מוגדרת: מזהה הלקוח של Google חסר בקובץ config.json (ראו מדריך ההתקנה).",
-    "whichDrive": "קבצי המדיה יישמרו ב-Google Drive של החשבון שאיתו תתחברו."
+    "whichDrive": "קבצי המדיה יישמרו ב-Google Drive של החשבון שאיתו תתחברו.",
+    "help": {
+      "folder": "MyMedia יוצרת תיקייה בשם \"MyMedia\" ב-Google Drive שלך, וכל קבצי המדיה נשמרים בה.",
+      "albums": "האלבומים הם תיקיות בתוכה: אפשר לפתוח אותם גם ישירות ב-Google Drive.",
+      "private": "הקבצים נשארים ב-Google Drive שלך: הם אף פעם לא נשלחים לשרת אחר.",
+      "keep": "אין למחוק את התיקייה הזאת: התמונות שלך נמצאות בה."
+    }
   },
   "setup": {
     "creating": "מכינים את MyMedia שלך…",

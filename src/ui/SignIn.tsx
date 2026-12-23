@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { CircleHelp } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
 import { changeLanguage, LANGUAGES } from '../i18n'
@@ -33,6 +34,7 @@ export function LanguageSwitch() {
 
 export function SignIn() {
   const { t, i18n } = useTranslation()
+  const [helpOpen, setHelpOpen] = useState(false)
   const error = useAuthError()
   // Statistics: the visitor closed Google's window or refused there.
   useEffect(() => {
@@ -44,7 +46,26 @@ export function SignIn() {
         <img className="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
         <h1>{t('app.name')}</h1>
         <p>{t('app.tagline')}</p>
-        <p className="hint sign-in-why">{t('auth.whichDrive')}</p>
+        <p className="hint sign-in-why">
+          {t('auth.whichDrive')}{' '}
+          <button
+            className="icon-btn small"
+            title={t('nav.help')}
+            aria-label={t('nav.help')}
+            aria-expanded={helpOpen}
+            aria-controls="sign-in-help"
+            onClick={() => setHelpOpen((o) => !o)}
+          >
+            <CircleHelp size={20} />
+          </button>
+        </p>
+        {helpOpen && (
+          <div className="help-box" id="sign-in-help">
+            {(['folder', 'albums', 'private', 'keep'] as const).map((k) => (
+              <p key={k}>{t(`auth.help.${k}`)}</p>
+            ))}
+          </div>
+        )}
         <div className="actions">
           <button
             className="btn primary"

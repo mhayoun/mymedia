@@ -110,6 +110,8 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 }
 .sign-in .logo { inline-size: 88px; block-size: 88px; }
 .sign-in-why { margin-block-start: 28px; }
+.sign-in-why .icon-btn { vertical-align: middle; color: var(--accent); }
+.sign-in .help-box { text-align: start; text-wrap: wrap; }
 .sign-in .actions { justify-content: center; margin-block-start: 12px; }
 .sign-in .actions .btn { padding: 12px 28px; font-size: 1.05rem; border-radius: 999px; }
 .sign-in .lang-switch { margin-block-start: 32px; }

@@ -31,7 +31,13 @@
     "scopeDenied": "MyMedia needs access to your Google Drive. Please sign in again and tick the Drive permission.",
     "popupBlocked": "The Google window could not open. Allow pop-ups for this site and try again.",
     "configMissing": "The app is not configured yet: the Google client ID is missing in config.json (see the setup guide).",
-    "whichDrive": "Your media files will be saved in the Google Drive of the account you sign in with."
+    "whichDrive": "Your media files will be saved in the Google Drive of the account you sign in with.",
+    "help": {
+      "folder": "MyMedia creates a \"MyMedia\" folder in your Google Drive and keeps all your files there.",
+      "albums": "Your albums are folders inside it: you can also open them directly in Google Drive.",
+      "private": "Your files stay in your Google Drive: they are never sent to another server.",
+      "keep": "Do not delete this folder: it holds your photos."
+    }
   },
   "setup": {
     "creating": "Preparing your MyMedia…",

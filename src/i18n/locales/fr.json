@@ -31,7 +31,13 @@
     "scopeDenied": "MyMedia a besoin d'accéder à votre Google Drive. Reconnectez-vous et cochez l'autorisation Drive.",
     "popupBlocked": "La fenêtre Google n'a pas pu s'ouvrir. Autorisez les fenêtres pop-up pour ce site et réessayez.",
     "configMissing": "L'application n'est pas encore configurée : l'ID client Google manque dans config.json (voir le guide d'installation).",
-    "whichDrive": "Vos fichiers seront enregistrés dans le Google Drive du compte avec lequel vous vous connectez."
+    "whichDrive": "Vos fichiers seront enregistrés dans le Google Drive du compte avec lequel vous vous connectez.",
+    "help": {
+      "folder": "MyMedia crée un dossier « MyMedia » dans votre Google Drive et y range tous vos fichiers.",
+      "albums": "Vos albums sont des dossiers à l'intérieur : vous pouvez aussi les ouvrir directement dans Google Drive.",
+      "private": "Vos fichiers restent dans votre Google Drive : ils ne sont jamais envoyés sur un autre serveur.",
+      "keep": "Ne supprimez pas ce dossier : il contient vos photos."
+    }
   },
   "setup": {
     "creating": "Préparation de votre MyMedia…",
