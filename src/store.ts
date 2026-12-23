@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import type { Outcome, Planned } from './compress/engine'
 import { DEFAULT_COMPRESS, type CompressSettings } from './lib/compressPlan'
+import { deviceLanguage } from './lib/deviceLanguage'
 import type { PaypalReturn } from './models/shop'
 import type { ProStatus } from './models/pro'
 
@@ -13,6 +14,8 @@ export type SortMode = 'newest' | 'oldest' | 'name' | 'largest' | 'smallest'
 
 export interface Settings {
   language: Language
+  /** The language was never chosen here: it follows the phone or computer. */
+  languageAuto?: boolean
   rootName: string
   syncMode: 'auto' | 'manual'
   syncIntervalMin: number
@@ -42,7 +45,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  language: 'he',
+  language: deviceLanguage(),
+  languageAuto: true,
   rootName: 'MyMedia',
   syncMode: 'auto',
   syncIntervalMin: 15,
@@ -66,7 +70,10 @@ function loadSettings(): Settings {
       const compress = { ...DEFAULT_COMPRESS, ...saved.compress, origins: { ...DEFAULT_COMPRESS.origins, ...saved.compress?.origins } }
       // The grid is the default again: shown once to everyone, then their choice is kept.
       const view = saved.viewDefault === 3 ? (saved.view ?? DEFAULT_SETTINGS.view) : DEFAULT_SETTINGS.view
-      return { ...DEFAULT_SETTINGS, ...saved, compress, view, viewDefault: 3 }
+      // Settings saved before languageAuto keep their language: it may have been chosen.
+      const languageAuto = saved.languageAuto ?? !saved.language
+      const language = languageAuto ? deviceLanguage() : saved.language!
+      return { ...DEFAULT_SETTINGS, ...saved, language, languageAuto, compress, view, viewDefault: 3 }
     }
   } catch {
     // ignore: defaults

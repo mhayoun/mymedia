@@ -20,7 +20,7 @@ export function LanguageSwitch() {
           lang={l}
           aria-pressed={language === l}
           onClick={() => {
-            updateSettings({ language: l })
+            updateSettings({ language: l, languageAuto: false })
             void changeLanguage(l)
           }}
         >
@@ -39,11 +39,12 @@ export function SignIn() {
     if (error === 'popup_closed' || error === 'access_denied' || error === 'scope_denied') trackStep('refused')
   }, [error])
   return (
-    <div className="center-screen">
+    <div className="center-screen sign-in">
       <div className="card">
         <img className="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
         <h1>{t('app.name')}</h1>
-        <p className="hint">{t('app.tagline')}</p>
+        <p>{t('app.tagline')}</p>
+        <p className="hint sign-in-why">{t('auth.whichDrive')}</p>
         <div className="actions">
           <button
             className="btn primary"
@@ -57,12 +58,10 @@ export function SignIn() {
         </div>
         {error === 'scope_denied' && <p className="error-text">{t('auth.scopeDenied')}</p>}
         {error === 'popup_failed_to_open' && <p className="error-text">{t('auth.popupBlocked')}</p>}
-        <p className="hint">{t('auth.signInHint')}</p>
-        <p className="hint">
-          <a href={`/about.html?lang=${i18n.language.slice(0, 2)}`}>{t('auth.aboutLink')}</a> ·{' '}
+        <LanguageSwitch />
+        <p className="hint sign-in-privacy">
           <a href={`/privacy.html?lang=${i18n.language.slice(0, 2)}`}>{t('auth.privacyLink')}</a>
         </p>
-        <LanguageSwitch />
       </div>
     </div>
   )

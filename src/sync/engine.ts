@@ -10,6 +10,7 @@ import {
   createFolder,
   DriveError,
   driveStats,
+  findFilesByName,
   findFolderInMyDrive,
   getFile,
   getStartPageToken,
@@ -25,7 +26,7 @@ import { planChanges } from '../lib/changes'
 import { keepPendingPlaces } from './moveQueue'
 import { markLinksFresh } from './thumbs'
 import { DATE_SET_KEY, dateFromFileName, detectOrigin, FOLDER_MIME, mediaTypeOf, parseExifDate } from '../lib/media'
-import { isMassRemoval, type MediaMeta } from '../lib/metadata'
+import { isMassRemoval, META_FILE_NAME, type MediaMeta } from '../lib/metadata'
 import { NO_AUTO_KEY, placementOf, subtreeIds, type FolderNode } from '../lib/tree'
 import { app } from '../store'
 import { note } from '../activity'
@@ -172,10 +173,26 @@ export async function locateRoot(): Promise<'found' | 'missing' | 'removed'> {
     await setRoot(again.id)
     return 'found'
   }
-  const found = await findFolderInMyDrive(app().settings.rootName)
+  const found = (await findFolderInMyDrive(app().settings.rootName)) ?? (await findRenamedRoot())
   if (!found) return 'missing'
   await setRoot(found.id)
+  if (found.name !== app().settings.rootName) app().updateSettings({ rootName: found.name })
   return 'found'
+}
+
+/** The user's MyMedia under another name (renamed from another device): the folder that holds mymedia.json. */
+async function findRenamedRoot(): Promise<DriveFile | null> {
+  const files = await findFilesByName(META_FILE_NAME)
+  files.sort((a, b) => (b.modifiedTime ?? '').localeCompare(a.modifiedTime ?? ''))
+  for (const id of new Set(files.flatMap((f) => f.parents ?? []))) {
+    try {
+      const f = await getFile(id, 'id,name,mimeType,trashed,ownedByMe')
+      if (f.ownedByMe && !f.trashed && f.mimeType === FOLDER_MIME) return f
+    } catch (e) {
+      if (!(e instanceof DriveError && (e.status === 404 || e.status === 403))) throw e
+    }
+  }
+  return null
 }
 
 async function setRoot(id: string) {
@@ -192,10 +209,9 @@ async function resetIndex() {
   })
 }
 
-/** Creates the root folder and the chosen categories. */
-export async function createRoot(name: string, categories: string[]): Promise<void> {
+/** Creates the root folder, empty: the user adds categories and albums as needed. */
+export async function createRoot(name: string): Promise<void> {
   const root = await createFolder(name, 'root')
-  for (const c of categories) await createFolder(c, root.id)
   await resetIndex()
   await setRoot(root.id)
   app().updateSettings({ rootName: name })

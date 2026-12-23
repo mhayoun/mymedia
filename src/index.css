@@ -99,6 +99,26 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .card h1 { margin: 0 0 6px; font-size: 1.6rem; }
 .card .logo { inline-size: 64px; block-size: 64px; margin-block-end: 12px; }
 .card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: 18px; }
+/* Opening screen: the logo, one line and the button, in a raised frame. */
+.sign-in .card {
+  text-align: center; text-wrap: balance; padding: 40px 28px 28px; border-radius: 24px;
+  /* Raised: light on the top edge, a near shadow and a wide soft one below. */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 2px 4px rgb(15 23 42 / .08), 0 10px 20px rgb(15 23 42 / .10), 0 28px 56px rgb(15 23 42 / .16);
+}
+@media (prefers-color-scheme: dark) {
+  .sign-in .card { box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 2px 4px rgb(0 0 0 / .4), 0 12px 24px rgb(0 0 0 / .4), 0 28px 56px rgb(0 0 0 / .5); }
+}
+.sign-in .logo { inline-size: 88px; block-size: 88px; }
+.sign-in-why { margin-block-start: 28px; }
+.sign-in .actions { justify-content: center; margin-block-start: 12px; }
+.sign-in .actions .btn { padding: 12px 28px; font-size: 1.05rem; border-radius: 999px; }
+.sign-in .lang-switch { margin-block-start: 32px; }
+.sign-in-privacy { margin-block-start: 24px; font-size: .8rem; }
+.sign-in-privacy a { color: var(--text-2); }
+.help-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-block-end: 12px; font-size: .95rem; line-height: 1.5; }
+.help-box p { margin: 0; }
+.help-box p + p { margin-block-start: 10px; }
+.new-folder-here { flex-basis: 100%; }
 .lang-switch { display: flex; gap: 6px; justify-content: center; margin-block-start: 18px; }
 .lang-switch button { border: none; background: none; cursor: pointer; color: var(--text-2); padding: 4px 8px; border-radius: 6px; }
 .lang-switch button[aria-pressed='true'] { color: var(--accent); font-weight: 600; background: var(--surface-2); }
@@ -230,6 +250,12 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .viewer .doc-stage .doc-page { max-block-size: calc(100vh - 140px); background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / 0.5); }
 .cell .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font-size: 0.75rem; padding: 4px; text-align: center; word-break: break-all; }
 .empty { padding: 48px 20px; text-align: center; color: var(--text-2); }
+.empty p { font-size: 1.2rem; line-height: 2; max-inline-size: 32em; margin: 0 auto 16px; text-wrap: balance; }
+.empty .empty-title { font-size: 1.5rem; line-height: 1.4; font-weight: 600; color: var(--text); }
+.empty .empty-more { font-size: 1.05rem; }
+.empty .inline-btn { display: inline-flex; vertical-align: middle; margin-inline: 4px; font-size: inherit; line-height: 1.4; }
+/* The Add button of the search line has lost its name: the same one in the sentence too. */
+.main:has(.filter-bar > .row.icons-only) .empty .inline-btn.primary .only-desktop { display: none; }
 .empty.first-load { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-block-start: 18vh; }
 .empty.first-load svg { color: var(--accent); }
 .empty.first-load p { font-size: 1.15rem; max-inline-size: 34em; margin: 0; line-height: 1.5; }

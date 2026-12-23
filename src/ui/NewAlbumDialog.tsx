@@ -26,8 +26,10 @@ interface Props {
 export function NewAlbumDialog({ lib, ids, parentId, onDone, stay, onClose }: Props) {
   const { t } = useTranslation()
   const rootId = useApp((s) => s.rootId)!
+  // No category yet (new MyMedia): the album goes straight into the main folder.
+  const rootName = useApp((s) => s.settings.rootName)
   const [name, setName] = useState('')
-  const [parent, setParent] = useState(() => parentId ?? commonCategory(lib, ids, rootId) ?? lib.categories[0]?.id ?? '')
+  const [parent, setParent] = useState(() => parentId ?? commonCategory(lib, ids, rootId) ?? lib.categories[0]?.id ?? rootId)
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -70,7 +72,7 @@ export function NewAlbumDialog({ lib, ids, parentId, onDone, stay, onClose }: Pr
         </label>
         <div className="field">
           {t('newAlbum.in')}
-          <FolderTreePicker categories={lib.categories} value={parent} onChange={setParent} />
+          <FolderTreePicker categories={lib.categories} value={parent} onChange={setParent} root={lib.categories.length ? undefined : { id: rootId, label: <bdi>{rootName}</bdi> }} />
         </div>
         {error && <div className="error-text">{error}</div>}
         {progress && <div className="hint">{t('select.working', progress)}</div>}

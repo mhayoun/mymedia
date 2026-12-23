@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, Check, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Play, RefreshCw, X } from 'lucide-react'
+import { ArrowRight, Camera, Check, CircleHelp, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Play, RefreshCw, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractFiles, FacebookFormatError, isFacebookZip, readFacebookZip, type FacebookExport } from '../import/facebook'
@@ -24,6 +24,7 @@ import { DriveImportDialog } from './DriveImportDialog'
 import { CameraInput, hasCamera } from './CameraButton'
 import { enqueuePhoto } from '../import/cameraQueue'
 import { FolderTreePicker } from './FolderTreePicker'
+import { NewFolderHere } from './NewFolderHere'
 import type { Library } from './useLibrary'
 import { filesByDay, isBigPick, knownNames, type ImportDay } from '../lib/importDays'
 import { db } from '../db/db'
@@ -267,6 +268,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const folderInput2 = useRef<HTMLInputElement>(null)
   const [fromDrive, setFromDrive] = useState(false)
   const [treeOpen, setTreeOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const zipInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const canPickFolder = typeof window !== 'undefined' && 'webkitdirectory' in document.createElement('input') && !/Android|iPhone|iPad/i.test(navigator.userAgent)
@@ -621,7 +623,25 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
 
   if (fromDrive) return <DriveImportDialog lib={lib} destId={destId} onClose={onClose} />
   return (
-    <Modal wide title={t('import.title')} onClose={phase === 'upload' ? () => undefined : onClose}>
+    <Modal
+      wide
+      title={t('import.title')}
+      titleExtra={
+        phase === 'pick' && (
+          <button
+            className="icon-btn small"
+            title={t('nav.help')}
+            aria-label={t('nav.help')}
+            aria-expanded={helpOpen}
+            aria-controls="import-help"
+            onClick={() => setHelpOpen((o) => !o)}
+          >
+            <CircleHelp size={20} />
+          </button>
+        )
+      }
+      onClose={phase === 'upload' ? () => undefined : onClose}
+    >
       <div className="row" style={{ marginBlockEnd: 10 }}>
         <span>{t('import.to')}</span>
         <strong>
@@ -631,6 +651,16 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
           <button className="btn ghost" aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
             <FolderOpen size={16} /> {t('import.changeDest')}
           </button>
+        )}
+        {!albums && (phase === 'pick' || phase === 'groups' || phase === 'choose') && (
+          <NewFolderHere
+            parentId={destId}
+            parentName={destName}
+            onMade={(id) => {
+              setDestId(id)
+              setTreeOpen(false)
+            }}
+          />
         )}
       </div>
       {treeOpen && (phase === 'pick' || phase === 'groups' || phase === 'choose') && (
@@ -659,6 +689,12 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
 
       {phase === 'pick' && (
         <>
+          {helpOpen && (
+            <div className="help-box" id="import-help">
+              <p>{t('import.dateHint')}</p>
+              <p>{t('facebook.hint')}</p>
+            </div>
+          )}
           <p>{t('import.intro')}</p>
           <div className="row">
             <button className="btn primary" onClick={() => filesInput.current?.click()}>
@@ -682,8 +718,6 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
             </button>
           </div>
           {zipError && <p className="error-text">{zipError}</p>}
-          <p className="hint">{t('import.dateHint')}</p>
-          <p className="hint">{t('facebook.hint')}</p>
           <CameraInput
             inputRef={cameraInput}
             onPhoto={(f) => {

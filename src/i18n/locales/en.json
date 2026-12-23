@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "MyMedia",
-    "tagline": "Your photos and videos, organized in your Google Drive"
+    "tagline": "Your documents, photos and videos, organized in your Google Drive"
   },
   "common": {
     "cancel": "Cancel",
@@ -22,8 +22,6 @@
   },
   "auth": {
     "signIn": "Sign in with Google",
-    "signInHint": "Your photos stay in your own Google Drive: they are never sent to another server.",
-    "aboutLink": "About MyMedia",
     "privacyLink": "Privacy policy",
     "switchAccount": "Use another account",
     "signOut": "Sign out on this device",
@@ -32,26 +30,16 @@
     "reconnect": "Reconnect",
     "scopeDenied": "MyMedia needs access to your Google Drive. Please sign in again and tick the Drive permission.",
     "popupBlocked": "The Google window could not open. Allow pop-ups for this site and try again.",
-    "configMissing": "The app is not configured yet: the Google client ID is missing in config.json (see the setup guide)."
+    "configMissing": "The app is not configured yet: the Google client ID is missing in config.json (see the setup guide).",
+    "whichDrive": "Your media files will be saved in the Google Drive of the account you sign in with."
   },
   "setup": {
-    "title": "Welcome to MyMedia",
-    "noRoot": "No \"{{name}}\" folder was found in your Google Drive. MyMedia will create it.",
-    "rootName": "Main folder name",
-    "categories": "Categories to create",
-    "addCategory": "Add a category",
-    "create": "Create the folders",
-    "creating": "Creating…",
-    "defaultCategories": [
-      "Family",
-      "Birds",
-      "Work",
-      "Other"
-    ],
+    "creating": "Preparing your MyMedia…",
     "rootMissingTitle": "The main folder is gone",
     "rootMissingText": "The \"{{name}}\" folder was deleted or moved to the trash in Google Drive. Restore it from the Drive trash, or create a new one.",
     "restored": "I restored it",
-    "createNew": "Create a new folder"
+    "createNew": "Create a new folder",
+    "createMine": "Create my own MyMedia"
   },
   "nav": {
     "resize": "Drag to resize the menu (double-click: default width)",
@@ -134,7 +122,8 @@
     "typeVideo": "Videos",
     "typeDocument": "Documents",
     "empty": "No media here yet.",
-    "emptyHint": "Add photos or videos to the \"{{name}}\" folder in Google Drive, then press “Load new files”.",
+    "emptyHint": "Press <add>Add</add> to send your first photos and videos.",
+    "emptyHintDrive": "You can also put them in the \"{{name}}\" folder in Google Drive, then press <load>Load new files</load>.",
     "count_one": "{{count}} item",
     "count_two": "{{count}} items",
     "count_other": "{{count}} items",
@@ -462,6 +451,8 @@
     "title": "Add media (photos, videos, PDF…)",
     "to": "To:",
     "changeDest": "Another folder…",
+    "newFolder": "New folder",
+    "newFolderIn": "Name of the new folder, in \"{{name}}\"",
     "intro": "Choose photos and videos from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date.",
     "chooseFiles": "Choose photos / videos",
     "chooseFolder": "Choose one or more whole folders",

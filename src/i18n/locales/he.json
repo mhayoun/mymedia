@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "MyMedia",
-    "tagline": "התמונות והסרטונים שלך, מסודרים ב-Google Drive שלך"
+    "tagline": "המסמכים, התמונות והסרטונים שלך, מסודרים ב-Google Drive שלך"
   },
   "common": {
     "cancel": "ביטול",
@@ -22,8 +22,6 @@
   },
   "auth": {
     "signIn": "כניסה עם Google",
-    "signInHint": "התמונות שלך נשארות ב-Google Drive שלך: הן אף פעם לא נשלחות לשרת אחר.",
-    "aboutLink": "אודות MyMedia",
     "privacyLink": "מדיניות פרטיות",
     "switchAccount": "שימוש בחשבון אחר",
     "signOut": "התנתקות במכשיר זה",
@@ -32,26 +30,16 @@
     "reconnect": "התחברות מחדש",
     "scopeDenied": "MyMedia צריכה גישה ל-Google Drive שלך. יש להתחבר שוב ולסמן את ההרשאה ל-Drive.",
     "popupBlocked": "חלון Google לא נפתח. יש לאפשר חלונות קופצים לאתר זה ולנסות שוב.",
-    "configMissing": "האפליקציה עדיין לא מוגדרת: מזהה הלקוח של Google חסר בקובץ config.json (ראו מדריך ההתקנה)."
+    "configMissing": "האפליקציה עדיין לא מוגדרת: מזהה הלקוח של Google חסר בקובץ config.json (ראו מדריך ההתקנה).",
+    "whichDrive": "קבצי המדיה יישמרו ב-Google Drive של החשבון שאיתו תתחברו."
   },
   "setup": {
-    "title": "ברוכים הבאים ל-MyMedia",
-    "noRoot": "לא נמצאה תיקייה \"{{name}}\" ב-Google Drive שלך. MyMedia תיצור אותה.",
-    "rootName": "שם התיקייה הראשית",
-    "categories": "קטגוריות ליצירה",
-    "addCategory": "הוספת קטגוריה",
-    "create": "יצירת התיקיות",
-    "creating": "יוצר…",
-    "defaultCategories": [
-      "משפחה",
-      "ציפורים",
-      "עבודה",
-      "אחר"
-    ],
+    "creating": "מכינים את MyMedia שלך…",
     "rootMissingTitle": "התיקייה הראשית נעלמה",
     "rootMissingText": "התיקייה \"{{name}}\" נמחקה או הועברה לאשפה ב-Google Drive. אפשר לשחזר אותה מהאשפה של Drive, או ליצור תיקייה חדשה.",
     "restored": "שחזרתי אותה",
-    "createNew": "יצירת תיקייה חדשה"
+    "createNew": "יצירת תיקייה חדשה",
+    "createMine": "יצירת MyMedia משלי"
   },
   "nav": {
     "resize": "גררו כדי לשנות את רוחב התפריט (לחיצה כפולה: רוחב רגיל)",
@@ -135,7 +123,8 @@
     "typeVideo": "סרטונים",
     "typeDocument": "מסמכים",
     "empty": "אין כאן עדיין מדיה.",
-    "emptyHint": "יש להוסיף תמונות או סרטונים לתיקייה \"{{name}}\" ב-Google Drive, ואז ללחוץ על “טעינת קבצים חדשים”.",
+    "emptyHint": "לחצו על <add>הוספה</add> כדי להעלות את התמונות והסרטונים הראשונים.",
+    "emptyHintDrive": "אפשר גם לשים אותם בתיקייה \"{{name}}\" ב-Google Drive, ואז ללחוץ על <load>טעינת קבצים חדשים</load>.",
     "count_one": "{{count}} פריט",
     "count_two": "{{count}} פריטים",
     "count_other": "{{count}} פריטים",
@@ -482,6 +471,8 @@
     "title": "הוספת מדיה (תמונות, סרטונים, PDF…)",
     "to": "אל:",
     "changeDest": "תיקייה אחרת…",
+    "newFolder": "תיקייה חדשה",
+    "newFolderIn": "שם התיקייה החדשה, בתוך \"{{name}}\"",
     "intro": "אפשר לבחור תמונות וסרטונים מהמכשיר, מדיסק און קי או מכרטיס SD. ‏MyMedia מעלה אותם ל-Google Drive עם התאריך האמיתי שלהם.",
     "chooseFiles": "בחירת תמונות / סרטונים",
     "chooseFolder": "בחירת תיקייה שלמה אחת או יותר",

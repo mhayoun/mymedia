@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "MyMedia",
-    "tagline": "Vos photos et vidéos, organisées dans votre Google Drive"
+    "tagline": "Vos documents, photos et vidéos, organisés dans votre Google Drive"
   },
   "common": {
     "cancel": "Annuler",
@@ -22,8 +22,6 @@
   },
   "auth": {
     "signIn": "Se connecter avec Google",
-    "signInHint": "Vos photos restent dans votre propre Google Drive : elles ne sont jamais envoyées sur un autre serveur.",
-    "aboutLink": "À propos de MyMedia",
     "privacyLink": "Politique de confidentialité",
     "switchAccount": "Utiliser un autre compte",
     "signOut": "Se déconnecter sur cet appareil",
@@ -32,26 +30,16 @@
     "reconnect": "Se reconnecter",
     "scopeDenied": "MyMedia a besoin d'accéder à votre Google Drive. Reconnectez-vous et cochez l'autorisation Drive.",
     "popupBlocked": "La fenêtre Google n'a pas pu s'ouvrir. Autorisez les fenêtres pop-up pour ce site et réessayez.",
-    "configMissing": "L'application n'est pas encore configurée : l'ID client Google manque dans config.json (voir le guide d'installation)."
+    "configMissing": "L'application n'est pas encore configurée : l'ID client Google manque dans config.json (voir le guide d'installation).",
+    "whichDrive": "Vos fichiers seront enregistrés dans le Google Drive du compte avec lequel vous vous connectez."
   },
   "setup": {
-    "title": "Bienvenue dans MyMedia",
-    "noRoot": "Aucun dossier « {{name}} » n'a été trouvé dans votre Google Drive. MyMedia va le créer.",
-    "rootName": "Nom du dossier principal",
-    "categories": "Catégories à créer",
-    "addCategory": "Ajouter une catégorie",
-    "create": "Créer les dossiers",
-    "creating": "Création…",
-    "defaultCategories": [
-      "Famille",
-      "Oiseaux",
-      "Travail",
-      "Autre"
-    ],
+    "creating": "Préparation de votre MyMedia…",
     "rootMissingTitle": "Le dossier principal a disparu",
     "rootMissingText": "Le dossier « {{name}} » a été supprimé ou mis à la corbeille dans Google Drive. Restaurez-le depuis la corbeille de Drive, ou créez-en un nouveau.",
     "restored": "Je l'ai restauré",
-    "createNew": "Créer un nouveau dossier"
+    "createNew": "Créer un nouveau dossier",
+    "createMine": "Créer mon propre MyMedia"
   },
   "nav": {
     "resize": "Faites glisser pour changer la largeur du menu (double-clic : largeur par défaut)",
@@ -133,7 +121,8 @@
     "typeVideo": "Vidéos",
     "typeDocument": "Documents",
     "empty": "Aucun média ici pour le moment.",
-    "emptyHint": "Ajoutez des photos ou des vidéos dans le dossier « {{name}} » de Google Drive, puis appuyez sur « Charger les nouveaux fichiers ».",
+    "emptyHint": "Appuyez sur <add>Ajouter</add> pour envoyer vos premières photos et vidéos.",
+    "emptyHintDrive": "Vous pouvez aussi les mettre dans le dossier « {{name}} » de Google Drive, puis appuyer sur <load>Charger les nouveaux fichiers</load>.",
     "count_one": "{{count}} média",
     "count_other": "{{count}} médias",
     "noAlbum": "Sans album",
@@ -460,6 +449,8 @@
     "title": "Ajouter des médias (photos, vidéos, PDF…)",
     "to": "Vers :",
     "changeDest": "Autre dossier…",
+    "newFolder": "Nouveau dossier",
+    "newFolderIn": "Nom du nouveau dossier, dans « {{name}} »",
     "intro": "Choisissez des photos et vidéos sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date.",
     "chooseFiles": "Choisir des photos / vidéos",
     "chooseFolder": "Choisir un ou plusieurs dossiers entiers",

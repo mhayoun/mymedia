@@ -40,7 +40,7 @@ export function SettingsPanel() {
   const setC = (patch: Partial<CompressSettings>) => updateSettings({ compress: { ...c, ...patch } })
 
   const setLanguage = (lang: Language) => {
-    updateSettings({ language: lang })
+    updateSettings({ language: lang, languageAuto: false })
     void changeLanguage(lang)
     close()
   }

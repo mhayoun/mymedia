@@ -2,7 +2,7 @@ import { useCleanupArea } from './CleanupScope'
 import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { lowData, watchLowData } from '../lib/lowData'
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
 import { knownAccounts } from '../auth/accounts'
 import { sameFolderName } from '../drive/api'
@@ -263,7 +263,10 @@ export function Shell() {
           ) : filters.categoryId === BLURRY ? (
             <BlurryView lib={lib} area={cleanupArea} />
           ) : lib.ready && items.length === 0 ? (
-            <EmptyState first={lib.items.length === 0} />
+            <EmptyState
+              first={lib.items.length === 0}
+              onAdd={readOnly ? undefined : () => setDialog({ kind: 'import', destId: currentFolderId ?? rootId! })}
+            />
           ) : filters.categoryId === TO_CLASSIFY || filters.categoryId === AUTO ? (
             <ReviewView lib={lib} items={items} mode={filters.categoryId === AUTO ? 'auto' : 'classify'} />
           ) : (
@@ -1036,7 +1039,16 @@ function Toast() {
   )
 }
 
-function EmptyState({ first }: { first: boolean }) {
+/** A button of the top bar shown inside a sentence, looking as it does there (icon alone when the bar has no room for its name). */
+function InlineButton({ icon, label, primary, onClick, children }: { icon: React.ReactNode; label: string; primary?: boolean; onClick: () => void; children?: React.ReactNode }) {
+  return (
+    <button className={`btn inline-btn ${primary ? 'primary' : ''}`} onClick={onClick} title={label} aria-label={label}>
+      {icon} <span className="only-desktop">{children}</span>
+    </button>
+  )
+}
+
+export function EmptyState({ first, onAdd }: { first: boolean; onAdd?: () => void }) {
   const { t } = useTranslation()
   const sync = useApp((s) => s.sync)
   const shared = useApp((s) => s.shared)
@@ -1069,8 +1081,21 @@ function EmptyState({ first }: { first: boolean }) {
     )
   return (
     <div className="empty">
-      <p>{t('gallery.empty')}</p>
-      <p className="hint">{t('gallery.emptyHint', { name: rootName })}</p>
+      <p className="empty-title">{t('gallery.empty')}</p>
+      {onAdd && (
+        <>
+          <p>
+            <Trans i18nKey="gallery.emptyHint" components={{ add: <InlineButton icon={<ImagePlus size={20} />} label={t('import.button')} primary onClick={onAdd} /> }} />
+          </p>
+          <p className="empty-more">
+            <Trans
+              i18nKey="gallery.emptyHintDrive"
+              values={{ name: rootName }}
+              components={{ load: <InlineButton icon={<RefreshCw size={18} />} label={t('gallery.loadNew')} onClick={() => void syncNow()} /> }}
+            />
+          </p>
+        </>
+      )}
     </div>
   )
 }

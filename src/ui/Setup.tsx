@@ -1,75 +1,55 @@
-import { Plus, X } from 'lucide-react'
-import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { rootReady } from '../session'
 import { useApp } from '../store'
-import { createRoot } from '../sync/engine'
+import { prepareLibrary } from '../sync/firstRun'
 import { openLibrary } from '../sync/library'
 import { SharedLibraries } from './SharedLibraries'
-import { LanguageSwitch } from './SignIn'
 
+/** First sign-in: the folders are created without a question; only a shared MyMedia asks which to open. */
 export function Setup() {
   const { t } = useTranslation()
-  const rootName = useApp((s) => s.settings.rootName)
-  const [name, setName] = useState(rootName)
-  const [categories, setCategories] = useState<string[]>(() => t('setup.defaultCategories', { returnObjects: true }) as string[])
-  const [newCat, setNewCat] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<'working' | 'choose' | 'failed'>('working')
+  const [error, setError] = useState('')
 
-  const add = () => {
-    const v = newCat.trim()
-    if (v && !categories.includes(v)) setCategories([...categories, v])
-    setNewCat('')
+  const prepare = useCallback(
+    (own: boolean) =>
+      prepareLibrary(own).then(
+        (r) => r === 'choose' && setState('choose'),
+        (e) => {
+          console.error('[MyMedia] first run', e)
+          setError((e as Error).message)
+          setState('failed')
+        },
+      ),
+    [],
+  )
+  useEffect(() => void prepare(false), [prepare])
+
+  const go = () => {
+    setState('working')
+    void prepare(true)
   }
-
-  async function create() {
-    if (!name.trim()) return setError(t('folders.invalidName'))
-    setBusy(true)
-    setError(null)
-    try {
-      await createRoot(name.trim(), categories)
-      await rootReady()
-    } catch (e) {
-      setError(t('errors.generic', { message: (e as Error).message }))
-      setBusy(false)
-    }
-  }
-
   return (
-    <div className="center-screen">
+    <div className="center-screen sign-in">
       <div className="card">
-        <h1>{t('setup.title')}</h1>
-        <SharedLibraries hideEmpty intro={t('library.setupShared')} />
-        <p>{t('setup.noRoot', { name: rootName })}</p>
-        <label className="field">
-          {t('setup.rootName')}
-          <input type="text" dir="auto" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <div>{t('setup.categories')}</div>
-        <div className="chip-list">
-          {categories.map((c) => (
-            <span className="chip" key={c}>
-              <bdi>{c}</bdi>
-              <button className="icon-btn small" aria-label={t('common.delete')} onClick={() => setCategories(categories.filter((x) => x !== c))}>
-                <X size={14} />
-              </button>
-            </span>
-          ))}
-        </div>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <input type="text" dir="auto" value={newCat} placeholder={t('setup.addCategory')} onChange={(e) => setNewCat(e.target.value)} style={{ flex: 1, inlineSize: 'auto' }} />
-          <button className="btn" type="submit" aria-label={t('setup.addCategory')}>
-            <Plus size={16} />
-          </button>
-        </form>
-        {error && <p className="error-text">{error}</p>}
-        <div className="actions">
-          <button className="btn primary" disabled={busy} onClick={create}>
-            {busy ? t('setup.creating') : t('setup.create')}
-          </button>
-        </div>
-        <LanguageSwitch />
+        <img className="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+        <h1>{t('app.name')}</h1>
+        {state === 'working' && (
+          <p className="hint" role="status">
+            <Loader2 size={16} className="spin" /> {t('setup.creating')}
+          </p>
+        )}
+        {state === 'choose' && <SharedLibraries hideEmpty intro={t('library.setupShared')} />}
+        {state === 'failed' && <p className="error-text">{t('errors.generic', { message: error })}</p>}
+        {state !== 'working' && (
+          <div className="actions">
+            <button className="btn primary" onClick={go}>
+              {t(state === 'choose' ? 'setup.createMine' : 'common.retry')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
