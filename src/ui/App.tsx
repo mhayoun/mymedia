@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Analytics } from '@vercel/analytics/react'
 import { boot } from '../session'
 import { useApp } from '../store'
 import { RootMissing, Setup } from './Setup'
@@ -12,7 +13,12 @@ export function App() {
   // A library shared by a link: shown without signing in, nothing else of the app starts.
   const view = publicLibraryIds()
   const person = publicPersonId()
-  return person ? <PublicLibrary rootIds={[]} personListId={person} /> : view ? <PublicLibrary rootIds={view} /> : <MainApp />
+  return (
+    <>
+      <Analytics />
+      {person ? <PublicLibrary rootIds={[]} personListId={person} /> : view ? <PublicLibrary rootIds={view} /> : <MainApp />}
+    </>
+  )
 }
 
 function MainApp() {
