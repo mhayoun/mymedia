@@ -536,13 +536,16 @@ function totals(sales: Sale[], pick: (s: Sale) => number): Record<string, number
   return out
 }
 
+/** Once payments are real, a sale paid in test money (or older than that mark, all of them tests) owes nothing. */
+const countsAsMoney = (s: Sale) => testMoney() || s.test === false
+
 async function sales(req: Request) {
   const email = await account(req)
   const all = (await salesUnder(`sales/${hashOf(email)}/`)).map((x) => x.sale)
   return json({
     count: all.length,
-    owed: totals(all.filter((s) => !s.paidOut), (s) => s.share),
-    paidOut: totals(all.filter((s) => s.paidOut), (s) => s.share),
+    owed: totals(all.filter((s) => !s.paidOut && countsAsMoney(s)), (s) => s.share),
+    paidOut: totals(all.filter((s) => s.paidOut && countsAsMoney(s)), (s) => s.share),
     fee: FEE,
     // Each sale, newest first (never who bought it).
     list: all
@@ -561,7 +564,7 @@ async function payouts(req: Request) {
   await admin(req)
   const owed = new Map<string, { seller: string; sellerEmail: string; paypal: string; currency: string; amount: number; fees: number; orders: string[]; oldest: string }>()
   for (const { sale: s } of await salesUnder('sales/')) {
-    if (s.paidOut) continue
+    if (s.paidOut || !countsAsMoney(s)) continue
     const key = `${s.sellerEmail}\n${s.currency}`
     const row = owed.get(key) ?? { seller: s.seller, sellerEmail: s.sellerEmail, paypal: s.sellerPaypal, currency: s.currency, amount: 0, fees: 0, orders: [], oldest: s.at }
     row.amount = cents(row.amount + s.share)

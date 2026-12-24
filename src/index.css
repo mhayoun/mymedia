@@ -248,6 +248,9 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
   background: rgb(0 0 0 / 0.6); color: #fff; font-size: 0.72rem; padding: 2px 6px; text-align: start;
 }
 .cell .doc-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* The name of a photo or video (gallery sorted by name): the picture stays centred, the length of a video goes above. */
+.cell:has(.photo-name) img { object-position: center; }
+.cell:has(.photo-name) .badge { inset-block-end: 24px; }
 .viewer .doc-stage { display: grid; justify-items: center; gap: 12px; max-block-size: 100vh; padding: 56px 12px 16px; color: #fff; }
 .viewer .doc-stage .doc-page { max-block-size: calc(100vh - 140px); background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / 0.5); }
 .cell .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font-size: 0.75rem; padding: 4px; text-align: center; word-break: break-all; }

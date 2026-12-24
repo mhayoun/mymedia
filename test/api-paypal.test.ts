@@ -30,7 +30,7 @@ vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const token = String((init?.headers as Record<string, string>).Authorization).split(' ')[1]
     return Response.json({ user: { emailAddress: `${token}@gmail.com` } })
   }
-  const path = url.replace('https://api-m.sandbox.paypal.com', '')
+  const path = url.replace(/^https:\/\/api-m\.(sandbox\.)?paypal\.com/, '')
   if (path === '/v1/oauth2/token') return Response.json({ access_token: 'pp', expires_in: 3600 })
   if (path === '/v2/checkout/orders') {
     const id = `ORDER${orders.size + 1}`
@@ -139,6 +139,33 @@ describe('model shop with PayPal', () => {
     expect(await (await GET(req('GET', '?action=sales', 'seller'))).json()).toMatchObject({ owed: { ILS: 21.25 }, paidOut: { ILS: 21.25 } })
     expect((await (await GET(req('GET', '?action=payouts', 'admin'))).json()).payouts[0]).toMatchObject({ amount: 21.25, orders: ['ORDER2'] })
     expect((await (await GET(req('GET', '', 'admin'))).json())).toMatchObject({ admin: true, fee: 15 })
+  })
+
+  it('once payments are real, owes nothing for the sales made in test money', async () => {
+    const id = (await (await POST(req('POST', '', 'seller', publishBody))).json()).model.id as string
+    const sell = async (api: { POST: typeof POST }, buyer: string) => {
+      const { order } = await (await api.POST(req('POST', `?action=buy&id=${id}`, buyer))).json()
+      orders.get(order)!.approved = true
+      expect((await api.POST(req('POST', `?action=capture&id=${id}&order=${order}`, buyer))).status).toBe(200)
+    }
+    await sell({ POST }, 'buyer')
+    // A sale from before the test mark existed.
+    const [key] = [...store.keys()].filter((k) => k.startsWith('sales/'))
+    const { test: _, ...old } = JSON.parse(store.get(key)!)
+    store.set(key.replace('ORDER1', 'ORDER0'), JSON.stringify({ ...old, order: 'ORDER0' }))
+
+    process.env.PAYPAL_ENV = 'live'
+    vi.resetModules()
+    try {
+      const live = await import('../api/models')
+      expect((await (await live.GET(req('GET', '?action=payouts', 'admin'))).json()).payouts).toEqual([])
+      expect(await (await live.GET(req('GET', '?action=sales', 'seller'))).json()).toMatchObject({ count: 2, owed: {} })
+      await sell(live, 'buyer2')
+      expect((await (await live.GET(req('GET', '?action=payouts', 'admin'))).json()).payouts).toMatchObject([{ amount: 21.25, orders: ['ORDER2'] }])
+      expect(await (await live.GET(req('GET', '?action=sales', 'seller'))).json()).toMatchObject({ count: 3, owed: { ILS: 21.25 } })
+    } finally {
+      delete process.env.PAYPAL_ENV
+    }
   })
 
   it('refuses a payment of another amount', async () => {

@@ -30,6 +30,8 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
   const { t } = useTranslation()
   const fmt = useFormat()
   const bySize = useApp((s) => s.settings.sort === 'largest' || s.settings.sort === 'smallest')
+  // Sorted by name, the gallery shows each name (a document always shows its own).
+  const byName = useApp((s) => s.settings.sort === 'name') && !!eager && rec.type !== 'document'
   const [url, setUrl] = useState<string | null | undefined>(() => cachedThumbUrl(rec.id))
   // The picture is drawn (until then a spinner turns over the cell).
   const [drawn, setDrawn] = useState(false)
@@ -130,6 +132,11 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
       {rec.type === 'document' && (
         <span className="doc-name" aria-label={t('gallery.document')}>
           <FileText size={12} /> <bdi>{rec.name}</bdi>
+        </span>
+      )}
+      {byName && url !== null && (
+        <span className="doc-name photo-name">
+          <bdi>{rec.name}</bdi>
         </span>
       )}
       {rec.type === 'video' && (
