@@ -75,9 +75,11 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         <button className="btn ghost" onClick={() => set({ selection: items.map((i) => i.rec.id) })} disabled={!!busy}>
           <CheckSquare size={16} /> <span className="only-desktop">{t('select.all')}</span>
         </button>
-        <span className="grow" />
         {ids.length > 0 && !busy && (
           <>
+            <button className="btn" onClick={() => setAction('delete')} title={t('common.delete')}>
+              <Trash2 size={16} /> <span className="only-desktop">{t('common.delete')}</span>
+            </button>
             <button className="btn" onClick={() => setAction('move')} title={t('select.moveTo')}>
               <FolderInput size={16} /> <span className="only-desktop">{t('select.moveTo')}</span>
             </button>
@@ -111,9 +113,6 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
             )}
             <button className="btn" onClick={() => setAction('date')} title={t('dates.change')}>
               <CalendarClock size={16} /> <span className="only-desktop">{t('dates.change')}</span>
-            </button>
-            <button className="btn" onClick={() => setAction('delete')}>
-              <Trash2 size={16} /> <span className="only-desktop">{t('common.delete')}</span>
             </button>
           </>
         )}

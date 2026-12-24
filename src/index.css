@@ -89,6 +89,10 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .hint { color: var(--text-2); font-size: 0.87rem; }
 .clamp-1 { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .error-text { color: var(--danger); font-size: 0.9rem; }
+.delete-warning { --warn: var(--danger); display: grid; gap: 6px; padding: 14px; border: 2px solid var(--warn); border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.delete-warning-title { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 700; color: var(--warn); }
+.delete-warning-count { font-size: 1.5rem; line-height: 1.25; color: var(--warn); }
+@media (prefers-color-scheme: dark) { .delete-warning { --warn: #ff6b6b; } }
 
 /* ---------- Centered screens (sign-in, setup) ---------- */
 .center-screen { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }

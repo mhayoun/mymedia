@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { subtreeIds } from '../lib/tree'
 import { useApp } from '../store'
 import { deleteFolders, moveFolders } from '../sync/folders'
-import { Modal } from './Dialog'
+import { DeleteWarning, Modal } from './Dialog'
 import { FolderTreePicker } from './FolderTreePicker'
 import type { FolderInfo, Library } from './useLibrary'
 
@@ -121,7 +121,7 @@ export function AlbumsSelectDialog({ lib, parent, onClose }: Props) {
           )}
         </>
       )}
-      {step === 'delete' && <p>{t('albumsSelect.deleteText', { count: checked.size, files })}</p>}
+      {step === 'delete' && (files ? <DeleteWarning count={files} /> : <p>{t('albumsSelect.deleteText', { count: checked.size, files })}</p>)}
       {progress && <p className="hint">{t('albumsSelect.progress', progress)}</p>}
       {error && <div className="error-text">{error}</div>}
       <div className="actions">

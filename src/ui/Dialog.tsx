@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderExistsError, NotAllChildrenError } from '../drive/api'
@@ -105,9 +105,25 @@ export function PromptDialog({ title, initial = '', suggestions, label, confirmL
   )
 }
 
+/** Before deleting whole albums: a red frame, how many files in big. */
+export function DeleteWarning({ count }: { count: number }) {
+  const { t, i18n } = useTranslation()
+  const shown = count.toLocaleString(i18n.language)
+  return (
+    <div className="delete-warning" role="alert">
+      <div className="delete-warning-title">
+        <TriangleAlert size={26} /> {t('folders.deleteWarning')}
+      </div>
+      <strong className="delete-warning-count">{t('folders.deleteAll', { count, shown })}</strong>
+      <div>{t('folders.deleteGone')}</div>
+      <div className="hint">{t('folders.deleteRestore')}</div>
+    </div>
+  )
+}
+
 interface ConfirmProps {
   title: string
-  text: string
+  text: ReactNode
   confirmLabel: string
   danger?: boolean
   onConfirm: () => Promise<void>
@@ -135,7 +151,7 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
   }
   return (
     <Modal title={title} onClose={onClose}>
-      <p>{text}</p>
+      {typeof text === 'string' ? <p>{text}</p> : text}
       {error && <div className="error-text">{error}</div>}
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>

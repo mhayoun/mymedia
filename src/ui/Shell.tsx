@@ -20,7 +20,7 @@ import { watchCameraQueue } from '../import/cameraQueue'
 import { CompressDialog } from './CompressDialog'
 import { DiskBackupDialog } from './DiskBackup'
 import { canWalkFolders } from '../import/folderWalk'
-import { ConfirmDialog, PromptDialog } from './Dialog'
+import { ConfirmDialog, DeleteWarning, PromptDialog } from './Dialog'
 import { ImportDialog, lastShareDestination, type AlbumTarget } from './ImportDialog'
 import { Gallery } from './Gallery'
 import { useAuthError, useAuthStatus, useAutoSync, useOnline } from './hooks'
@@ -81,7 +81,7 @@ type DialogState =
   | null
 
 export function Shell() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const provenance = useProvenanceLabel()
   const lib = useLibrary()
   const rootId = useApp((s) => s.rootId)
@@ -394,8 +394,8 @@ export function Shell() {
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title={t('folders.deleteTitle', { name: dialog.name })}
-          text={t('folders.deleteText', { count: dialog.count })}
-          confirmLabel={t('common.delete')}
+          text={dialog.count ? <DeleteWarning count={dialog.count} /> : t('folders.deleteEmpty')}
+          confirmLabel={dialog.count ? t('folders.deleteButton', { count: dialog.count, shown: dialog.count.toLocaleString(i18n.language) }) : t('common.delete')}
           danger
           onConfirm={() => deleteFolder(dialog.id)}
           onClose={() => setDialog(null)}
