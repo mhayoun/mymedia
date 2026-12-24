@@ -2,6 +2,7 @@ import { useCleanupArea } from './CleanupScope'
 import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { lowData, watchLowData } from '../lib/lowData'
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { auth } from '../auth/google'
 import { knownAccounts } from '../auth/accounts'
@@ -20,7 +21,7 @@ import { watchCameraQueue } from '../import/cameraQueue'
 import { CompressDialog } from './CompressDialog'
 import { DiskBackupDialog } from './DiskBackup'
 import { canWalkFolders } from '../import/folderWalk'
-import { ConfirmDialog, DeleteWarning, PromptDialog } from './Dialog'
+import { ConfirmDialog, DeleteWarning, Modal, PromptDialog } from './Dialog'
 import { ImportDialog, lastShareDestination, type AlbumTarget } from './ImportDialog'
 import { Gallery } from './Gallery'
 import { useAuthError, useAuthStatus, useAutoSync, useOnline } from './hooks'
@@ -993,17 +994,16 @@ function NoAutoButton({ folder, folders }: { folder: FolderNode; folders: Map<st
   const { t } = useTranslation()
   const rootId = useApp((s) => s.rootId)
   const [busy, setBusy] = useState(false)
+  const [told, setTold] = useState<{ kind: 'set' | 'removed' | 'from'; name: string } | null>(null)
   // Asked on the category (or album) that holds it: changed there.
   const from = folderChain(folder.id, folders, rootId ?? '')?.find((f) => f.noAuto && f.id !== folder.id)
   const on = !!folder.noAuto || !!from
   const label = from ? t('folders.noAutoFrom', { name: from.name }) : t(on ? 'folders.noAutoOn' : 'folders.noAuto')
-  const toggle = async () => {
-    // Told in words too: a phone shows no tooltip.
-    if (from) return app().set({ toast: { key: 'folders.noAutoFromToast', detail: from.name } })
+  const change = async (target: FolderNode, noAuto: boolean) => {
     setBusy(true)
     try {
-      await setNoAuto(folder.id, !on)
-      app().set({ toast: { key: on ? 'folders.noAutoRemoved' : 'folders.noAutoSet', detail: folder.name } })
+      await setNoAuto(target.id, noAuto)
+      setTold({ kind: noAuto ? 'set' : 'removed', name: target.name })
     } catch (e) {
       app().set({ toast: { key: 'folders.noAutoFailed' } })
       console.warn('[MyMedia] automatic sorting choice not saved', e)
@@ -1011,10 +1011,36 @@ function NoAutoButton({ folder, folders }: { folder: FolderNode; folders: Map<st
       setBusy(false)
     }
   }
+  // Told in words too: a phone shows no tooltip.
+  const toggle = () => (from ? setTold({ kind: 'from', name: from.name }) : void change(folder, !on))
   return (
-    <button className={`icon-btn small ${on ? 'no-auto-on' : ''}`} disabled={busy} aria-pressed={on} title={label} aria-label={label} onClick={() => void toggle()}>
-      {busy ? <Loader2 size={18} className="spin" /> : <FolderLock size={18} />}
-    </button>
+    <>
+      <button className={`icon-btn small ${on ? 'no-auto-on' : ''}`} disabled={busy} aria-pressed={on} title={label} aria-label={label} onClick={toggle}>
+        {busy ? <Loader2 size={18} className="spin" /> : <FolderLock size={18} />}
+      </button>
+      {told &&
+        createPortal(
+          <Modal closeButton title={t(told.kind === 'removed' ? 'folders.noAutoRemovedTitle' : 'folders.noAutoSetTitle')} onClose={() => setTold(null)}>
+            <p>{t(told.kind === 'set' ? 'folders.noAutoSet' : told.kind === 'removed' ? 'folders.noAutoRemoved' : 'folders.noAutoFromText', { name: told.name, album: folder.name })}</p>
+            {told.kind === 'set' && (
+              <p className="hint">
+                <FolderLock size={16} /> {t('folders.noAutoSetUndo')}
+              </p>
+            )}
+            {told.kind === 'from' && from && (
+              <>
+                <p className="hint">{t('folders.noAutoFromHint', { name: from.name, album: folder.name })}</p>
+                <div className="actions">
+                  <button type="button" className="btn primary" disabled={busy} onClick={() => void change(from, false)}>
+                    {busy && <Loader2 size={16} className="spin" />} {t('folders.noAutoFromButton', { name: from.name })}
+                  </button>
+                </div>
+              </>
+            )}
+          </Modal>,
+          document.body,
+        )}
+    </>
   )
 }
 
