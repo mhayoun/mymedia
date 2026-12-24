@@ -77,7 +77,7 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         </button>
         {ids.length > 0 && !busy && (
           <>
-            <button className="btn" onClick={() => setAction('delete')} title={t('common.delete')}>
+            <button className="btn danger" onClick={() => setAction('delete')} title={t('common.delete')}>
               <Trash2 size={16} /> <span className="only-desktop">{t('common.delete')}</span>
             </button>
             <button className="btn" onClick={() => setAction('move')} title={t('select.moveTo')}>
