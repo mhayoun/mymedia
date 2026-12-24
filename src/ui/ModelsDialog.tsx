@@ -150,7 +150,7 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
   const canPublish = !!categoryId && !!name.trim() && !!seller.trim() && Number.isFinite(priceValue) && priceValue >= 0 && (priceValue === 0 || paypalOk)
 
   return (
-    <Modal wide title={t('models.title')} onClose={() => !busy && onClose()}>
+    <Modal wide closeButton title={t('models.title')} onClose={() => !busy && onClose()}>
       <div className="modal-scroll">
         <p className="hint">{t('models.intro')}</p>
 
@@ -402,8 +402,16 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
           </>
         )}
 
-        {done && <p className="ok-text">{done}</p>}
-        {error && <p className="error-text">{error}</p>}
+      </div>
+      {/* Always in view, wherever the window is scrolled: the result is seen without looking for it. */}
+      <div className="modal-foot">
+        <div className="grow" aria-live="polite">
+          {done && <span className="ok-text">{done}</span>}
+          {error && <span className="error-text">{error}</span>}
+        </div>
+        <button className="btn" disabled={!!busy} onClick={onClose}>
+          {t('common.close')}
+        </button>
       </div>
     </Modal>
   )

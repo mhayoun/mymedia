@@ -11,15 +11,58 @@ import { useOpenPerson } from './peopleContext'
 import type { People, PersonInfo } from './usePeople'
 import { Viewer } from './Viewer'
 
-function PersonCard({ p }: { p: PersonInfo }) {
+/**
+ * The magnifier on a face: its whole photo in the viewer, that face framed; the arrows go through the photos of
+ * the given faces.
+ */
+function useFacePhotos() {
+  const lib = useLibraryContext()
+  const viewerId = useApp((s) => s.viewerId)
+  const [viewing, setViewing] = useState<FaceRecord[] | null>(null)
+  useEffect(() => {
+    if (!viewerId) setViewing(null)
+  }, [viewerId])
+  const byId = useMemo(() => new Map((lib?.items ?? []).map((i) => [i.rec.id, i])), [lib])
+  const photos = useMemo(
+    () =>
+      [...new Set((viewing ?? []).map((f) => f.mediaId))].flatMap((id) => {
+        const item = byId.get(id)
+        return item ? [item] : []
+      }),
+    [viewing, byId],
+  )
+  const showPhoto = (face: FaceRecord, faces: FaceRecord[]) => {
+    const boxes: Record<string, FaceRecord['box']> = {}
+    for (const f of faces) boxes[f.mediaId] ??= f.box
+    boxes[face.mediaId] = face.box
+    setViewing(faces)
+    app().set({ viewerId: face.mediaId, viewerFaces: boxes })
+  }
+  return {
+    hasPhoto: (face: FaceRecord) => byId.has(face.mediaId),
+    showPhoto,
+    viewer: viewing && viewerId && photos.length > 0 ? <Viewer ids={photos.map((i) => i.rec.id)} items={photos} /> : null,
+  }
+}
+
+function PersonCard({ p, onZoom }: { p: PersonInfo; onZoom?: () => void }) {
   const { t } = useTranslation()
   const open = useOpenPerson()
-  return (
+  const card = (
     <button className="person-card" onClick={() => open(p.id)}>
       <FaceImg face={p.cover} size={96} />
       <span className="person-name">{p.name ? <bdi>{p.name}</bdi> : <span className="hint">{t('faces.nameIt')}</span>}</span>
       <span className="hint">{t('gallery.count', { count: p.mediaIds.size })}</span>
     </button>
+  )
+  if (!onZoom) return card
+  return (
+    <div className="person-tile">
+      {card}
+      <button type="button" className="face-zoom" aria-label={t('faces.showPhoto')} title={t('faces.showPhoto')} onClick={onZoom}>
+        <ZoomIn size={18} />
+      </button>
+    </div>
   )
 }
 
@@ -39,31 +82,7 @@ function ConfirmGroup({ person, faces, people }: { person: PersonInfo; faces: Fa
   const [busy, setBusy] = useState(false)
   const sel = faces.filter((f) => !unticked.has(f.id)).map((f) => f.id)
   const others = people.named.filter((p) => p.id !== person.id)
-  // The magnifier on a face: its whole photo in the viewer, that face framed; the arrows go through this group's photos.
-  const lib = useLibraryContext()
-  const viewerId = useApp((s) => s.viewerId)
-  const [viewing, setViewing] = useState(false)
-  useEffect(() => {
-    if (!viewerId) setViewing(false)
-  }, [viewerId])
-  const photos = useMemo(() => {
-    if (!viewing || !lib) return []
-    const byId = new Map(lib.items.map((i) => [i.rec.id, i]))
-    const seen = new Set<string>()
-    return faces.flatMap((f) => {
-      const item = byId.get(f.mediaId)
-      if (!item || seen.has(f.mediaId)) return []
-      seen.add(f.mediaId)
-      return [item]
-    })
-  }, [viewing, lib, faces])
-  const showPhoto = (face: FaceRecord) => {
-    const boxes: Record<string, FaceRecord['box']> = {}
-    for (const f of faces) boxes[f.mediaId] ??= f.box
-    boxes[face.mediaId] = face.box
-    setViewing(true)
-    app().set({ viewerId: face.mediaId, viewerFaces: boxes })
-  }
+  const { hasPhoto, showPhoto, viewer } = useFacePhotos()
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true)
     try {
@@ -98,7 +117,7 @@ function ConfirmGroup({ person, faces, people }: { person: PersonInfo; faces: Fa
           <label key={f.id} className={`face-pick ${unticked.has(f.id) ? '' : 'on'}`}>
             <input type="checkbox" checked={!unticked.has(f.id)} onChange={() => toggle(f.id)} />
             <FaceImg face={f} size={72} />
-            {lib?.items.some((i) => i.rec.id === f.mediaId) && (
+            {hasPhoto(f) && (
               <button
                 type="button"
                 className="face-zoom"
@@ -107,7 +126,7 @@ function ConfirmGroup({ person, faces, people }: { person: PersonInfo; faces: Fa
                 onClick={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  showPhoto(f)
+                  showPhoto(f, faces)
                 }}
               >
                 <ZoomIn size={14} />
@@ -173,7 +192,7 @@ function ConfirmGroup({ person, faces, people }: { person: PersonInfo; faces: Fa
           </select>
         )}
       </div>
-      {viewing && viewerId && photos.length > 0 && <Viewer ids={photos.map((i) => i.rec.id)} items={photos} />}
+      {viewer}
     </section>
   )
 }
@@ -189,6 +208,9 @@ export function PeopleView({ people }: { people: People }) {
   const { t } = useTranslation()
   const enabled = useApp((s) => s.settings.facesEnabled)
   const indexing = useApp((s) => s.indexing)
+  const { hasPhoto, showPhoto, viewer } = useFacePhotos()
+  // The group's own picture first, then its other photos with the arrows.
+  const zoomOf = (p: PersonInfo) => (hasPhoto(p.cover) ? () => showPhoto(p.cover, [p.cover, ...p.faces]) : undefined)
   const [showSingles, setShowSingles] = useState(false)
   const [recheck, setRecheck] = useState<number | null>(null)
   const [checking, setChecking] = useState(false)
@@ -270,7 +292,7 @@ export function PeopleView({ people }: { people: People }) {
           <p className="hint">{t('faces.toNameHint')}</p>
           <div className="people-grid">
             {people.unnamed.map((p) => (
-              <PersonCard key={p.id} p={p} />
+              <PersonCard key={p.id} p={p} onZoom={zoomOf(p)} />
             ))}
           </div>
         </section>
@@ -284,12 +306,13 @@ export function PeopleView({ people }: { people: People }) {
           {showSingles && (
             <div className="people-grid">
               {people.single.slice(0, 300).map((p) => (
-                <PersonCard key={p.id} p={p} />
+                <PersonCard key={p.id} p={p} onZoom={zoomOf(p)} />
               ))}
             </div>
           )}
         </section>
       )}
+      {viewer}
     </div>
   )
 }

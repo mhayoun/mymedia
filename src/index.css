@@ -423,6 +423,9 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .stats-table th, .stats-table td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--border); }
 .stats-table td.num { text-align: end; white-space: nowrap; }
 .modal.wide { inline-size: min(760px, 100%); max-block-size: calc(100vh - 32px); overflow-y: auto; }
+/* The last row of a long window (result, Close), kept in view while it scrolls. */
+.modal-foot { position: sticky; inset-block-end: -20px; margin: 16px -20px -20px; padding: 12px 20px; display: flex; align-items: center; gap: 12px; background: var(--surface); border-block-start: 1px solid var(--border); }
+.modal-foot > .grow { flex: 1; min-inline-size: 0; }
 @media (max-width: 800px) {
   .review-card { grid-template-columns: 90px 1fr; }
   .review-card .cell { inline-size: 90px; block-size: 90px; }
@@ -477,6 +480,8 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .people-view h2 { font-size: 1rem; margin: 14px 0 10px; }
 .people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
 .person-card { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border: 1px solid transparent; border-radius: 12px; background: none; cursor: pointer; }
+.person-tile { position: relative; display: grid; }
+.person-tile .face-zoom { inset-block: 76px auto; inset-inline-end: calc(50% - 54px); inline-size: 34px; block-size: 34px; }
 .person-card:hover { background: var(--surface); border-color: var(--border); }
 .person-name { font-weight: 600; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .confirm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }

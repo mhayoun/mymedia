@@ -700,7 +700,6 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               ))}
             </div>
           )}
-          <p>{t('import.intro')}</p>
           <div className="row">
             <button className="btn primary" onClick={() => filesInput.current?.click()}>
               <ImagePlus size={18} /> {t('import.chooseFiles')}

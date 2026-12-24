@@ -1,5 +1,4 @@
 # Dossier de vérification Google (scope `drive`) et CASA
-
 Projet Google Cloud : **mymedia-510719** (compte m0583212851@gmail.com), client web
 `246067015646-63ga5nqjgihi3sd8mmb3ch0urb0i1q5m`, client Android `246067015646-hcjsb25d…`.
 Le projet « MyMedia Free » (scope `drive.file`) n'a **pas** besoin de CASA.

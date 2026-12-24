@@ -128,7 +128,7 @@
     "typeVideo": "Videos",
     "typeDocument": "Documents",
     "empty": "No media here yet.",
-    "emptyHint": "Press <add>Add</add> to send your first photos and videos.",
+    "emptyHint": "Press <add>Add</add> to send your first documents, photos and videos.",
     "emptyHintDrive": "You can also put them in the \"{{name}}\" folder in Google Drive, then press <load>Load new files</load>.",
     "count_one": "{{count}} item",
     "count_two": "{{count}} items",
@@ -459,7 +459,6 @@
     "changeDest": "Another folder…",
     "newFolder": "New folder",
     "newFolderIn": "Name of the new folder, in \"{{name}}\"",
-    "intro": "Choose photos and videos from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date.",
     "chooseFiles": "Choose photos / videos",
     "chooseFolder": "Choose one or more whole folders",
     "analyzing": "Reading dates and checking for duplicates… {{done}} / {{total}}",
@@ -543,7 +542,7 @@
       },
       "files": {
         "title": "Photos, videos and documents",
-        "text": "Tick one or several files on this device, a USB stick or an SD card. They go straight into the folder chosen."
+        "text": "Choose photos, videos and documents from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date, straight into the folder chosen."
       },
       "folders": {
         "title": "Whole folders (computer only)",

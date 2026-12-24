@@ -127,7 +127,7 @@
     "typeVideo": "Vidéos",
     "typeDocument": "Documents",
     "empty": "Aucun média ici pour le moment.",
-    "emptyHint": "Appuyez sur <add>Ajouter</add> pour envoyer vos premières photos et vidéos.",
+    "emptyHint": "Appuyez sur <add>Ajouter</add> pour envoyer vos premiers documents, photos et vidéos.",
     "emptyHintDrive": "Vous pouvez aussi les mettre dans le dossier « {{name}} » de Google Drive, puis appuyer sur <load>Charger les nouveaux fichiers</load>.",
     "count_one": "{{count}} média",
     "count_other": "{{count}} médias",
@@ -457,7 +457,6 @@
     "changeDest": "Autre dossier…",
     "newFolder": "Nouveau dossier",
     "newFolderIn": "Nom du nouveau dossier, dans « {{name}} »",
-    "intro": "Choisissez des photos et vidéos sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date.",
     "chooseFiles": "Choisir des photos / vidéos",
     "chooseFolder": "Choisir un ou plusieurs dossiers entiers",
     "analyzing": "Lecture des dates et recherche des doublons… {{done}} / {{total}}",
@@ -541,7 +540,7 @@
       },
       "files": {
         "title": "Photos, vidéos et documents",
-        "text": "Cochez un ou plusieurs fichiers sur cet appareil, une clé USB ou une carte SD. Ils vont directement dans le dossier choisi."
+        "text": "Choisissez des photos, vidéos et documents sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date, directement dans le dossier choisi."
       },
       "folders": {
         "title": "Dossiers entiers (sur ordinateur)",
