@@ -82,6 +82,7 @@ export function DiskSyncDialog({ diskName, diskPath, files, categoryOf, yearFirs
         return {
           id: r.id,
           name: r.name,
+          originalName: meta.get(r.id)?.originalName,
           size: r.size,
           ...(original > 0 ? { originalSize: original } : {}),
           folderId: r.folderId,

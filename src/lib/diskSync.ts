@@ -7,12 +7,15 @@
 
 import { mostYear, yearFirst } from './albumYear'
 import { nameKey } from './filename'
-import { albumOf, type WalkedFile } from './importPlan'
+import type { WalkedFile } from './importPlan'
 import { folderChain, type FolderNode } from './tree'
+import { diskAlbums } from './twoWaySync'
 
 export interface SyncMedia {
   id: string
   name: string
+  /** Its name before it was renamed in MyMedia (the one it has on the disk). */
+  originalName?: string
   size: number
   /** Size of the file on the disk, when it was compressed at import. */
   originalSize?: number
@@ -101,13 +104,17 @@ const base = (name: string) => name.replace(/\.[^.]+$/, '').trim().toLocaleLower
 export const fileKey = (name: string, size: number) => `${base(name)}|${size}`
 
 /** The keys of MyMedia's files (their size now, and before compression). */
-export function mediaKeys(media: Pick<SyncMedia, 'name' | 'size' | 'originalSize'>[]): Set<string> {
-  const keys = new Set<string>()
-  for (const m of media) {
-    keys.add(fileKey(m.name, m.size))
-    if (m.originalSize) keys.add(fileKey(m.name, m.originalSize))
-  }
-  return keys
+export function mediaKeys(media: NameAndSize[]): Set<string> {
+  return new Set(media.flatMap((m) => keysOf(m, fileKey)))
+}
+
+type NameAndSize = Pick<SyncMedia, 'name' | 'originalName' | 'size' | 'originalSize'>
+
+/** Every key a media may have on the disk: its name now or before it was renamed, its size now or before compression. */
+export function keysOf(m: NameAndSize, key: (name: string, size: number) => string): string[] {
+  const names = m.originalName ? [m.name, m.originalName] : [m.name]
+  const sizes = m.originalSize ? [m.size, m.originalSize] : [m.size]
+  return [...new Set(names.flatMap((n) => sizes.map((s) => key(n, s))))]
 }
 const same = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' }) === 0
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLocaleLowerCase()
@@ -162,14 +169,12 @@ export function planDiskSync(input: SyncInput): SyncPlan {
   // Each disk file found again: by its name (without extension: HEIC → JPG, MOV → MP4) and size.
   const byKey = new Map<string, SyncMedia[]>()
   const add = (k: string, m: SyncMedia) => (byKey.get(k) ?? byKey.set(k, []).get(k)!).push(m)
-  for (const m of input.media) {
-    add(`${base(m.name)}|${m.size}`, m)
-    if (m.originalSize && m.originalSize !== m.size) add(`${base(m.name)}|${m.originalSize}`, m)
-  }
+  for (const m of input.media) for (const k of keysOf(m, fileKey)) add(k, m)
   const used = new Set<string>()
   const groups = new Map<string, { files: { disk: WalkedFile; media: SyncMedia; sub: string[]; dir: string[] }[]; unmatched: number; copies: number }>()
+  const albumAt = diskAlbums(input.disk, folders, rootId)
   for (const f of input.disk) {
-    const a = albumOf(f.dirs)
+    const a = albumAt(f.dirs)
     if (!a) continue
     const g = groups.get(a.name) ?? groups.set(a.name, { files: [], unmatched: 0, copies: 0 }).get(a.name)!
     const known = byKey.get(fileKey(f.name, f.size)) ?? []

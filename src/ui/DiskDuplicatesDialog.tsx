@@ -5,13 +5,13 @@
 import { Copy, Film, FolderClosed, Loader2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { db } from '../db/db'
 import { canWrite, fileAt, removeAt, type FsDir } from '../import/folderWalk'
 import { md5Of } from '../import/importer'
 import { useFormat } from '../i18n/format'
 import { defaultTicks, duplicateGroups, folderPairs, pairTicks, pathKey, sameSizeFiles, type DiskCopy, type DuplicateGroup, type FolderPair } from '../lib/diskDuplicates'
-import { fileKey, mediaKeys } from '../lib/diskSync'
+import { fileKey } from '../lib/diskSync'
 import type { WalkedFile } from '../lib/importPlan'
+import { libraryKeys } from '../sync/media'
 import { Modal } from './Dialog'
 
 interface Props {
@@ -61,9 +61,7 @@ export function DiskDuplicatesDialog({ root, diskName, files, onDeleted, onClose
     void (async () => {
       try {
         const list = sameSizeFiles(args.files)
-        const known = mediaKeys(
-          (await db().media.toArray()).map((r) => ({ name: r.name, size: r.size, originalSize: Number(r.appProperties?.mymedia_original_size) || undefined })),
-        )
+        const known = await libraryKeys()
         const files = new Map<string, File>()
         const copies: (DiskCopy & { hash: string })[] = []
         setChecking({ done: 0, total: list.length })

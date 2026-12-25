@@ -906,6 +906,31 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 }
 
 /* Sync with the disk (from Tree suggestion). */
+.modal.wide:has(.sync-two) { inline-size: min(1100px, 100%); }
+.sync-folder { flex-wrap: wrap; margin-block-end: 10px; }
+.sync-two { margin-block: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: clip; }
+.sync-row { display: grid; grid-template-columns: 1fr 1fr; border-block-end: 1px solid var(--border); }
+.sync-row > * { min-inline-size: 0; padding: 6px 10px; overflow-wrap: anywhere; }
+.sync-row > * + * { border-inline-start: 2px solid var(--border); }
+.sync-head { position: sticky; inset-block-start: -20px; z-index: 1; background: var(--surface); }
+.sync-head svg { vertical-align: text-bottom; color: var(--accent); }
+.sync-group { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.sync-open { padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.sync-open svg { vertical-align: text-bottom; }
+.sync-closed { transform: rotate(-90deg); }
+[dir='rtl'] .sync-closed { transform: rotate(90deg); }
+.sync-file { display: flex; align-items: center; gap: 8px; padding-inline-start: 18px; cursor: pointer; }
+.sync-arrow { margin-inline-start: auto; flex: 0 0 auto; color: var(--accent); }
+.sync-erased { padding: 1px 8px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; color: #fff; background: var(--danger); }
+.sync-foot { flex-wrap: wrap; z-index: 2; }
+.sync-size { font-weight: 400; opacity: 0.85; }
+.sync-done { margin-block-end: 12px; }
+.sync-done p { margin: 0 0 6px; }
+.sync-files { max-block-size: 240px; overflow: auto; margin-block-end: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+.sync-files ul { margin: 2px 0 8px; padding-inline-start: 24px; overflow-wrap: anywhere; }
+.sync-ask { margin-block: 14px; padding: 12px; border: 2px solid var(--danger); border-radius: 10px; }
+.sync-ask p { margin: 0 0 6px; }
+.sync-ask > .row { flex-wrap: wrap; }
 .disk-sync-part { margin-block: 12px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
 .disk-sync-part h3 { margin: 0 0 6px; font-size: 15px; }
 .disk-sync-part label.row { align-items: flex-start; gap: 8px; margin-block: 4px; flex-wrap: wrap; }

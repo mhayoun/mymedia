@@ -84,7 +84,7 @@ function rememberDiskRoot(name: string, path: string) {
 }
 
 /** "E:\\myBackup" + ["My Pictures", "Tyoul2015"]: with the separator the path typed uses. */
-function joinPath(root: string, dir: string[]): string {
+export function joinPath(root: string, dir: string[]): string {
   const sep = root.includes('\\') ? '\\' : '/'
   return [root.replace(/[\\/]+$/, ''), ...dir].join(sep)
 }

@@ -35,6 +35,8 @@ export interface ModelPlacement {
 export interface MediaMeta {
   id: string
   name: string
+  /** Its name before it was renamed in MyMedia: the one it has on the computer's disk. */
+  originalName?: string
   type: MediaType
   /** Local date-time "YYYY-MM-DDTHH:mm:ss" (EXIF), else Drive creation date (ISO). */
   takenAt?: string
@@ -89,7 +91,7 @@ export const META_FILE_NAME = 'mymedia.json'
  * without one of them (a device that only had a blank copy) does not erase it: removing
  * one on purpose writes null.
  */
-const KEPT = ['description', 'group', 'imported', 'species', 'people', 'peopleManual', 'compression', 'viaModel'] as const
+const KEPT = ['description', 'group', 'imported', 'species', 'people', 'peopleManual', 'compression', 'viaModel', 'originalName'] as const
 const TOMBSTONE_TTL_MS = 90 * 24 * 3600 * 1000
 
 export function emptyMetaFile(): MetaFile {

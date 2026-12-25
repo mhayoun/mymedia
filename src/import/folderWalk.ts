@@ -4,6 +4,7 @@
 // import followed album by album goes on another day.
 import { mediaTypeOf } from '../lib/media'
 import type { WalkedFile } from '../lib/importPlan'
+import { TRASH_DIR } from '../lib/diskClean'
 
 interface FsHandle {
   kind: 'file' | 'directory'
@@ -14,7 +15,7 @@ interface FsFile extends FsHandle {
   getFile(): Promise<File>
   createWritable?(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>
   /** Moved into another folder (the file keeps its date): recent Chrome / Edge. */
-  move?(dir: FsDir): Promise<void>
+  move?(dir: FsDir, name?: string): Promise<void>
 }
 export interface FsDir extends FsHandle {
   kind: 'directory'
@@ -114,6 +115,44 @@ export async function fileAt(root: FsDir, dirs: string[], name: string): Promise
 export async function removeAt(root: FsDir, dirs: string[], name: string): Promise<void> {
   await (await dirAt(root, dirs)).removeEntry(name)
 }
+
+/**
+ * A file of the folder read put aside in its trash folder (same sub-folders): moved there when the browser can
+ * (instant, the file keeps its date), else copied there (dated today) and removed from its place. Another file
+ * of the same name already there is kept: this one gets a number.
+ */
+export async function putAside(root: FsDir, f: Pick<WalkedFile, 'dirs' | 'name'>): Promise<void> {
+  let dir = await root.getDirectoryHandle(TRASH_DIR, { create: true })
+  for (const d of f.dirs) dir = await dir.getDirectoryHandle(d, { create: true })
+  const handle = await (await dirAt(root, f.dirs)).getFileHandle(f.name)
+  let name = f.name
+  for (let n = 2; await holds(dir, name); n++) name = f.name.replace(/(\.[^.]*)?$/, (ext) => ` (${n})${ext}`)
+  if (handle.move) {
+    try {
+      await handle.move(dir, name)
+      return
+    } catch (e) {
+      console.warn('[MyMedia] file not moved, copied instead', f.name, e)
+    }
+  }
+  const source = await handle.getFile()
+  const target = await dir.getFileHandle(name, { create: true })
+  if (!target.createWritable) throw new Error('no write')
+  const out = await target.createWritable()
+  await out.write(source)
+  await out.close()
+  if ((await target.getFile()).size !== source.size) throw new Error('copy incomplete')
+  await removeAt(root, f.dirs, f.name)
+}
+
+const holds = (dir: FsDir, name: string) =>
+  dir.getFileHandle(name).then(
+    () => true,
+    (e: Error) => {
+      if (e.name === 'NotFoundError') return false
+      throw e
+    },
+  )
 
 /**
  * The photos and videos below some folders of `root`, as files to import, each knowing its folder from

@@ -7,9 +7,8 @@ import { importStats, keepAnalysis, keptAnalysis, saveTrack, useImportTrack, typ
 import { useFormat } from '../i18n/format'
 import { treeText } from '../lib/folderNames'
 import { estimateImport, planAlbums, sumSizes, type PlanAlbum, type WalkedFile } from '../lib/importPlan'
-import { fileKey, isAlbumOf, mediaKeys } from '../lib/diskSync'
+import { fileKey, isAlbumOf } from '../lib/diskSync'
 import { albumOf } from '../lib/importPlan'
-import { db } from '../db/db'
 import { mediaTypeOf } from '../lib/media'
 import { useApp } from '../store'
 import { createCategories, newFolder, putIntoCategories } from '../sync/folders'
@@ -17,6 +16,7 @@ import { CategoryProposal, useCategoryProposal, type AlbumChecks, type CategoryC
 import { Modal, PromptDialog } from './Dialog'
 import { sameFolderName } from '../drive/api'
 import { syncNow } from '../sync/engine'
+import { libraryKeys } from '../sync/media'
 import { diskRootPath, type AlbumTarget } from './ImportDialog'
 import { DiskDuplicatesDialog } from './DiskDuplicatesDialog'
 import { DiskSyncDialog } from './DiskSyncDialog'
@@ -54,7 +54,7 @@ const OWN = '__own'
 const YEAR_KEY = 'mymedia.yearFirst'
 
 /** "Year first in the albums' names", as chosen last time (on by default). */
-function savedYearFirst(): boolean {
+export function savedYearFirst(): boolean {
   try {
     return localStorage.getItem(YEAR_KEY) !== '0'
   } catch {
@@ -166,12 +166,9 @@ function TreeSuggest({ lib, onImport, onImportAlbums, onClose, track, syncOnly: 
   useEffect(() => {
     if (!folder) return
     let alive = true
-    db()
-      .media.toArray()
-      .then((all) => {
-        if (!alive) return
-        setInLibrary(mediaKeys(all.map((r) => ({ name: r.name, size: r.size, originalSize: Number(r.appProperties?.mymedia_original_size) || undefined }))))
-      }, () => undefined)
+    libraryKeys().then((keys) => {
+      if (alive) setInLibrary(keys)
+    }, () => undefined)
     return () => {
       alive = false
     }

@@ -10,7 +10,8 @@ import { ALBUM_SEPARATOR } from '../lib/tree'
 import { bytesBeforePlay, VIDEO_CHANNEL, type VideoProgress } from '../lib/videoBuffer'
 import { MAX_ZOOM } from '../lib/zoom'
 import { app, useApp } from '../store'
-import { trashMedia } from '../sync/media'
+import { db } from '../db/db'
+import { renameMedia, trashMedia } from '../sync/media'
 import { updateMeta } from '../sync/metaStore'
 import { streamUrl } from '../sync/stream'
 import { loadOriginal, loadPreview, prefetchPreviews, previewIsOriginal, showable } from '../sync/previews'
@@ -21,7 +22,7 @@ import { assignFaces, namePerson, removeFaces, splitFaces } from '../faces/engin
 import { AlbumTreeChoice } from './AlbumTreeChoice'
 import { CompressDialog } from './CompressDialog'
 import { DateDialog } from './DateDialog'
-import { ConfirmDialog, Modal } from './Dialog'
+import { ConfirmDialog, Modal, PromptDialog } from './Dialog'
 import { FaceImg } from './FaceImg'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import { useLibraryContext } from './libraryContext'
@@ -673,6 +674,7 @@ function InfoPanel({ item }: { item: LibraryItem }) {
   const [picking, setPicking] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [dating, setDating] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const giveName = async (f: (typeof faces)[number]) => {
     const name = newName.trim()
     if (!name) return
@@ -687,6 +689,16 @@ function InfoPanel({ item }: { item: LibraryItem }) {
   return (
     <aside className="info-panel">
       <dl>
+        <dt>{t('viewer.fileName')}</dt>
+        <dd style={{ overflowWrap: 'anywhere' }}>
+          <bdi>{rec.name}</bdi>
+          {!readOnly && (
+            <button className="icon-btn small" onClick={() => setRenaming(true)} aria-label={t('viewer.rename')} title={t('viewer.rename')}>
+              <Pencil size={14} />
+            </button>
+          )}
+          {renaming && <RenameDialog rec={rec} onClose={() => setRenaming(false)} />}
+        </dd>
         <dt>{t('viewer.date')}</dt>
         <dd>
           {fmt.dateTime(rec.takenAt)}
@@ -865,6 +877,32 @@ function InfoPanel({ item }: { item: LibraryItem }) {
         <InfoEdit item={item} />
       )}
     </aside>
+  )
+}
+
+/** The file's new name; its extension stays (the file would not open any more without it). */
+function RenameDialog({ rec, onClose }: { rec: LibraryItem['rec']; onClose: () => void }) {
+  const { t } = useTranslation()
+  const ext = /\.[^.\s]{1,5}$/.exec(rec.name)?.[0] ?? ''
+  // The names of the other files of the album: two the same could not be told apart.
+  const [others, setOthers] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    db()
+      .media.where('folderId')
+      .equals(rec.folderId)
+      .toArray()
+      .then((all) => setOthers(new Set(all.filter((r) => r.id !== rec.id).map((r) => r.name.toLowerCase()))), () => undefined)
+  }, [rec.id, rec.folderId])
+  const full = (v: string) => (ext && v.toLowerCase().endsWith(ext.toLowerCase()) ? v.slice(0, -ext.length).trim() : v) + ext
+  return (
+    <PromptDialog
+      title={t('viewer.rename')}
+      label={ext ? t('viewer.renameLabel', { ext }) : undefined}
+      initial={ext ? rec.name.slice(0, -ext.length) : rec.name}
+      validate={(v) => (/[\\/:*?"<>|]/.test(v) ? t('viewer.renameChars') : full(v) === ext ? t('folders.invalidName') : others.has(full(v).toLowerCase()) ? t('viewer.renameTaken') : null)}
+      onSubmit={(v) => renameMedia(rec.id, full(v))}
+      onClose={onClose}
+    />
   )
 }
 

@@ -32,6 +32,7 @@ import { Sidebar } from './Sidebar'
 import { LibraryContext } from './libraryContext'
 import { ReviewView } from './ReviewView'
 import { StatsDialog } from './StatsDialog'
+import { SyncDialog } from './SyncDialog'
 import { AUTO, BLURRY, DUPLICATES, filterItems, MISFILED, PEOPLE, sortItems, TO_CLASSIFY, UNFILED, useLibrary, type Library } from './useLibrary'
 import { clearSharedFiles, hasSharedFiles, onNativeShare, readSharedFiles } from '../import/shared'
 import { loadPro, useMoveToPro } from '../models/pro'
@@ -67,6 +68,7 @@ import { useProvenanceLabel } from './useProvenanceLabel'
 type DialogState =
   | { kind: 'newCategory' }
   | { kind: 'treeSuggest'; sync?: boolean }
+  | { kind: 'sync'; folderId: string | null }
   | { kind: 'diskClean' }
   | { kind: 'newAlbum'; parentId: string; parentName: string }
   | { kind: 'rename'; id: string; name: string }
@@ -206,7 +208,7 @@ export function Shell() {
         </button>
       )}
       {canReadComputerFolder() && (
-        <button className="btn" onClick={() => setDialog({ kind: 'treeSuggest', sync: true })} title={t('diskSync.toolbarTitle')}>
+        <button className="btn" onClick={() => setDialog(canWalkFolders() ? { kind: 'sync', folderId: currentFolderId } : { kind: 'treeSuggest', sync: true })} title={t('diskSync.toolbarTitle')}>
           <FolderSync size={16} />
           <span className="only-desktop">{t('diskSync.toolbarButton')}</span>
         </button>
@@ -295,6 +297,7 @@ export function Shell() {
       {dialog?.kind === 'diskClean' && rootId && (
         <DiskCleanDialog onImport={(files) => setDialog({ kind: 'import', destId: rootId, files })} onClose={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'sync' && rootId && <SyncDialog folderId={dialog.folderId} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'treeSuggest' && rootId && (
         <TreeSuggestDialog
           lib={lib}

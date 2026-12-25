@@ -6,7 +6,7 @@
 import { Check, ChevronLeft, CircleHelp, ChevronRight, Copy, Eraser, Film, FolderOpen, Layers, Loader2, Trash2, Upload, X, ZoomIn } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fileAt, filesBelow, removeAt, walkFolder, type FsDir } from '../import/folderWalk'
+import { fileAt, filesBelow, putAside, walkFolder, type FsDir } from '../import/folderWalk'
 import { md5Of } from '../import/importer'
 import { useFormat } from '../i18n/format'
 import { BLUR_LEVEL, blurred, burstGroups, copyGroups, firstTicks, printOf, TRASH_DIR, type Measured } from '../lib/diskClean'
@@ -57,33 +57,6 @@ async function measure(file: File): Promise<{ print: bigint; sharpness: number; 
   } catch {
     return null
   }
-}
-
-/**
- * A photo of the folder moved into the trash folder (same sub-folders). Moved as it is when Chrome can
- * (instant, the file keeps its date), else copied there (dated today) and removed from its place.
- */
-async function putAside(root: FsDir, f: WalkedFile): Promise<void> {
-  let dir = await root.getDirectoryHandle(TRASH_DIR, { create: true })
-  for (const d of f.dirs) dir = await dir.getDirectoryHandle(d, { create: true })
-  let from = root
-  for (const d of f.dirs) from = await from.getDirectoryHandle(d)
-  const handle = await from.getFileHandle(f.name)
-  if (handle.move) {
-    try {
-      await handle.move(dir)
-      return
-    } catch (e) {
-      console.warn('[MyMedia] file not moved, copied instead', f.name, e)
-    }
-  }
-  const source = await handle.getFile()
-  const target = await dir.getFileHandle(f.name, { create: true })
-  if (!target.createWritable) throw new Error('no write')
-  const out = await target.createWritable()
-  await out.write(source)
-  await out.close()
-  await removeAt(root, f.dirs, f.name)
 }
 
 /** The photos and videos in the trash folder (null: no such folder). */
