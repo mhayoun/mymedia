@@ -1703,12 +1703,10 @@
     "days": "{{d}} ימים {{h}} שע׳"
   },
   "sync2": {
-    "onlyHere": "רק:",
-    "everything": "כל התיקייה בדיסק וכל MyMedia",
     "showAll": "להשוות הכול",
     "showOnly": "רק „{{name}}“",
     "title": "סנכרון",
-    "folder": "התיקייה בדיסק:",
+    "folder": "דיסק:",
     "otherFolder": "החלפת תיקייה",
     "chooseFolder": "בחירת התיקייה בדיסק",
     "noAccess": "Chrome לא נתן גישה לתיקייה „{{name}}“. נסו שוב ואשרו את הגישה.",
@@ -1764,7 +1762,13 @@
     "newFolder": "תיקייה שתיווצר",
     "noAlbum": "מחוץ לאלבום: שימו את הקבצים האלה בתיקייה",
     "tickFolder_one": "סימון הקובץ",
-    "tickFolder_other": "סימון {{count}} הקבצים"
+    "tickFolder_other": "סימון {{count}} הקבצים",
+    "where": "איפה „{{name}}“ בדיסק?",
+    "whereHint": "בחרו את התיקייה עצמה, או תיקייה גדולה יותר שמכילה אותה. MyMedia יזכור אותה לפעם הבאה.",
+    "notThere": "בתיקייה „{{folder}}“ אין תיקייה בשם „{{name}}“.",
+    "createThere": "ליצור את התיקייה בתוך „{{folder}}“",
+    "createIn": "היא עוד לא קיימת: ליצור אותה בתוך…",
+    "willCreate": "תיקייה שתיווצר בתוך „{{folder}}“"
   },
   "diskSync": {
     "toolbarButton": "סנכרון",

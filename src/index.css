@@ -908,6 +908,8 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 /* Sync with the disk (from Tree suggestion). */
 .modal.wide:has(.sync-two) { inline-size: min(1100px, 100%); }
 .sync-folder { flex-wrap: wrap; margin-block-end: 10px; }
+.sync-folder svg { vertical-align: text-bottom; }
+.sync-where .row { flex-wrap: wrap; }
 .sync-two { margin-block: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: clip; }
 .sync-row { display: grid; grid-template-columns: 1fr 1fr; border-block-end: 1px solid var(--border); }
 .sync-row > * { min-inline-size: 0; padding: 6px 10px; overflow-wrap: anywhere; }

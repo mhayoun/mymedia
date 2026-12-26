@@ -1570,12 +1570,10 @@
     "days": "{{d}} d {{h}} h"
   },
   "sync2": {
-    "onlyHere": "Only:",
-    "everything": "The whole folder of the disk and all of MyMedia",
     "showAll": "Compare everything",
     "showOnly": "Only “{{name}}”",
     "title": "Sync",
-    "folder": "Folder of the disk:",
+    "folder": "Disk:",
     "otherFolder": "Change folder",
     "chooseFolder": "Choose the folder of the disk",
     "noAccess": "Chrome did not give access to the folder “{{name}}”. Try again and answer “Allow”.",
@@ -1631,7 +1629,13 @@
     "newFolder": "folder to create",
     "noAlbum": "outside any album: put these files in a folder",
     "tickFolder_one": "Tick this file",
-    "tickFolder_other": "Tick these {{count}} files"
+    "tickFolder_other": "Tick these {{count}} files",
+    "where": "Where is “{{name}}” on the disk?",
+    "whereHint": "Choose the folder itself, or a bigger folder that holds it. MyMedia will remember it for next time.",
+    "notThere": "“{{folder}}” holds no folder “{{name}}”.",
+    "createThere": "Create its folder in “{{folder}}”",
+    "createIn": "It does not exist yet: create it in…",
+    "willCreate": "folder to create in “{{folder}}”"
   },
   "diskSync": {
     "toolbarButton": "Sync",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { planDiskSync } from './diskSync'
 import type { WalkedFile } from './importPlan'
 import type { FolderNode } from './tree'
-import { diffGroups, diskAlbums, diskPlaces, planTwoWay, scopedGroups, syncKey, wholeAlbum, type RemovedMedia, type TwoWayMedia } from './twoWaySync'
+import { diffGroups, diskAlbums, diskPlaces, planTwoWay, scopedGroups, syncKey, wholeFolder, equivalentDir, type RemovedMedia, type TwoWayMedia } from './twoWaySync'
 
 const R = 'root'
 const folders = new Map<string, FolderNode>(
@@ -124,9 +124,8 @@ describe('one album or category only', () => {
   })
 
   it('the folder of the album chosen itself on the disk', () => {
-    const whole = wholeAlbum('par', 'paris', folders, R)
-    expect(whole).toEqual({ name: 'Paris', dir: [], category: 'Voyages' })
-    expect(wholeAlbum('voy', 'Voyages', folders, R)).toBeNull()
+    const whole = wholeFolder('par', 'paris', folders, R)
+    expect(whole).toEqual({ album: { name: 'Paris', dir: [], category: 'Voyages', folderId: 'par' } })
     const own = [file([], 'b.jpg', 2), file(['x'], 'y.jpg', 3)]
     const g = scopedGroups(diffGroups(plan(own, m), own, folders, R, whole), 'par', folders, R, () => null)
     expect(g.map((x) => [x.dir.join('/'), x.folderId, x.items.map((i) => i.name)])).toEqual([['', 'par', ['b.jpg', 'd.jpg']], ['x', 'par', ['y.jpg']]])
@@ -136,4 +135,31 @@ describe('one album or category only', () => {
 it('a media renamed in MyMedia is still the same file of the disk', () => {
   const p = plan([file(['Paris'], 'DSC_1.jpg', 9)], [media('a', 'Huppe.jpg', 4, { originalName: 'DSC_1.jpg', originalSize: 9 })])
   expect([p.both, p.newOnDisk, p.newInMedia, p.erasedInMedia, p.erasedOnDisk]).toEqual([1, [], [], [], []])
+})
+
+describe('where the album or category shown is on the disk', () => {
+  const at = (scope: string, dirs: string[][], name = 'Photos') => equivalentDir(scope, dirs, folders, R, wholeFolder(scope, name, folders, R))
+
+  it('found, or nowhere', () => {
+    expect(at('par', [['Oslo'], ['Old', 'x'], ['paris']])).toEqual(['paris'])
+    expect(at('par', [['Voyages'], ['Voyages', 'Paris']])).toEqual(['Voyages', 'Paris'])
+    expect(at('day', [['Rome'], ['Rome', 'Jour 1']])).toEqual(['Rome', 'Jour 1'])
+    expect(at('voy', [['Voyages'], ['Voyages', 'Oslo']])).toEqual(['Voyages'])
+    expect(at('voy', [['Oslo'], ['Rome']])).toEqual([])
+    expect(at('par', [['Oslo'], ['Rome']])).toBeNull()
+    expect(at('voy', [['PSA docs']], 'PSA')).toBeNull()
+    expect(at('par', [], 'Paris')).toEqual([])
+  })
+
+  it("the category's own folder chosen: its name is not repeated", () => {
+    const whole = wholeFolder('voy', 'Voyages', folders, R)
+    const own = [file([], 'z.jpg', 1), file(['Paris'], 'b.jpg', 2), file(['Oslo'], 'o.jpg', 3)]
+    const g = scopedGroups(diffGroups(plan(own, [media('r', 'r.jpg', 6, { folderId: 'rom' }), media('v', 'v.jpg', 7, { folderId: 'voy' })]), own, folders, R, whole), 'voy', folders, R, (a) => a.category ?? null)
+    expect(g.map((x) => [x.dir.join('/'), x.folderId, x.items.map((i) => i.name)])).toEqual([
+      ['', 'voy', ['v.jpg', 'z.jpg']],
+      ['Oslo', null, ['o.jpg']],
+      ['Paris', 'par', ['b.jpg']],
+      ['Rome', 'rom', ['r.jpg']],
+    ])
+  })
 })

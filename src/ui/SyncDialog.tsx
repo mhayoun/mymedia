@@ -20,7 +20,7 @@ import { TRASH_DIR } from '../lib/diskClean'
 import { planDiskSync } from '../lib/diskSync'
 import { planAlbums, type WalkedFile } from '../lib/importPlan'
 import { folderChain, subtreeIds, type FolderNode } from '../lib/tree'
-import { diffGroups, diskAlbums, diskPlaces, findAlbum, planTwoWay, scopedGroups, syncKey, syncKeysOf, wholeAlbum, type DiffGroup, type DiffItem, type DiskAlbum, type TwoWayMedia, type TwoWayPlan } from '../lib/twoWaySync'
+import { diffGroups, diskAlbums, diskPlaces, findAlbum, planTwoWay, scopedGroups, syncKey, syncKeysOf, equivalentDir, wholeFolder, type DiffGroup, type DiffItem, type WholeFolder, type TwoWayMedia, type TwoWayPlan } from '../lib/twoWaySync'
 import { useApp } from '../store'
 import { holdAutoSync, syncNow } from '../sync/engine'
 import { trashMedia } from '../sync/media'
@@ -38,8 +38,10 @@ interface Compared {
   plan: TwoWayPlan
   groups: DiffGroup[]
   media: TwoWayMedia[]
-  /** The folder chosen is the album shown itself. */
-  whole: DiskAlbum | null
+  /** The folder chosen is itself the album or category shown. */
+  whole: WholeFolder | null
+  /** Where the album or category shown is in the folder chosen (null: nowhere). */
+  equivalent: string[] | null
   records: Map<string, MediaRecord>
   folders: Map<string, FolderNode>
   /** Albums renamed and photos placed otherwise on the disk. */
@@ -66,18 +68,41 @@ interface Outcome {
 const SEEN_KEY = 'diskSyncSeen'
 interface Seen {
   handle: FsDir
-  /** The folder of this one album: proposed again for it only. */
+  /** The albums and categories compared with this folder ('' : everything): proposed again for them only. */
+  scopes?: string[]
+  /** The same, as 1.0.193 kept it. */
   albumId?: string
   keys: string[]
 }
-async function readSeen(root: FsDir): Promise<{ all: Seen[]; mine: Set<string> }> {
+async function readSeen(root: FsDir): Promise<{ all: Seen[]; mine: Set<string>; scopes: string[] }> {
   const all = (await db().getKv<Seen[]>(SEEN_KEY)) ?? []
-  for (const s of all) if (await s.handle.isSameEntry?.(root).catch(() => false)) return { all: all.filter((x) => x !== s), mine: new Set(s.keys) }
-  return { all, mine: new Set() }
+  for (const s of all) if (await s.handle.isSameEntry?.(root).catch(() => false)) return { all: all.filter((x) => x !== s), mine: new Set(s.keys), scopes: scopesOf(s) }
+  return { all, mine: new Set(), scopes: [] }
 }
-async function saveSeen(root: FsDir, keys: Iterable<string>, albumId?: string) {
-  const { all } = await readSeen(root)
-  await db().setKv(SEEN_KEY, [{ handle: root, keys: [...new Set(keys)], ...(albumId ? { albumId } : {}) }, ...all].slice(0, 10))
+const scopesOf = (s: Seen) => s.scopes ?? [s.albumId ?? '']
+/** `scope`: the album or category this folder is now the one of (undefined: not said). */
+async function saveSeen(root: FsDir, keys: Iterable<string>, scope?: string) {
+  const { all, scopes } = await readSeen(root)
+  const others = scope === undefined ? all : all.map((s) => ({ ...s, scopes: scopesOf(s).filter((x) => x !== scope) }))
+  await db().setKv(SEEN_KEY, [{ handle: root, keys: [...new Set(keys)], scopes: [...new Set([...scopes, ...(scope === undefined ? [] : [scope])])] }, ...others].slice(0, 60))
+}
+
+/** The folder of the disk to begin with. `sure`: it is the one of this album; else it is only tried. */
+interface First {
+  dir: FsDir | null
+  sure: boolean
+}
+async function firstFolder(scopeId: string | null, tracked: FsDir | null): Promise<First> {
+  const all = (await db().getKv<Seen[]>(SEEN_KEY)) ?? []
+  const of = (id: string) => all.find((s) => scopesOf(s).includes(id))?.handle
+  const general = of('') ?? tracked
+  if (!scopeId) return { dir: general, sure: true }
+  const own = of(scopeId)
+  if (own) return { dir: own, sure: true }
+  // The folder of its category, else the one everything was compared with: only if the album is in it.
+  const folders = new Map((await db().folders.toArray()).map((f) => [f.id, f]))
+  const above = (folderChain(scopeId, folders, useApp.getState().rootId!) ?? []).slice(0, -1).reverse()
+  return { dir: above.map((f) => of(f.id)).find(Boolean) ?? general, sure: false }
 }
 
 interface Note {
@@ -93,22 +118,24 @@ const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensi
 
 export function SyncDialog({ folderId, onClose }: { /** The category or album shown: only it is compared (null: everything). */ folderId: string | null; onClose: () => void }) {
   const track = useImportTrack()
-  // The folder of the last sync, else the one of "Tree suggestion": wait for it.
-  const [last, setLast] = useState<FsDir | null | undefined>(undefined)
+  // The folder of the disk this album was compared with: wait for it.
+  const [first, setFirst] = useState<First | null>(null)
+  const tracked = track === undefined ? undefined : (track?.handle ?? null)
   useEffect(() => {
-    void db()
-      .getKv<Seen[]>(SEEN_KEY)
-      .then((all) => setLast((all?.find((s) => s.albumId && s.albumId === folderId) ?? all?.find((s) => !s.albumId))?.handle ?? null), () => setLast(null))
-  }, [folderId])
-  if (track === undefined || last === undefined) return null
-  return <Sync scopeId={folderId} track={track} folder={last ?? track?.handle ?? null} onClose={onClose} />
+    if (tracked === undefined) return
+    firstFolder(folderId, tracked).then(setFirst, () => setFirst({ dir: null, sure: false }))
+  }, [folderId, tracked])
+  if (track === undefined || !first) return null
+  return <Sync scopeId={folderId} track={track} first={first} onClose={onClose} />
 }
 
-function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; track: ImportTrack | null; folder: FsDir | null; onClose: () => void }) {
+function Sync({ scopeId, track, first, onClose }: { scopeId: string | null; track: ImportTrack | null; first: First; onClose: () => void }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const rootId = useApp((s) => s.rootId)!
-  const [root, setRoot] = useState<FsDir | null>(folder)
+  const [root, setRoot] = useState<FsDir | null>(first.sure ? first.dir : null)
+  /** The folder chosen, where the album or category shown is not. */
+  const [missing, setMissing] = useState<FsDir | null>(null)
   const [step, setStep] = useState<{ label: string; done?: number; total?: number } | null>(null)
   const [data, setData] = useState<Compared | null>(null)
   /** Only the category or album shown, or everything. */
@@ -131,12 +158,12 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
   const categoryOf = useRef(proposal.categoryOf)
   categoryOf.current = proposal.categoryOf
 
-  async function pick() {
+  /** `create`: the album or category is not on the disk yet, its folder is to be made in the one chosen. */
+  async function pick(create = false) {
     setError(null)
     try {
       const picked = await (window as unknown as { showDirectoryPicker(o: { mode: string; id: string }): Promise<FsDir> }).showDirectoryPicker({ mode: 'read', id: 'mymedia-tree' })
-      setRoot(picked)
-      await start(picked)
+      await start(picked, { create })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError(t('errors.generic', { message: (e as Error).message }))
     }
@@ -145,18 +172,21 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
   // The folder of last time is compared at once when Chrome still allows it (else its button asks).
   const auto = useRef(false)
   useEffect(() => {
-    if (!folder || auto.current) return
+    const dir = first.dir
+    if (!dir || auto.current) return
     auto.current = true
-    void Promise.resolve(folder.queryPermission?.({ mode: 'read' })).then((p) => {
-      if (p === 'granted') void start(folder)
+    void Promise.resolve(dir.queryPermission?.({ mode: 'read' })).then((p) => {
+      if (p === 'granted') void start(dir, { quiet: !first.sure })
     }, () => undefined)
   })
 
-  async function start(dir: FsDir) {
+  /** `quiet`: a folder only tried, never named when the album is not in it. */
+  async function start(dir: FsDir, { create = false, quiet = false } = {}) {
     setError(null)
     try {
       if (!(await canRead(dir))) return setError(t('sync2.noAccess', { name: dir.name }))
       setData(null)
+      setMissing(null)
       setNotes([])
       setStep({ label: t('sync2.refreshing') })
       // MyMedia as Drive has it now: what another device added or erased is known.
@@ -166,6 +196,13 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
       const walked = await walkFolder(dir, (dirs, files) => setStep({ label: t('treeSuggest.reading', { dirs: fmt.number(dirs), files: fmt.number(files) }) }))
       setStep({ label: t('diskSync.comparing') })
       const c = await compare(walked)
+      if (scopeId && scoped && !c.equivalent && !create) {
+        setRoot(null)
+        setMissing(quiet ? null : dir)
+        return setStep(null)
+      }
+      setRoot(dir)
+      await saveSeen(dir, seen.current, scoped && scopeId ? scopeId : '')
       setData(c)
       if (c.whole) setScoped(true)
       setHandled(new Set())
@@ -208,10 +245,11 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
     const where = { diskName: walked.name, diskPath: pathOnComputer(walked.name) }
     const plan = planTwoWay({ disk: walked.files, media, removed, seen: last.mine, ...where })
     seen.current = new Set(plan.seen)
-    const whole = wholeAlbum(scopeId, walked.name, folders, rootId)
-    await saveSeen(walked.handle, seen.current, whole ? scopeId! : undefined)
+    const whole = wholeFolder(scopeId, walked.name, folders, rootId)
+    const equivalent = scopeId ? equivalentDir(scopeId, walked.dirs, folders, rootId, whole) : null
+    await saveSeen(walked.handle, seen.current)
     const order = planDiskSync({ disk: walked.files, media, folders, rootId, ...where, categoryOf: () => null, yearFirst: savedYearFirst() })
-    return { walked, plan, media, whole, groups: diffGroups(plan, walked.files, folders, rootId, whole), records: new Map(records.map((r) => [r.id, r])), folders, tidy: whole ? 0 : order.moves.length + order.albums.filter((a) => a.renamedFrom).length }
+    return { walked, plan, media, whole, equivalent, groups: diffGroups(plan, walked.files, folders, rootId, whole), records: new Map(records.map((r) => [r.id, r])), folders, tidy: whole ? 0 : order.moves.length + order.albums.filter((a) => a.renamedFrom).length }
   }
 
   /** An album as the user knows it ("Voyages / Paris"). */
@@ -340,7 +378,7 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
         }
       })
     } finally {
-      await saveSeen(walked.handle, seen.current, c.whole ? scopeId! : undefined)
+      await saveSeen(walked.handle, seen.current)
       setStep(null)
       void syncNow()
     }
@@ -378,7 +416,7 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
       if (!ctrl.signal.aborted) out.errors.push((e as Error).message)
     } finally {
       await recordBackups(checked)
-      await saveSeen(c.walked.handle, seen.current, c.whole ? scopeId! : undefined)
+      await saveSeen(c.walked.handle, seen.current)
       setStep(null)
     }
     return out
@@ -411,7 +449,7 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
         errors.push(`${i.name}: ${(e as Error).message}`)
       }
     }
-    await saveSeen(data.walked.handle, seen.current, data.whole ? scopeId! : undefined)
+    await saveSeen(data.walked.handle, seen.current)
     setStep(null)
     done(keys, { text: t(side === 'disk' ? 'sync2.erasedOnDisk' : 'sync2.erasedInMedia', { count: erased.length, name: TRASH_DIR }), files: erased, hints: [], loose: [], errors })
     if (side === 'media') void syncNow()
@@ -484,35 +522,57 @@ function Sync({ scopeId, track, folder, onClose }: { scopeId: string | null; tra
 
   return (
     <Modal wide title={t('sync2.title')} closeButton={!step} onClose={() => !step && !confirm && onClose()}>
-      <div className="row sync-folder">
-        {root && (
-          <span>
-            {t('sync2.folder')} <strong><bdi>{root.name}</bdi></strong>
-          </span>
-        )}
-        {root && (
-          <button className={`btn small ${data ? '' : 'primary'}`} disabled={!!step} onClick={() => void start(root)}>
-            <RefreshCw size={14} /> {t(data ? 'sync2.compareAgain' : 'sync2.compare')}
-          </button>
-        )}
-        <button className={`btn small ${root ? '' : 'primary'}`} disabled={!!step} onClick={() => void pick()}>
-          <FolderOpen size={14} /> {t(root ? 'sync2.otherFolder' : 'sync2.chooseFolder')}
-        </button>
-      </div>
-      {scopeId && (
+      {root && (
         <div className="row sync-folder">
           <span>
-            {scoped ? t('sync2.onlyHere') : t('sync2.everything')} {scoped && <strong><bdi>{scopeName}</bdi></strong>}
+            <HardDrive size={16} /> {t('sync2.folder')} <strong><bdi>{[root.name, ...((scoped && data?.equivalent) || [])].join(' / ')}</bdi></strong>
+            {scopeId && scoped && (
+              <>
+                {' ⟷ '}
+                <LibraryIcon size={16} /> MyMedia : <strong><bdi>{scopeName}</bdi></strong>
+              </>
+            )}
           </span>
-          {/* The album's own folder chosen: the other albums have no place in it. */}
-          {!data?.whole && (
+          {data && scoped && scopeId && !data.equivalent && <span className="tag warn">{t('sync2.willCreate', { name: scopeName, folder: root.name })}</span>}
+        </div>
+      )}
+      {root && (
+        <div className="row sync-folder">
+          <button className={`btn small ${data ? '' : 'primary'}`} disabled={!!step} onClick={() => void start(root, { create: !!data })}>
+            <RefreshCw size={14} /> {t(data ? 'sync2.compareAgain' : 'sync2.compare')}
+          </button>
+          <button className="btn small" disabled={!!step} onClick={() => void pick()}>
+            <FolderOpen size={14} /> {t('sync2.otherFolder')}
+          </button>
+          {/* The folder chosen is this album's own: the other albums have no place in it. */}
+          {scopeId && data && !data.whole && (
             <button className="btn small" disabled={!!step} onClick={() => setScoped((v) => !v)}>
               {scoped ? t('sync2.showAll') : t('sync2.showOnly', { name: scopeName })}
             </button>
           )}
         </div>
       )}
-      {!data && !step && <p className="hint">{t('sync2.intro')}</p>}
+      {!root && !step && (
+        <section className="sync-where">
+          {scopeId && (
+            <p>
+              <strong>{t('sync2.where', { name: scopeName })}</strong>
+            </p>
+          )}
+          {missing && <p className="error-text">{t('sync2.notThere', { folder: missing.name, name: scopeName })}</p>}
+          <div className="row">
+            <button className="btn primary" onClick={() => void pick()}>
+              <FolderOpen size={16} /> {t('sync2.chooseFolder')}
+            </button>
+            {scopeId && (
+              <button className="btn" onClick={() => void (missing ? start(missing, { create: true }) : pick(true))}>
+                <FolderPlus size={16} /> {missing ? t('sync2.createThere', { folder: missing.name }) : t('sync2.createIn')}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      {!data && !step && <p className="hint">{t(scopeId ? 'sync2.whereHint' : 'sync2.intro')}</p>}
 
       {step && (
         <div className="import-progress" aria-live="polite">

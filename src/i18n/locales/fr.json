@@ -1567,12 +1567,10 @@
     "days": "{{d}} j {{h}} h"
   },
   "sync2": {
-    "onlyHere": "Seulement :",
-    "everything": "Tout le dossier du disque et tout MyMedia",
     "showAll": "Tout comparer",
     "showOnly": "Seulement « {{name}} »",
     "title": "Synchro",
-    "folder": "Dossier du disque :",
+    "folder": "Disque :",
     "otherFolder": "Changer de dossier",
     "chooseFolder": "Choisir le dossier du disque",
     "noAccess": "Chrome n'a pas donné l'accès au dossier « {{name}} ». Réessayez et répondez « Autoriser ».",
@@ -1628,7 +1626,13 @@
     "newFolder": "dossier à créer",
     "noAlbum": "hors album : mettez ces fichiers dans un dossier",
     "tickFolder_one": "Cocher ce fichier",
-    "tickFolder_other": "Cocher ces {{count}} fichiers"
+    "tickFolder_other": "Cocher ces {{count}} fichiers",
+    "where": "Où est « {{name}} » sur le disque ?",
+    "whereHint": "Choisissez le dossier lui-même, ou un plus grand dossier qui le contient. MyMedia le retiendra pour la prochaine fois.",
+    "notThere": "« {{folder}} » ne contient pas de dossier « {{name}} ».",
+    "createThere": "Créer son dossier dans « {{folder}} »",
+    "createIn": "Il n'existe pas encore : le créer dans…",
+    "willCreate": "dossier à créer dans « {{folder}} »"
   },
   "diskSync": {
     "toolbarButton": "Synchro",

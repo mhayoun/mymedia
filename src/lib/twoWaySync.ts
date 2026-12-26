@@ -157,7 +157,12 @@ export interface DiskAlbum {
   dir: string[]
   /** Its category, when its folder is in the category's one on the disk ("Voyages/Paris"). */
   category?: string
+  /** Its folder in MyMedia, when already known. */
+  folderId?: string
 }
+
+/** The folder chosen on the disk is itself an album of MyMedia, or a category (its albums are in it). */
+export type WholeFolder = { album: DiskAlbum } | { category: string; folderId: string }
 
 /**
  * The album of a file of the disk (the rules of the import), and, when the disk is laid out like MyMedia
@@ -168,9 +173,14 @@ export function diskAlbums(
   folders: ReadonlyMap<string, FolderNode>,
   rootId: string,
   /** The folder chosen is itself this album's. */
-  whole?: DiskAlbum | null,
+  whole?: WholeFolder | null,
 ): (dirs: string[]) => DiskAlbum | null {
-  if (whole) return () => whole
+  if (whole && 'album' in whole) return () => whole.album
+  if (whole)
+    return (dirs) => {
+      const a = albumOf(dirs)
+      return a ? { ...a, category: whole.category } : { name: whole.category, dir: [], folderId: whole.folderId }
+    }
   const lower = (s: string) => s.trim().toLocaleLowerCase()
   const byName = new Map([...folders.values()].filter((f) => f.parentId === rootId).map((f) => [lower(f.name), f]))
   const children = new Map<string, string[]>()
@@ -199,10 +209,10 @@ export function diskPlaces(
   disk: Pick<WalkedFile, 'dirs'>[],
   folders: ReadonlyMap<string, FolderNode>,
   rootId: string,
-  whole?: DiskAlbum | null,
+  whole?: WholeFolder | null,
 ): Map<string, string[]> {
   const at = diskAlbums(disk, folders, rootId, whole)
-  const known = new Map<string, DiskAlbum>(whole ? [['', whole]] : [])
+  const known = new Map<string, DiskAlbum>(whole && 'album' in whole ? [['', whole.album]] : [])
   for (const { dirs } of disk) {
     const a = at(dirs)
     if (a) known.set(a.dir.join('/'), a)
@@ -216,7 +226,9 @@ export function diskPlaces(
       const names = (folderChain(m.folderId, folders, rootId) ?? []).map((f) => f.name)
       const k = names.length > 1 ? 1 : 0
       const there = names.length ? diskFolderOf(names[k], k ? names[0] : null, albums) : null
-      dir = there ? [...there, ...names.slice(k + 1)] : names
+      // In the category's own folder, its name is not repeated.
+      const own = whole && 'category' in whole && names[0] === whole.category
+      dir = own && !k ? [] : there ? [...there, ...names.slice(k + 1)] : own ? names.slice(1) : names
       cache.set(m.folderId, dir)
     }
     out.set(m.id, dir)
@@ -225,15 +237,17 @@ export function diskPlaces(
 }
 
 /** The album of MyMedia a folder of the disk goes to, in the category the disk gives when it gives one. */
-export function findAlbum(a: Pick<DiskAlbum, 'name' | 'category'>, folders: ReadonlyMap<string, FolderNode>, rootId: string): FolderNode | null {
-  const parents = new Set([...folders.values()].map((f) => f.parentId))
+export function findAlbum(a: DiskAlbum | Pick<DiskAlbum, 'name' | 'category' | 'folderId'>, folders: ReadonlyMap<string, FolderNode>, rootId: string): FolderNode | null {
+  if (a.folderId) return folders.get(a.folderId) ?? null
+  let top: FolderNode | null = null
   for (const f of folders.values()) {
     if (!isAlbumOf(f.name, a.name)) continue
     const chain = folderChain(f.id, folders, rootId)
     if (chain?.length === 2 && (!a.category || chain[0].name === a.category)) return f
-    if (chain?.length === 1 && !a.category && !parents.has(f.id)) return f
+    // A folder of the disk named like a category: its photos go into it, its folders become its albums.
+    if (chain?.length === 1 && !a.category) top = f
   }
-  return null
+  return top
 }
 
 /** One file that is on one side only. */
@@ -254,7 +268,7 @@ export interface DiffGroup {
 }
 
 /** The differences, folder by folder: each folder of the disk beside its album. */
-export function diffGroups(plan: TwoWayPlan, disk: WalkedFile[], folders: ReadonlyMap<string, FolderNode>, rootId: string, whole?: DiskAlbum | null): DiffGroup[] {
+export function diffGroups(plan: TwoWayPlan, disk: WalkedFile[], folders: ReadonlyMap<string, FolderNode>, rootId: string, whole?: WholeFolder | null): DiffGroup[] {
   const keyOf = (dir: string[]) => dir.join('/').toLocaleLowerCase()
   const there = new Set(disk.flatMap((f) => f.dirs.map((_, i) => keyOf(f.dirs.slice(0, i + 1)))))
   const groups = new Map<string, DiffGroup>()
@@ -288,15 +302,44 @@ export function diffGroups(plan: TwoWayPlan, disk: WalkedFile[], folders: Readon
   return [...groups.values()].sort((a, b) => order.compare(a.dir.join('/'), b.dir.join('/')))
 }
 
-/** The folder chosen on the disk is itself the album shown in MyMedia ("Paris" chosen, in "Voyages / Paris"), or null. */
-export function wholeAlbum(scopeId: string | null, diskName: string, folders: ReadonlyMap<string, FolderNode>, rootId: string): DiskAlbum | null {
+/** The folder chosen on the disk is itself the album shown in MyMedia ("Paris" chosen, in "Voyages / Paris"), or its category; else null. */
+export function wholeFolder(scopeId: string | null, diskName: string, folders: ReadonlyMap<string, FolderNode>, rootId: string): WholeFolder | null {
   const chain = scopeId ? folderChain(scopeId, folders, rootId) : null
   if (!chain?.length) return null
-  const parents = new Set([...folders.values()].map((f) => f.parentId))
-  // A category holding albums is not an album.
-  if (chain.length === 1 && parents.has(chain[0].id)) return null
-  const album = chain[Math.min(1, chain.length - 1)]
-  return isAlbumOf(album.name, diskName) ? { name: album.name, dir: [], ...(chain.length > 1 ? { category: chain[0].name } : {}) } : null
+  if (chain.length > 1 && isAlbumOf(chain[1].name, diskName)) return { album: { name: chain[1].name, dir: [], category: chain[0].name, folderId: chain[1].id } }
+  if (!isAlbumOf(chain[0].name, diskName)) return null
+  const holdsAlbums = [...folders.values()].some((f) => f.parentId === chain[0].id)
+  return holdsAlbums ? { category: chain[0].name, folderId: chain[0].id } : { album: { name: chain[0].name, dir: [], folderId: chain[0].id } }
+}
+
+/** Whether a folder of the disk is the category or album shown (or in it). */
+function inScope(scopeId: string, folders: ReadonlyMap<string, FolderNode>, rootId: string) {
+  const inside = subtreeIds(scopeId, folders.values())
+  const chain = folderChain(scopeId, folders, rootId) ?? []
+  const below = chain.slice(2).map((f) => f.name.toLocaleLowerCase())
+  return (folderId: string | null, sub: string[]) =>
+    !!folderId && (inside.has(folderId) || (below.length > 0 && folderId === chain[1].id && below.every((n, i) => sub[i]?.toLocaleLowerCase() === n)))
+}
+
+/**
+ * Where the category or album shown is in the folder chosen (its folders, [] when it is the folder itself or when
+ * a category's albums are here and there in it), or null: nowhere.
+ */
+export function equivalentDir(scopeId: string, dirs: string[][], folders: ReadonlyMap<string, FolderNode>, rootId: string, whole: WholeFolder | null): string[] | null {
+  const chain = folderChain(scopeId, folders, rootId) ?? []
+  if (whole && (chain.length === 1 || 'album' in whole) && chain.length <= 2) return []
+  const at = diskAlbums(dirs.map((d) => ({ dirs: d })), folders, rootId, whole)
+  const within = inScope(scopeId, folders, rootId)
+  let found = false
+  for (const d of dirs) {
+    const a = at(d)
+    if (!a || !within(findAlbum(a, folders, rootId)?.id ?? null, d.slice(a.dir.length))) continue
+    found = true
+    if (chain.length > 1) return d.slice(0, a.dir.length + chain.length - 2)
+    if (a.category && !whole) return a.dir.slice(0, 1)
+    if (isAlbumOf(chain[0].name, a.name)) return a.dir
+  }
+  return found ? [] : null
 }
 
 /** Only the differences of one category or album of MyMedia (and what is below it), and of its folders of the disk. */
@@ -310,13 +353,11 @@ export function scopedGroups(
 ): DiffGroup[] {
   const inside = subtreeIds(scopeId, folders.values())
   const chain = folderChain(scopeId, folders, rootId) ?? []
-  const below = chain.slice(2).map((f) => f.name.toLocaleLowerCase())
+  const within = inScope(scopeId, folders, rootId)
   const diskSide = (g: DiffGroup) => {
     if (!g.album) return false
-    if (g.folderId && inside.has(g.folderId)) return true
-    // A folder below an album ("Rome / Jour 1"): the same one on the disk.
-    if (below.length) return g.folderId === chain[1].id && below.every((n, i) => g.sub[i]?.toLocaleLowerCase() === n)
-    return !g.folderId && chain.length === 1 && categoryOf(g.album)?.toLocaleLowerCase() === chain[0].name.toLocaleLowerCase()
+    if (g.folderId) return within(g.folderId, g.sub)
+    return chain.length === 1 && categoryOf(g.album)?.toLocaleLowerCase() === chain[0].name.toLocaleLowerCase()
   }
   return groups
     .map((g) => {
