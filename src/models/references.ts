@@ -158,6 +158,21 @@ export async function buildModel(
   }
 }
 
+/** Longest description of a model (the server cuts it there too). */
+export const DESCRIPTION_MAX = 4000
+
+/** The names of a model's albums for its description, separated by commas; only whole names, "…" when they don't all fit. */
+export function albumList(albums: string[], max: number): string {
+  const names = [...new Set(albums)].sort((a, b) => a.localeCompare(b))
+  let out = ''
+  for (const n of names) {
+    const next = out ? `${out}, ${n}` : n
+    if (next.length > max - 3) return out ? `${out}, …` : ''
+    out = next
+  }
+  return out
+}
+
 // ---- Buyer --------------------------------------------------------------------
 
 let cache: Promise<InstalledModel[]> | null = null

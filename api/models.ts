@@ -388,7 +388,7 @@ async function publish(req: Request) {
   const i: ModelInfo = {
     id,
     name,
-    description: text(b.description, 500),
+    description: text(b.description, 4000),
     category,
     seller,
     sellerEmail: email,

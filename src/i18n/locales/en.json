@@ -893,6 +893,9 @@
   "models": {
     "title": "Classification models",
     "inUse": "Models in use",
+    "insertAlbums": "Insert the list of albums",
+    "descriptionMore": "Show all",
+    "descriptionLess": "Show less",
     "openPublish": "Publish my models",
     "openShop": "Models shop",
     "settingsHint": "Use the sorting learned by another account (for example Katia's birds) to sort your own photos, or publish yours. Only the photos' fingerprints are shared, never the photos.",

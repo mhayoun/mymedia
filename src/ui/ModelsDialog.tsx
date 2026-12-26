@@ -1,10 +1,10 @@
-import { Download, HandCoins, Loader2, Store, Trash2, Upload, Wallet } from 'lucide-react'
+import { Download, HandCoins, ListPlus, Loader2, Store, Trash2, Upload, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { classifyPending } from '../classify/engine'
 import { LOCALES } from '../i18n'
 import { useFormat } from '../i18n/format'
-import { buildModel, installedModels, installModel, ModelError, removeModel, type InstalledModel, type InstallStep } from '../models/references'
+import { albumList, buildModel, DESCRIPTION_MAX, installedModels, installModel, ModelError, removeModel, type InstalledModel, type InstallStep } from '../models/references'
 import {
   buyModel,
   capturePayment,
@@ -101,6 +101,25 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
     try {
       setDone(await fn())
       refresh()
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** The albums that will be in the model, written at the end of the description (in place of the list put there before). */
+  const listed = useRef('')
+  const insertAlbums = async () => {
+    setBusy('albums')
+    setError(null)
+    setDone(null)
+    try {
+      const { albums } = await buildModel(categoryId)
+      const own = (listed.current ? description.replace(listed.current, '') : description).trim()
+      const list = albumList(albums, DESCRIPTION_MAX - own.length - 1)
+      listed.current = list
+      setDescription([own, list].filter(Boolean).join('\n'))
     } catch (e) {
       setError(message(e))
     } finally {
@@ -205,7 +224,7 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
                       {t('models.bySeller', { seller: m.seller })} · <bdi>{m.category}</bdi> · {t('models.albums', { count: m.albums })} ·{' '}
                       {t('models.examples', { count: m.examples })} · {fmt.date(m.createdAt)}
                     </div>
-                    {m.description && <div dir="auto">{m.description}</div>}
+                    {m.description && <Description text={m.description} />}
                     {busy === m.id && install && (
                       <div className="model-progress">
                         <progress max={100} value={percentOf(install)} />
@@ -309,8 +328,11 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
             </label>
             <label className="field">
               {t('models.description')}
-              <input type="text" dir="auto" value={description} maxLength={500} disabled={!!busy} onChange={(e) => setDescription(e.target.value)} />
+              <textarea dir="auto" rows={4} style={{ fontFamily: 'inherit' }} value={description} maxLength={DESCRIPTION_MAX} disabled={!!busy} onChange={(e) => setDescription(e.target.value)} />
             </label>
+            <button className="btn small" style={{ alignSelf: 'flex-start' }} disabled={!!busy || !categoryId} onClick={() => void insertAlbums()}>
+              {busy === 'albums' ? <Loader2 size={14} className="spin" /> : <ListPlus size={14} />} {t('models.insertAlbums')}
+            </button>
             <label className="field">
               {t('models.seller')}
               <input type="text" dir="auto" value={seller} maxLength={80} disabled={!!busy} onChange={(e) => setSeller(e.target.value)} />
@@ -414,5 +436,24 @@ export function ModelsDialog({ view, onClose }: { view: 'use' | 'publish'; onClo
         </button>
       </div>
     </Modal>
+  )
+}
+
+/** A model's description; a long one (its list of albums) opens on a click. */
+function Description({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const long = text.length > 200
+  return (
+    <>
+      <div dir="auto" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+        {long && !open ? `${text.slice(0, 200).trimEnd()}…` : text}
+      </div>
+      {long && (
+        <button className="btn small" onClick={() => setOpen((v) => !v)}>
+          {t(open ? 'models.descriptionLess' : 'models.descriptionMore')}
+        </button>
+      )}
+    </>
   )
 }
