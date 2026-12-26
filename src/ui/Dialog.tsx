@@ -16,13 +16,26 @@ interface ModalProps {
 
 export function Modal({ title, onClose, children, wide, closeButton, titleExtra }: ModalProps) {
   const { t } = useTranslation()
+  // Text selected with the mouse and released outside the window is a click on the backdrop too: it must not close it.
+  const pressedOutside = useRef(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      onPointerDown={(e) => {
+        pressedOutside.current = e.target === e.currentTarget
+      }}
+      onPointerUp={(e) => {
+        if (e.target !== e.currentTarget) pressedOutside.current = false
+      }}
+      onClick={(e) => {
+        if (pressedOutside.current && e.target === e.currentTarget) onClose()
+      }}
+    >
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2 className={closeButton ? 'with-close' : undefined}>
           <bdi>{title}</bdi>
