@@ -44,6 +44,10 @@ export interface ImportItem {
   replaces?: import('./replace').Replacement
   /** Duplicate found by look (same photo already in Drive, not clearly smaller). */
   sameLook?: boolean
+  /** Which choice of the import window brought it. */
+  pick?: number
+  /** Where it was on the computer (else the import's own `from` and `path`). */
+  source?: { from: string; path?: string }
 }
 
 export type ImportOutcome =
@@ -415,7 +419,11 @@ async function sendAll(
   const s = app().settings.compress
   const d = db()
   const crashed = crashedFiles()
-  const imported = { from: opts.from, on: localIso(new Date()).slice(0, 10), ...(opts.path ? { path: opts.path } : {}), ...(opts.via ? { via: opts.via } : {}) }
+  const on = localIso(new Date()).slice(0, 10)
+  const importedOf = (item: ImportItem) => {
+    const { from, path } = item.source ?? opts
+    return { from, on, ...(path ? { path } : {}), ...(opts.via ? { via: opts.via } : {}) }
+  }
   let count = 0
   let before = 0
   let after = 0
@@ -436,7 +444,7 @@ async function sendAll(
     try {
       if (item.replaces) {
         onItem(item.key, { status: 'uploading', progress: 0 })
-        const size = await replaceContent(item, imported, (p) => onItem(item.key, { status: 'uploading', progress: p }), signal)
+        const size = await replaceContent(item, importedOf(item), (p) => onItem(item.key, { status: 'uploading', progress: p }), signal)
         count++
         before += item.replaces.size
         after += size
@@ -527,7 +535,7 @@ async function sendAll(
           source: item.extra?.species ? 'manual' : 'folder',
           description: item.extra?.description,
           group: item.extra?.group,
-          imported,
+          imported: importedOf(item),
           species: item.extra?.species ? { he: item.extra.species } : undefined,
           compression: compressed
             ? { status: 'compressed', sizeBefore: item.file.size, sizeAfter: blob.size, date: new Date().toISOString() }

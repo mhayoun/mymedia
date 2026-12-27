@@ -13,6 +13,7 @@ import { app, useApp } from '../store'
 import { db } from '../db/db'
 import { renameMedia, trashMedia } from '../sync/media'
 import { updateMeta } from '../sync/metaStore'
+import { lastFolder } from '../lib/importSource'
 import { streamUrl } from '../sync/stream'
 import { loadOriginal, loadPreview, prefetchPreviews, previewIsOriginal, showable } from '../sync/previews'
 import { cannotRotate, rotateMedia } from '../sync/rotate'
@@ -675,6 +676,7 @@ function InfoPanel({ item }: { item: LibraryItem }) {
   const [newName, setNewName] = useState('')
   const [dating, setDating] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [sourcing, setSourcing] = useState(false)
   const giveName = async (f: (typeof faces)[number]) => {
     const name = newName.trim()
     if (!name) return
@@ -726,13 +728,35 @@ function InfoPanel({ item }: { item: LibraryItem }) {
           <>
             <dt>{t('viewer.imported')}</dt>
             <dd>
-              <bdi>{provenance.importLabel(meta.imported)}</bdi>
-              {meta.imported.path && (
-                <div dir="ltr" className="hint" style={{ textAlign: 'start', overflowWrap: 'anywhere' }}>
+              {meta.imported.path ? (
+                <bdi dir="ltr" style={{ overflowWrap: 'anywhere' }}>
                   {meta.imported.path}
-                </div>
+                </bdi>
+              ) : (
+                <bdi>{provenance.sourceName(meta.imported)}</bdi>
+              )}
+              {meta.imported.via === 'katia' && <span className="hint"> · {t('provenance.katiaFolder')}</span>}
+              {!readOnly && !meta.imported.via && (
+                <button className="icon-btn small" onClick={() => setSourcing(true)} aria-label={t('viewer.editSource')} title={t('viewer.editSource')}>
+                  <Pencil size={14} />
+                </button>
+              )}
+              {sourcing && (
+                <PromptDialog
+                  title={t('viewer.editSource')}
+                  label={t('viewer.sourceLabel')}
+                  initial={meta.imported.path ?? meta.imported.from}
+                  onSubmit={(path) => updateMeta(rec.id, { imported: { ...meta.imported!, from: meta.imported!.from || lastFolder(path), path } })}
+                  onClose={() => setSourcing(false)}
+                />
               )}
             </dd>
+            {meta.imported.on && (
+              <>
+                <dt>{t('viewer.importedOn')}</dt>
+                <dd>{fmt.date(`${meta.imported.on}T12:00:00`)}</dd>
+              </>
+            )}
           </>
         )}
         <dt>{t('viewer.size')}</dt>

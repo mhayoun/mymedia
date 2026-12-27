@@ -175,6 +175,8 @@
     "lowDataHint": "Slow connection mode: only what is on screen is loaded; the analysis, the compression and the thumbnails in advance wait for a good connection. Click to see why."
   },
   "viewer": {
+    "editSource": "Change the original folder",
+    "sourceLabel": "Folder this file comes from (full path)",
     "fileName": "File name",
     "rename": "Rename the file",
     "renameLabel": "New name (“{{ext}}” is kept at the end)",
@@ -216,6 +218,7 @@
     "deleteText": "The file goes to the Google Drive trash. You can restore it from there for 30 days.",
     "group": "Facebook group",
     "imported": "Imported from",
+    "importedOn": "Imported on",
     "loadingOriginal": "Full quality… {{percent}}",
     "newAlbum": "New album with this photo",
     "buffering": "Loading before playing, so it does not stop… {{percent}}"
@@ -469,7 +472,10 @@
     "crashSkipped": "“{{detail}}” made the page crash while it was compressed: it is sent without compression.",
     "frameCrashed": "Chrome stopped compressing “{{detail}}” (MyMedia stays open): the video is sent without compression.",
     "originPath": "Original folder (optional)",
-    "originPathHint": "The browser only gives the folder's name. To keep where it was on the computer, paste its full path (in Files: Ctrl+L, then copy).",
+    "originFilesHint": "For files chosen one by one, the browser does not tell which folder they come from. To keep it, paste its path.",
+    "originPathHint": "The browser only gives the folder's name. To keep where it was on the computer, paste its full path.",
+    "originWhy": "“Imported from” keeps a trace of the original files: you will always know which folder of the computer to find them in.",
+    "originDateHint": "The import date is kept too (“Imported on”).",
     "button": "Add",
     "title": "Add media (photos, videos, PDF…)",
     "to": "To:",
@@ -553,6 +559,10 @@
       "go": "Continue with these days"
     },
     "help": {
+      "origin": {
+        "title": "Where the photos come from",
+        "text": "“Imported from” and “Imported on” keep a trace of the original files: the folder of the computer they come from and the day of the import. The browser only gives the folder's name: paste its full path before sending. You find this in the detail page of each photo, where the folder can be corrected."
+      },
       "where": {
         "title": "Where do my files go?",
         "text": "MyMedia made a \"{{name}}\" folder in your Google Drive, and everything you add is saved in it. Your albums are folders inside it. After \"To:\" you see the folder chosen; \"Another folder…\" changes it and \"New folder\" makes one. The originals stay on your device."

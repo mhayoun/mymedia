@@ -8,6 +8,7 @@ import { loadThumb } from '../sync/thumbs'
 import { addPicked, analyze, cancelImport, insideDestination, pickedFolder, mediaFiles, runImport, withFacebookPosts, type ImportItem, type ImportOutcome } from '../import/importer'
 import { speciesInText } from '../lib/katia'
 import { importSourceName } from '../lib/provenance'
+import { fileSource, importSources, joinPath, sourceAlbums, sourceId, type ImportSource } from '../lib/importSource'
 import { useFormat } from '../i18n/format'
 import { placementOf } from '../lib/tree'
 import { albumDirs } from '../lib/folderNames'
@@ -81,12 +82,6 @@ function rememberDiskRoot(name: string, path: string) {
   } catch {
     // a convenience only
   }
-}
-
-/** "E:\\myBackup" + ["My Pictures", "Tyoul2015"]: with the separator the path typed uses. */
-export function joinPath(root: string, dir: string[]): string {
-  const sep = root.includes('\\') ? '\\' : '/'
-  return [root.replace(/[\\/]+$/, ''), ...dir].join(sep)
 }
 
 function recentDestinations(): string[] {
@@ -259,6 +254,8 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [compress, setCompress] = useState(true)
   const [originPath, setOriginPath] = useState('')
+  // Where each folder chosen (or lot of loose files) was on the computer, by its id.
+  const [originPaths, setOriginPaths] = useState<Record<string, string>>({})
   // Where a chosen folder goes: as a new album, its photos straight into the destination, or sorted by MyMedia.
   const [where, setWhere] = useState<'album' | 'direct' | 'sort' | 'categories' | null>(categories ? 'categories' : null)
   const [outcomes, setOutcomes] = useState<Record<string, ImportOutcome>>({})
@@ -269,6 +266,8 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const [fromDrive, setFromDrive] = useState(false)
   const [treeOpen, setTreeOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  // The line whose « Imported from » help is open.
+  const [originHelp, setOriginHelp] = useState<string | null>(null)
   const zipInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const canPickFolder = typeof window !== 'undefined' && 'webkitdirectory' in document.createElement('input') && !/Android|iPhone|iPad/i.test(navigator.userAgent)
@@ -331,6 +330,9 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     setPhase('analyze')
     setAnalyzed({ done: 0, total: files.length })
     let result = await analyze(files, (done) => setAnalyzed({ done, total: files.length }))
+    const pick = add ? Math.max(-1, ...picked.map((i) => i.pick ?? 0)) + 1 : 0
+    result = result.map((i) => ({ ...i, pick }))
+    const chosen = importSources(result)
     // Another folder: added to the ones chosen before (ticks kept).
     if (add) result = addPicked(picked, result)
     if (posts) {
@@ -341,7 +343,10 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     }
     setItems(result)
     if (albums && diskRoot) setOriginPath(diskRootPath(diskRoot))
-    else if (!posts) setOriginPath(suggestedPath(importSourceName({ relDirs: result.map((i) => i.relDir) })))
+    else if (!posts) {
+      const paths = Object.fromEntries(chosen.map((s) => [s.id, s.folder ? suggestedPath(s.folder) : '']))
+      setOriginPaths((cur) => (add ? { ...cur, ...paths } : paths))
+    }
     const before = new Set(picked.map((i) => i.key))
     setChecked((cur) => new Set([...(add ? [...cur] : []), ...result.filter((i) => !i.duplicate && !(add && before.has(i.key))).map((i) => i.key)]))
     // An album the analysis finds wholly in MyMedia (same content, even under another name or a copy of
@@ -408,10 +413,48 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const speciesOf = (i: ImportItem) => (i.extra ? speciesInText(i.extra.description ?? null, albumNames) : null)
 
   const selected = items.filter((i) => checked.has(i.key))
-  const sizeBefore = selected.reduce((n, i) => n + i.file.size, 0)
-  const sizeAfter = selected.reduce((n, i) => n + (compress && i.estimate !== null ? i.estimate : i.file.size), 0)
   const hasFolders = !fb && picked.some((i) => i.relDir.length > 0)
   const sortByModel = hasFolders && canSort && place === 'sort'
+  // On a phone, loose files: nobody knows their folder's path.
+  const sources = albums || fb || fromShare ? [] : importSources(selected).filter((s) => canPickFolder || s.folder)
+  // On the line of the album each folder becomes; the others (camera folders, loose files…) below.
+  const albumSources = sources.length && !sortByModel ? sourceAlbums(selected) : new Map<string, ImportSource>()
+  const onAlbums = new Set([...albumSources.values()].map((s) => s.id))
+  const otherSources = sources.filter((s) => !onAlbums.has(s.id))
+  const originInput = (s: ImportSource) => (
+    <>
+      <label className="origin-path">
+        <span>{t('viewer.imported')}</span>
+        <input
+          type="text"
+          dir="ltr"
+          placeholder={t('import.originPath')}
+          value={originPaths[s.id] ?? ''}
+          onChange={(e) => setOriginPaths((cur) => ({ ...cur, [s.id]: e.target.value }))}
+          spellCheck={false}
+        />
+      </label>
+      <button
+        type="button"
+        className="icon-btn small"
+        title={t('nav.help')}
+        aria-label={t('nav.help')}
+        aria-expanded={originHelp === s.id}
+        onClick={() => setOriginHelp((cur) => (cur === s.id ? null : s.id))}
+      >
+        <CircleHelp size={18} />
+      </button>
+      {originHelp === s.id && (
+        <div className="help-box origin-help">
+          <p>{t(s.folder ? 'import.originPathHint' : 'import.originFilesHint')}</p>
+          <p>{t('import.originWhy')}</p>
+          <p>{t('import.originDateHint')}</p>
+        </div>
+      )}
+    </>
+  )
+  const sizeBefore = selected.reduce((n, i) => n + i.file.size, 0)
+  const sizeAfter = selected.reduce((n, i) => n + (compress && i.estimate !== null ? i.estimate : i.file.size), 0)
   // The chosen folder's own photos (not those of its sub-folders), straight into the destination.
   const direct = selected.filter((i) => sortByModel || !i.relDir.length).length
   // Albums the chosen folder gives, as a tree: name, depth, photos, already in MyMedia or new.
@@ -462,11 +505,11 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     }
     rememberDestination(destId)
     if (fromShare) rememberShareDestination(destId)
-    const from = importSourceName({ zipName: fb ? zipName : undefined, relDirs: picked.map((i) => i.relDir) })
-    const path = !fb && from && originPath.trim() !== from ? originPath.trim() : undefined
-    if (path) rememberPath(path)
+    // Only a path the user typed is remembered: not one suggested and left as it was, nor that of loose files
+    // (it says nothing of where the folders chosen next are).
+    const typed = sources.filter((s) => s.folder).map((s) => ({ path: originPaths[s.id]?.trim() ?? '', folder: s.folder, suggested: suggestedPath(s.folder) }))
+    for (const { path, folder, suggested } of typed) if (path && path !== folder && path !== suggested) rememberPath(path)
     auth.renewBefore(Math.max(10, selected.length / 10) * 60_000)
-    sendOpts.current = { from, path }
     await send(selected)
   }
 
@@ -477,7 +520,6 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     onClose()
   }
 
-  const sendOpts = useRef<{ from: string; path?: string }>({ from: '' })
   const sentTotal = useRef(0)
   /** `squeeze`: compress before sending (a retry can send the originals as they are). */
   async function send(list: ImportItem[], squeeze = compress) {
@@ -487,7 +529,9 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
           const species = speciesOf(i)
           return species ? { ...i, relDir: [species], extra: { ...i.extra, species } } : i
         })
-      : list
+      : albums
+        ? list
+        : list.map((i) => ({ ...i, source: fileSource(i, originPaths[sourceId(i)]) }))
     const onItem = (key: string, o: ImportOutcome) => setOutcomes((prev) => ({ ...prev, [key]: o }))
     stopped.current = false
     if (albums) {
@@ -501,7 +545,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
     const r = await runImport(toSend, destId, {
       compress: squeeze,
       keepFolders: !sortByModel,
-      ...sendOpts.current,
+      from: fb ? importSourceName({ zipName, relDirs: [] }) : '',
     }, onItem)
     recordImport(r.before, r.after, performance.now() - started)
     sentTotal.current += r.count
@@ -691,7 +735,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         <>
           {helpOpen && (
             <div className="help-box" id="import-help">
-              {(['where', 'files', 'folders', 'zip', 'facebook', 'drive', 'dups', 'date'] as const).map((k) => (
+              {(['where', 'files', 'folders', 'zip', 'facebook', 'drive', 'dups', 'date', 'origin'] as const).map((k) => (
                 <p key={k}>
                   <strong>{t(`import.help.${k}.title`)}</strong>
                   <br />
@@ -1010,18 +1054,30 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
                             {' · '}
                             {a.exists ? t('import.albumExists') : t('import.albumNew')}
                           </span>
+                          {albumSources.has(a.key) && originInput(albumSources.get(a.key)!)}
                         </li>
                       ))}
                   </ul>
                 </div>
               )}
-              {!albums && !fb && importSourceName({ relDirs: picked.map((i) => i.relDir) }) && (
-                <label className="field">
-                  <span>{t('import.originPath')}</span>
-                  <input type="text" dir="ltr" value={originPath} onChange={(e) => setOriginPath(e.target.value)} spellCheck={false} />
-                  <span className="hint">{t('import.originPathHint')}</span>
-                </label>
+              {otherSources.length > 0 && (
+                <div className="album-tree">
+                  <p>{t('import.originPath')}</p>
+                  <ul>
+                    {otherSources.map((s) => (
+                      <li key={s.id}>
+                        <FolderOpen size={15} /> <strong><bdi>{s.folder || t('provenance.looseFiles')}</bdi></strong>
+                        <span className="hint">
+                          {' — '}
+                          {t('import.albumPhotos', { count: s.count })}
+                        </span>
+                        {originInput(s)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
+              {sources.length > 0 && <p className="hint">{t('import.originWhy')}</p>}
               {duplicates > 0 && duplicates === items.length ? (
                 <p className="ok-text">
                   <Check size={16} /> <strong>{t('import.allImported', { count: duplicates })}</strong>

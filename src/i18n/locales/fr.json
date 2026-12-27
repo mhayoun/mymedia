@@ -172,6 +172,8 @@
     "lowDataHint": "Mode connexion lente : seul ce qui est à l'écran est chargé ; l'analyse, la compression et les vignettes à l'avance attendent une bonne connexion. Cliquez pour savoir pourquoi."
   },
   "viewer": {
+    "editSource": "Changer le dossier d'origine",
+    "sourceLabel": "Dossier d'où vient ce fichier (chemin complet)",
     "fileName": "Nom du fichier",
     "rename": "Renommer le fichier",
     "renameLabel": "Nouveau nom (« {{ext}} » est gardé à la fin)",
@@ -213,6 +215,7 @@
     "deleteText": "Le fichier va dans la corbeille de Google Drive. Vous pouvez le restaurer pendant 30 jours.",
     "group": "Groupe Facebook",
     "imported": "Importée de",
+    "importedOn": "Importée le",
     "loadingOriginal": "Pleine qualité… {{percent}}",
     "newAlbum": "Nouvel album avec cette photo",
     "buffering": "Chargement avant lecture, pour qu’elle ne s’arrête pas… {{percent}}"
@@ -466,7 +469,10 @@
     "crashSkipped": "« {{detail}} » a fait planter la page pendant sa compression : il est envoyé sans compression.",
     "frameCrashed": "Chrome a arrêté la compression de « {{detail}} » (sans fermer MyMedia) : la vidéo est envoyée sans compression.",
     "originPath": "Dossier d'origine (facultatif)",
-    "originPathHint": "Le navigateur ne donne que le nom du dossier. Pour garder où il était sur l'ordinateur, collez son chemin complet (dans Fichiers : Ctrl+L, puis copier).",
+    "originFilesHint": "Pour des fichiers choisis un par un, le navigateur ne dit pas de quel dossier ils viennent. Pour le garder, collez son chemin.",
+    "originPathHint": "Le navigateur ne donne que le nom du dossier. Pour garder où il était sur l'ordinateur, collez son chemin complet.",
+    "originWhy": "« Importée de » garde une trace des fichiers d'origine : vous saurez toujours dans quel dossier de l'ordinateur les retrouver.",
+    "originDateHint": "La date d'importation sera également conservée (« Importée le »).",
     "button": "Ajouter",
     "title": "Ajouter des médias (photos, vidéos, PDF…)",
     "to": "Vers :",
@@ -550,6 +556,10 @@
       "go": "Continuer avec ces jours"
     },
     "help": {
+      "origin": {
+        "title": "D'où viennent les photos",
+        "text": "« Importée de » et « Importée le » gardent une trace des fichiers d'origine : le dossier de l'ordinateur d'où ils viennent et le jour de l'import. Le navigateur ne donne que le nom du dossier : collez son chemin complet avant d'envoyer. Vous retrouvez ces informations dans la page de détail de chaque photo, où le dossier peut être corrigé."
+      },
       "where": {
         "title": "Où vont mes fichiers ?",
         "text": "MyMedia a créé un dossier « {{name}} » dans votre Google Drive, et tout ce que vous ajoutez y est enregistré. Vos albums sont des dossiers à l'intérieur. Après « Vers : », vous voyez le dossier choisi ; « Autre dossier… » permet d'en changer et « Nouveau dossier » d'en créer un. Les originaux restent sur votre appareil."

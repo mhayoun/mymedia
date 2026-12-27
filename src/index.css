@@ -1000,3 +1000,9 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .clean-zoom-bar { position: absolute; inset-block-end: 14px; inset-inline: 0; margin-inline: auto; inline-size: max-content; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 10px; background: rgb(0 0 0 / 0.65); color: #fff; }
 .clean-zoom-bar .hint { color: #ccc; }
 .clean-summary { margin-inline-end: auto; }
+
+/* Where a folder being imported was on the computer, on the line of its album. */
+.origin-path { display: flex; align-items: center; gap: 6px; flex: 1 1 320px; min-width: 0; }
+.origin-path > span { white-space: nowrap; }
+.origin-path input { flex: 1; min-width: 0; padding: 5px 8px; }
+.origin-help { flex: 1 1 100%; }
