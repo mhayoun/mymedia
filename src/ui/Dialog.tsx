@@ -1,4 +1,4 @@
-import { TriangleAlert, X } from 'lucide-react'
+import { Loader2, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderExistsError, NotAllChildrenError } from '../drive/api'
@@ -139,20 +139,23 @@ interface ConfirmProps {
   text: ReactNode
   confirmLabel: string
   danger?: boolean
-  onConfirm: () => Promise<void>
+  /** Long work (file by file) reports how far it is: shown in the window. */
+  onConfirm: (onProgress: (done: number, total: number) => void) => Promise<void>
   onClose: () => void
 }
 
 export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, onClose }: ConfirmProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   // A link MyMedia cannot stop: to stop in Google Drive.
   const [inDrive, setInDrive] = useState<string | null>(null)
   async function confirm() {
     setBusy(true)
+    setError(null)
     try {
-      await onConfirm()
+      await onConfirm((done, total) => setProgress({ done, total }))
       onClose()
     } catch (ex) {
       if (ex instanceof NotAllChildrenError) {
@@ -160,23 +163,30 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
         setInDrive(ex.fileId)
       } else setError(ex instanceof FolderExistsError ? t('folders.exists') : t('errors.generic', { message: (ex as Error).message }))
       setBusy(false)
+      setProgress(null)
     }
   }
   return (
     <Modal title={title} onClose={onClose}>
       {typeof text === 'string' ? <p>{text}</p> : text}
+      {busy && progress && progress.total > 0 && (
+        <p className="hint" role="status">
+          {t('select.working', progress)}
+        </p>
+      )}
       {error && <div className="error-text">{error}</div>}
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>
-          {t('common.cancel')}
+          {/* Once started, closing the window does not stop the work. */}
+          {t(busy ? 'common.close' : 'common.cancel')}
         </button>
         {inDrive ? (
           <a className="btn primary" href={`https://drive.google.com/open?id=${inDrive}`} target="_blank" rel="noopener noreferrer">
             {t('errors.openInDrive')}
           </a>
         ) : (
-          <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy} onClick={confirm}>
-            {confirmLabel}
+          <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy} aria-busy={busy} onClick={confirm}>
+            {busy && <Loader2 size={16} className="spin" />} {confirmLabel}
           </button>
         )}
       </div>

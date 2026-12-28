@@ -271,8 +271,8 @@ export function PersonLinkDialog({ personId, name, onClose }: { personId: string
           text={t('share.personStopText', { name })}
           confirmLabel={t('share.linkStop')}
           danger
-          onConfirm={async () => {
-            await stopPersonShare(personId)
+          onConfirm={async (onProgress) => {
+            await stopPersonShare(personId, onProgress)
             await load()
           }}
           onClose={() => setStopping(false)}
@@ -338,8 +338,8 @@ export function SentPersonLinks() {
           text={t('share.personStopText', { name: stopping.data.name })}
           confirmLabel={t('share.linkStop')}
           danger
-          onConfirm={async () => {
-            await stopPersonShare(stopping.data.personId)
+          onConfirm={async (onProgress) => {
+            await stopPersonShare(stopping.data.personId, onProgress)
             await load()
           }}
           onClose={() => setStopping(null)}
@@ -747,8 +747,8 @@ export function SentSelectionLinks() {
           text={t('share.selectionStopText', { name: stopping.data.name })}
           confirmLabel={t('share.linkStop')}
           danger
-          onConfirm={async () => {
-            await stopSelectionShare(stopping.fileId)
+          onConfirm={async (onProgress) => {
+            await stopSelectionShare(stopping.fileId, onProgress)
             await load()
           }}
           onClose={() => setStopping(null)}
