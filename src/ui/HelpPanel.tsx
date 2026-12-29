@@ -1,6 +1,7 @@
 import { ChevronDown, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HELP } from '../help/content'
+import { HELP, menuLine } from '../help/content'
 import { useApp } from '../store'
 
 /** Splits "Lead sentence. The rest" so the lead can be shown in bold. */
@@ -9,7 +10,21 @@ function lead(text: string): [string, string] {
   return m && m[1].length < 90 ? [m[1], m[2]] : ['', text]
 }
 
-/** In-app help, in the interface language: one line per section, which opens on its text. */
+/** One line of the help, which opens on its text and closes the one open before. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    // Same name: the browser closes the one open before. A long one closed above moves the page: back to the title.
+    <details name="help" onToggle={(e) => e.currentTarget.open && e.currentTarget.querySelector('summary')?.scrollIntoView({ block: 'nearest' })}>
+      <summary>
+        <h3>{title}</h3>
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+/** In-app help, in the interface language: one line per section, then one per line of the ☰ menu. */
 export function HelpPanel() {
   const { t } = useTranslation()
   const language = useApp((s) => s.settings.language)
@@ -28,11 +43,7 @@ export function HelpPanel() {
         </header>
         <p className="help-tagline">{help.tagline}</p>
         {help.sections.map((s) => (
-          <details key={s.title}>
-            <summary>
-              <h3>{s.title}</h3>
-              <ChevronDown size={18} aria-hidden />
-            </summary>
+          <Fold key={s.title} title={s.title}>
             {s.intro && <p>{s.intro}</p>}
             <ul>
               {s.items?.map((item) => {
@@ -45,8 +56,18 @@ export function HelpPanel() {
                 )
               })}
             </ul>
-          </details>
+          </Fold>
         ))}
+        <h2 className="help-menu-title">{help.menu.title}</h2>
+        <p className="help-menu-intro">{help.menu.intro}</p>
+        {help.menu.items.map((item) => {
+          const [name, text] = menuLine(item)
+          return (
+            <Fold key={name} title={name}>
+              <p>{text}</p>
+            </Fold>
+          )
+        })}
       </aside>
     </>
   )

@@ -12,6 +12,14 @@ export interface HelpContent {
   title: string
   tagline: string
   sections: HelpSection[]
+  /** The lines of the ☰ menu, in its order: "Name of the line: what it does". Each is a line of the help, after the sections. */
+  menu: { title: string; intro: string; items: string[] }
+}
+
+/** "Name of the line: what it does" → its name, and what it does with a capital. */
+export function menuLine(item: string): [name: string, text: string] {
+  const m = /^(.+?) ?: (.*)$/s.exec(item)
+  return m ? [m[1], m[2].charAt(0).toUpperCase() + m[2].slice(1)] : [item, '']
 }
 
 const fr: HelpContent = {
@@ -180,6 +188,38 @@ const fr: HelpContent = {
       ],
     },
   ],
+  menu: {
+    title: 'Le menu ☰, ligne par ligne',
+    intro: 'Certaines lignes n’apparaissent que s’il y a quelque chose à montrer. Le nombre à droite compte les photos et vidéos.',
+    items: [
+      'Tous les médias : toutes vos photos, vidéos et documents, de toutes les catégories. La flèche à côté cache ou montre la liste des catégories.',
+      'À classer : les photos qui ne sont pas encore dans un album. MyMedia propose un album pour chacune ; vous acceptez ou vous en choisissez un autre.',
+      'Classés automatiquement : les photos que MyMedia a rangées seul. Vérifiez-les : « Correct », ou « Corriger vers… ».',
+      'Sans catégorie : les fichiers posés directement dans le dossier MyMedia, hors de toute catégorie.',
+      'Doublons : les photos identiques ou qui se ressemblent, par groupes. Vous gardez la meilleure et mettez les autres à la corbeille.',
+      'Photos floues : les photos où rien n’est net, la plus floue en premier, pour les trier et les supprimer si vous voulez.',
+      'Catégories : vos grands dossiers (par exemple Famille, Voyages). Touchez-en une pour voir ses photos et ses albums. Ce sont de vrais dossiers de votre Google Drive.',
+      'Nouvelle catégorie : crée une catégorie, donc un nouveau dossier dans votre MyMedia.',
+      'Toutes les personnes : les visages reconnus sur vos photos. Donnez-leur un nom et répondez aux « Est-ce Noa ? ». « À voir » compte ce qui attend votre réponse. En dessous, touchez un nom pour voir toutes ses photos.',
+      'Dates : vos photos par année, puis par mois avec la flèche. Le choix s’applique à ce qui est ouvert (un album, une personne…) ; touchez encore la même date pour l’enlever.',
+      'Groupes Facebook : sous « Provenance », les photos venues d’un export Facebook, groupe par groupe.',
+      'Importations : sous « Provenance », les photos de chaque ajout (dossier ou ZIP, avec le jour). Pratique pour retrouver ce que vous venez d’importer.',
+      "Trier avant d'importer : regarde un dossier de votre ordinateur jour par jour et montre les copies, les rafales et les photos floues. Vous importez seulement ce que vous gardez. Sur ordinateur, avec Chrome ou Edge.",
+      "Suggestion d'arborescence : lit les noms de vos dossiers et sous-dossiers et propose des catégories et des albums. Rien n’est changé sans votre clic.",
+      'Partager : crée un lien pour montrer tout votre MyMedia ou quelques albums, sans compte pour la personne qui regarde (gratuit), ou donne l’accès à une adresse Gmail (Pro).',
+      'Transfert vers un autre compte : copie ou donne des albums au MyMedia d’un autre compte Google, et reçoit ceux qu’on vous envoie (Pro).',
+      'Voir : ouvre le MyMedia que quelqu’un partage avec votre adresse Gmail (Pro), et vous ramène au vôtre. Un MyMedia partagé par un lien s’ouvre simplement avec ce lien.',
+      'Modèles utilisés : ouvre la boutique de modèles : ceux que vous utilisez, et ceux que vous pouvez obtenir pour ranger vos photos.',
+      'Publier mes modèles : met votre propre classement dans la boutique, gratuit ou payant. Vos photos ne sont jamais envoyées.',
+      'MyMedia Pro : ce que Pro ajoute, les prix, et votre situation. Un ✓ veut dire que vous avez Pro.',
+      "Installer l'application : met MyMedia sur l’écran de votre téléphone ou de votre ordinateur, comme une application. La ligne disparaît quand c’est fait.",
+      'Aide : cette fenêtre.',
+      'Test de vitesse internet : mesure votre connexion, pour savoir si une lenteur vient d’Internet.',
+      'Activité : ce que MyMedia fait ou vient de faire (chargement, analyse, compression) et les problèmes rencontrés. Utile si quelque chose semble bloqué.',
+      'Google Drive : tout en bas, la place utilisée, la place libre et la part de MyMedia. Touchez le titre pour ouvrir Google Drive.',
+      'Voir ce qui prend de la place : vos catégories et albums, du plus gros au plus petit.',
+    ],
+  },
 }
 
 const en: HelpContent = {
@@ -348,6 +388,38 @@ const en: HelpContent = {
       ],
     },
   ],
+  menu: {
+    title: 'The ☰ menu, line by line',
+    intro: 'Some lines only appear when there is something to show. The number on the right counts the photos and videos.',
+    items: [
+      'All media: all your photos, videos and documents, from every category. The arrow beside it hides or shows the list of categories.',
+      'To classify: the photos that are not in an album yet. MyMedia suggests an album for each; accept it or choose another.',
+      'Classified automatically: the photos MyMedia filed by itself. Check them, and correct those in the wrong album.',
+      'Not in a category: the files placed directly in the MyMedia folder, outside any category.',
+      'Duplicates: photos that are identical or look alike, in groups. Keep the best one and put the others in the trash.',
+      'Blurred photos: the photos where nothing is sharp, the most blurred first, to sort them and delete them if you want.',
+      'Categories: your main folders (for example Family, Travel). Tap one to see its photos and albums. They are real folders of your Google Drive.',
+      'New category: creates a category, so a new folder in your MyMedia.',
+      'All people: the faces recognised in your photos. Give them a name and answer the “Is this Noa?” questions. “To review” counts what waits for your answer. Below, tap a name to see all their photos.',
+      'Dates: your photos by year, then by month with the arrow. The choice applies to what is open (an album, a person…); tap the same date again to remove it.',
+      'Facebook groups: under “Provenance”, the photos that came from a Facebook export, group by group.',
+      'Imports: under “Provenance”, the photos of each import (folder or ZIP, with the day). Handy to find what you just imported.',
+      'Sort before importing: looks at a folder of your computer day by day and shows the copies, the bursts and the blurry photos. You import only what you keep. On a computer, with Chrome or Edge.',
+      'Tree suggestion: reads the names of your folders and sub-folders and suggests categories and albums. Nothing is changed without your click.',
+      'Share: makes a link that shows your whole MyMedia or some albums, with no account needed to look (free), or gives access to a Gmail address (Pro).',
+      'Transfer to another account: copies or gives albums to the MyMedia of another Google account, and receives those sent to you (Pro).',
+      'View: opens the MyMedia someone shares with your Gmail address (Pro), and brings you back to yours. A MyMedia shared by a link simply opens with that link.',
+      'Models in use: opens the model shop: those you use, and those you can get to file your photos.',
+      'Publish my models: puts your own classification in the shop, free or for a price. Your photos are never sent.',
+      'MyMedia Pro: what Pro adds, the prices, and your status. A ✓ means you have Pro.',
+      'Install the app: puts MyMedia on the screen of your phone or computer, like an app. The line goes away once it is done.',
+      'Help: this window.',
+      'Internet speed test: measures your connection, to know whether the Internet is what is slow.',
+      'Activity: what MyMedia is doing or has just done (loading, analysis, compression) and the problems met. Useful if something seems stuck.',
+      "Google Drive: at the very bottom, the space used, the space free and MyMedia's share. Tap the title to open Google Drive.",
+      'See what takes up space: your categories and albums, from the biggest to the smallest.',
+    ],
+  },
 }
 
 const he: HelpContent = {
@@ -516,6 +588,38 @@ const he: HelpContent = {
       ],
     },
   ],
+  menu: {
+    title: 'תפריט ☰, שורה אחר שורה',
+    intro: 'חלק מהשורות מופיעות רק כשיש מה להראות. המספר בצד סופר את התמונות והסרטונים.',
+    items: [
+      'כל המדיה: כל התמונות, הסרטונים והמסמכים שלך, מכל הקטגוריות. החץ שליד מסתיר או מציג את רשימת הקטגוריות.',
+      'למיון: התמונות שעדיין לא נמצאות באלבום. MyMedia מציעה אלבום לכל אחת; אפשר לאשר או לבחור אלבום אחר.',
+      'מוינו אוטומטית: התמונות ש-MyMedia סידרה לבד. כדאי לבדוק אותן ולתקן את מה שנכנס לאלבום הלא נכון.',
+      'ללא קטגוריה: הקבצים שנמצאים ישירות בתיקיית MyMedia, מחוץ לכל קטגוריה.',
+      'כפילויות: תמונות זהות או דומות, בקבוצות. שומרים את הטובה ביותר ומעבירים את השאר לאשפה.',
+      'תמונות מטושטשות: התמונות שבהן שום דבר לא חד, המטושטשת ביותר ראשונה, כדי למיין ולמחוק אם רוצים.',
+      'קטגוריות: התיקיות הראשיות שלך (למשל משפחה, טיולים). לחיצה על קטגוריה מציגה את התמונות והאלבומים שלה. אלה תיקיות אמיתיות ב-Google Drive שלך.',
+      'קטגוריה חדשה: יוצרת קטגוריה, כלומר תיקייה חדשה ב-MyMedia שלך.',
+      'כל האנשים: הפנים שזוהו בתמונות שלך. אפשר לתת להן שם ולענות על שאלות כמו „זאת נועה?”. „לבדיקה” סופר את מה שמחכה לתשובה שלך. מתחת, לחיצה על שם מציגה את כל התמונות של אותו אדם.',
+      'תאריכים: התמונות שלך לפי שנה, ועם החץ גם לפי חודש. הבחירה חלה על מה שפתוח (אלבום, אדם…); לחיצה נוספת על אותו תאריך מבטלת אותה.',
+      'קבוצות פייסבוק: תחת „מקור”, התמונות שהגיעו מייצוא של פייסבוק, קבוצה אחר קבוצה.',
+      'ייבואים: תחת „מקור”, התמונות של כל ייבוא (תיקייה או ZIP, עם היום). נוח כדי למצוא את מה שיובא עכשיו.',
+      'מיון לפני ייבוא: עובר על תיקייה במחשב שלך יום אחר יום ומראה את העותקים, הרצפים והתמונות המטושטשות. מייבאים רק את מה ששומרים. במחשב, עם Chrome או Edge.',
+      'הצעת עץ תיקיות: קורא את שמות התיקיות ותיקיות המשנה שלך ומציע קטגוריות ואלבומים. שום דבר לא משתנה בלי לחיצה שלך.',
+      'שיתוף: יוצר קישור שמציג את כל ה-MyMedia שלך או כמה אלבומים, בלי צורך בחשבון כדי לצפות (חינם), או נותן גישה לכתובת Gmail (Pro).',
+      'העברה לחשבון אחר: מעתיקה או מוסרת אלבומים ל-MyMedia של חשבון Google אחר, ומקבלת את מה ששלחו אליך (Pro).',
+      'צפייה: פותחת את ה-MyMedia שמישהו משתף עם כתובת ה-Gmail שלך (Pro), ומחזירה אותך לשלך. MyMedia ששותף בקישור נפתח פשוט עם הקישור.',
+      'מודלים בשימוש: פותח את חנות המודלים: אלה שבשימוש אצלך, ואלה שאפשר לקבל כדי לסדר את התמונות.',
+      'פרסום המודל שלי: מכניס את הסידור שלך לחנות, בחינם או בתשלום. התמונות שלך אף פעם לא נשלחות.',
+      'MyMedia Pro: מה Pro מוסיף, המחירים והמצב שלך. ✓ אומר שיש לך Pro.',
+      'התקנת האפליקציה: שמה את MyMedia על המסך של הטלפון או המחשב, כמו אפליקציה. השורה נעלמת אחרי ההתקנה.',
+      'עזרה: החלון הזה.',
+      'בדיקת מהירות אינטרנט: מודדת את החיבור שלך, כדי לדעת אם האיטיות מגיעה מהאינטרנט.',
+      'פעילות: מה MyMedia עושה עכשיו או עשתה לאחרונה (טעינה, ניתוח, דחיסה) והבעיות שהיו. שימושי אם משהו נראה תקוע.',
+      'Google Drive: ממש למטה, המקום בשימוש, המקום הפנוי והחלק של MyMedia. לחיצה על הכותרת פותחת את Google Drive.',
+      'מה תופס מקום: הקטגוריות והאלבומים שלך, מהגדול לקטן.',
+    ],
+  },
 }
 
 export const HELP: Record<Language, HelpContent> = { fr, en, he }

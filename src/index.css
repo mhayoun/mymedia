@@ -193,6 +193,7 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .nav-item:hover { background: var(--surface-2); }
 .nav-item[aria-current='true'] { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-weight: 600; }
 .nav-item .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label-detail { font-size: 0.72em; font-weight: 400; color: var(--text-2); }
 .nav-item .count { color: var(--text-2); font-size: 0.82rem; }
 .nav-children { padding-inline-start: 14px; }
 .nav-row { display: flex; align-items: center; }
@@ -579,6 +580,9 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .drawer.help summary h3 { margin: 0; }
 .drawer.help summary svg { flex: none; color: var(--text-2); transition: transform 0.15s; }
 .drawer.help details[open] > summary svg { transform: rotate(180deg); }
+.drawer h2.help-menu-title { margin-block: 28px 4px; }
+.help-menu-intro { margin: 0 0 4px; color: var(--text-2); font-size: 0.92rem; }
+.drawer.help details p { margin: 0 0 8px; line-height: 1.5; }
 .help-tagline { font-size: 1.05rem; color: var(--text-2); margin-block: 0 8px; }
 
 /* ---------- To classify / Auto, Albums view ---------- */

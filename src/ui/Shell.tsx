@@ -1,3 +1,4 @@
+import { AllMediaLabel } from './AllMediaLabel'
 import { useCleanupArea } from './CleanupScope'
 import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { lowData, watchLowData } from '../lib/lowData'
@@ -846,7 +847,7 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
     return (
       <div className="toolbar">
         <h1>
-          <bdi>{title}</bdi>
+          <bdi>{title === t('nav.allMedia') ? <AllMediaLabel /> : title}</bdi>
         </h1>
         <button className="icon-btn small only-mobile" onClick={() => app().set({ helpOpen: true })} aria-label={t('nav.help')} title={t('nav.help')}>
           <CircleHelp size={26} />
@@ -870,7 +871,7 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
       {showTitle && (
       <div className="toolbar-title">
         <h1>
-          <bdi>{title}</bdi>
+          <bdi>{title === t('nav.allMedia') ? <AllMediaLabel /> : title}</bdi>
         </h1>
       {folder && !readOnly && (
         <span className="row">
