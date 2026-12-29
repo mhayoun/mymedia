@@ -618,6 +618,11 @@
     "seePhotos_one": "See the photo",
     "seePhotos_other": "See the {{count}} photos",
     "mergeWith": "Same person as…",
+    "sameQuestion_one": "Do you know this person? Type the name and save.",
+    "sameQuestion_other": "Are these {{count}} photos the same person? Type the name and save.",
+    "yesItIs": "Yes, it's {{name}}",
+    "wrongHint_one": "Is this the wrong person? Tick the face to fix it.",
+    "wrongHint_other": "Is one of them wrong? Tick only that one.",
     "facesHint_one": "The face MyMedia recognised as this person. If it is not them, tick it to fix it.",
     "facesHint_other": "The {{n}} faces MyMedia recognised as this person. Nothing to do if they are right; if a face is not them, tick it to fix it.",
     "selected_one": "{{count}} selected",
@@ -1309,7 +1314,7 @@
     "featureDuplicates": "Finding the duplicates already there",
     "featureBlurry": "Blurry photos (sorting and clean-up)",
     "featureShare": "Sharing with chosen people (by Gmail address; they need Pro too)",
-    "featureTransfer": "Sending to another Google account (transfer)",
+    "featureTransfer": "Copying or giving albums to another Google account, with the dates, texts and recognised people (the other account needs Pro too)",
     "freeRest": "Everything else is free: gallery, albums, adding, search, faces, classification, compression, changing dates, duplicates, blurry photos, models shop, and sharing by a link.",
     "buyTitle": "Get Pro",
     "extendTitle": "Add time",
@@ -1325,7 +1330,7 @@
     "gate": "“{{feature}}” is part of MyMedia Pro.",
     "discover": "Discover Pro",
     "shareFull": "Sharing with chosen people is part of Pro. On the free version, share by a link (“By a link” tab).",
-    "featureDrive": "Full access to Google Drive: photos added outside MyMedia, import from other folders, and libraries shared with you"
+    "featureDrive": "Full access to Google Drive: photos added outside MyMedia, import of the files other accounts shared with you, and libraries shared with you"
   },
   "door": {
     "fullText": "This account uses MyMedia with full access to Google Drive. Google will ask you to confirm it on this device.",

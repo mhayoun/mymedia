@@ -615,6 +615,11 @@
     "seePhotos_one": "Voir la photo",
     "seePhotos_other": "Voir les {{count}} photos",
     "mergeWith": "Même personne que…",
+    "sameQuestion_one": "Vous connaissez cette personne ? Tapez son nom et enregistrez.",
+    "sameQuestion_other": "Ces {{count}} photos montrent-elles la même personne ? Tapez son nom et enregistrez.",
+    "yesItIs": "Oui, c'est {{name}}",
+    "wrongHint_one": "Ce n'est pas la bonne personne ? Cochez le visage pour corriger.",
+    "wrongHint_other": "Un visage est faux ? Cochez seulement celui-là.",
     "facesHint_one": "Le visage que MyMedia a reconnu comme cette personne. S'il ne s'agit pas d'elle, cochez-le pour corriger.",
     "facesHint_other": "Les {{n}} visages que MyMedia a reconnus comme cette personne. Rien à faire s'ils sont justes ; si un visage n'est pas elle, cochez-le pour corriger.",
     "selected_one": "{{count}} choisi",
@@ -1306,7 +1311,7 @@
     "featureDuplicates": "La recherche des doublons déjà présents",
     "featureBlurry": "Les photos floues (tri et nettoyage)",
     "featureShare": "Le partage avec des personnes choisies (par adresse Gmail ; elles aussi doivent avoir Pro)",
-    "featureTransfer": "L'envoi vers un autre compte Google (transfert)",
+    "featureTransfer": "Copier ou donner des albums à un autre compte Google, avec les dates, les textes et les personnes reconnues (l'autre compte doit aussi avoir Pro)",
     "freeRest": "Tout le reste est gratuit : galerie, albums, ajout, recherche, visages, classement, compression, changement de date, doublons, photos floues, boutique de modèles, et le partage par lien.",
     "buyTitle": "Passer à Pro",
     "extendTitle": "Ajouter du temps",
@@ -1322,7 +1327,7 @@
     "gate": "« {{feature}} » fait partie de MyMedia Pro.",
     "discover": "Découvrir Pro",
     "shareFull": "Le partage avec des personnes choisies fait partie de Pro. En gratuit, partagez par un lien (onglet « Par un lien »).",
-    "featureDrive": "L'accès complet à Google Drive : les photos ajoutées hors MyMedia, l'import depuis d'autres dossiers, et les bibliothèques partagées avec vous"
+    "featureDrive": "L'accès complet à Google Drive : les photos ajoutées hors MyMedia, l'import des fichiers que d'autres comptes ont partagés avec vous, et les bibliothèques partagées avec vous"
   },
   "door": {
     "fullText": "Ce compte utilise MyMedia avec l'accès complet à Google Drive. Google va vous demander de le confirmer sur cet appareil.",

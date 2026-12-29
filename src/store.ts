@@ -1,5 +1,6 @@
 // Global app state (zustand). Device settings are persisted in localStorage.
 
+import { ownPersonId } from './lib/publicLink'
 import { create } from 'zustand'
 import type { Outcome, Planned } from './compress/engine'
 import { DEFAULT_COMPRESS, type CompressSettings } from './lib/compressPlan'
@@ -207,7 +208,8 @@ export const useApp = create<AppState>((set, get) => ({
   toast: null,
   lastSyncAt: null,
   error: null,
-  filters: { categoryId: null, albumId: null, type: 'all' },
+  // A tab opened on one person's photos (ui/PersonDialog) starts there.
+  filters: { categoryId: null, albumId: null, type: 'all', personId: ownPersonId() },
   viewerId: null,
   viewerFaces: null,
   selection: null,

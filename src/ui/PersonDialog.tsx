@@ -1,8 +1,10 @@
-import { CheckSquare, CircleHelp, Images, Loader2, Merge, Scissors, UserMinus, UserRound, UserX } from 'lucide-react'
+import { CircleHelp, Images, Loader2, Merge, Scissors, UserMinus, UserRound, UserX } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { assignFaces, mergePersons, namePerson, removeFaces, setCover, splitFaces } from '../faces/engine'
 import { useFormat } from '../i18n/format'
+import { ownPersonLink } from '../lib/publicLink'
+import { isNative } from '../native'
 import { useApp } from '../store'
 import { ConfirmDialog, Modal } from './Dialog'
 import { FaceImg } from './FaceImg'
@@ -25,7 +27,6 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
   const [helpOpen, setHelpOpen] = useState(false)
   if (!person) return null
 
-  const allSelected = person.faces.length > 0 && person.faces.every((f) => selected.has(f.id))
   const others = [...people.named, ...people.unnamed].filter((p) => p.id !== person.id)
   const label = (p: { name?: string; faces: unknown[] }) => p.name ?? t('faces.unnamedCount', { count: p.faces.length })
   const run = async (fn: () => Promise<unknown>) => {
@@ -47,6 +48,7 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
 
   return (
     <Modal wide closeButton title={person.name ?? t('faces.unnamed')} onClose={onClose}>
+      {!person.name && <p style={{ marginBlock: '0 10px' }}>{t('faces.sameQuestion', { count: person.mediaIds.size })}</p>}
       <form
         className="row"
         onSubmit={(e) => {
@@ -61,20 +63,27 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
             <option key={p.id} value={p.name} />
           ))}
         </datalist>
-        <button className="btn primary" type="submit" disabled={busy || !name.trim() || name.trim() === person.name}>
-          {busy && <Loader2 size={14} className="spin" />} {t('common.save')}
+        <button className="btn primary" type="submit" disabled={busy || !name.trim() || name.trim() === person.name} style={{ whiteSpace: 'normal' }}>
+          {busy && <Loader2 size={14} className="spin" />} {!person.name && name.trim() ? t('faces.yesItIs', { name: name.trim() }) : t('common.save')}
         </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setFilters({ personId: person.id, categoryId: null, albumId: null, provenance: null })
-            set({ sidebarOpen: false })
-            onClose()
-          }}
-        >
-          <Images size={16} /> {t('faces.seePhotos', { count: person.mediaIds.size })}
-        </button>
+        {isNative ? (
+          // The Android app has no tabs.
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setFilters({ personId: person.id, categoryId: null, albumId: null, provenance: null })
+              set({ sidebarOpen: false })
+              onClose()
+            }}
+          >
+            <Images size={16} /> {t('faces.seePhotos', { count: person.mediaIds.size })}
+          </button>
+        ) : (
+          <a className="btn" href={ownPersonLink(person.id)} target="_blank" rel="noopener">
+            <Images size={16} /> {t('faces.seePhotos', { count: person.mediaIds.size })}
+          </a>
+        )}
       </form>
 
       <div className="row" style={{ marginBlock: 10 }}>
@@ -94,13 +103,6 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
             </select>
           </label>
         )}
-        <button
-          className="btn ghost"
-          disabled={busy}
-          onClick={() => setSelected(allSelected ? new Set() : new Set(person.faces.map((f) => f.id)))}
-        >
-          <CheckSquare size={16} /> {allSelected ? t('select.none') : t('select.all')}
-        </button>
         <button className="btn ghost" aria-expanded={helpOpen} onClick={() => setHelpOpen((o) => !o)} title={t('nav.help')} aria-label={t('nav.help')}>
           <CircleHelp size={16} />
         </button>
@@ -123,6 +125,7 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
           onClose={() => setForgetOpen(false)}
         />
       )}
+      <p style={{ marginBlock: '0 8px' }}>{t('faces.wrongHint', { count: person.faces.length })}</p>
       <div className="face-grid">
         {person.faces.slice(0, shown).map((f) => (
           <label key={f.id} className={`face-pick ${selected.has(f.id) ? 'on' : ''}`}>

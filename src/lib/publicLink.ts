@@ -27,3 +27,12 @@ export function publicPersonId(search = location.search): string | null {
   const id = q.get('person') ?? q.get('photos') ?? ''
   return ID.test(id) ? id : null
 }
+
+/** The address that opens the user's own MyMedia on one person's photos (a new tab; not a share: `?person=` is). */
+export const ownPersonLink = (personId: string, origin = location.origin) => `${origin}/?who=${encodeURIComponent(personId)}`
+
+/** The person this tab was opened on (ownPersonLink), or null. */
+export function ownPersonId(search = typeof location === 'undefined' ? '' : location.search): string | null {
+  const id = new URLSearchParams(search).get('who') ?? ''
+  return /^[\w-]{1,100}$/.test(id) ? id : null
+}
