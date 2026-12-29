@@ -15,6 +15,7 @@ import { localDay } from '../lib/importDays'
 import type { WalkedFile } from '../lib/importPlan'
 import { sharpness, toGrey } from '../lib/sharpness'
 import { Modal } from './Dialog'
+import { isPicture } from '../lib/media'
 
 interface Props {
   /** "Import this folder into MyMedia": its photos and videos, as a chosen folder. */
@@ -140,7 +141,7 @@ export function DiskCleanDialog({ onImport, onClose }: Props) {
     setPhase('walk')
     try {
       const w = await walkFolder(dir, (_, n) => setWalked(n))
-      const media = w.files.filter((f) => f.type !== 'document')
+      const media = w.files.filter((f) => isPicture(f.type))
       setFiles(media)
       setTrash(await trashContent(dir))
       setDayTicks(new Set())

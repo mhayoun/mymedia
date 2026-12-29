@@ -2,6 +2,7 @@
 // with its folders, files and sizes; and how much Google Drive space and time importing it takes. Pure, tested.
 import { albumNameOf } from './cameraFolders'
 import { isContainer } from './folderNames'
+import type { MediaType } from './media'
 
 export interface WalkedFile {
   /** Folders from the chosen folder (not included) down to the file. */
@@ -10,7 +11,7 @@ export interface WalkedFile {
   size: number
   /** Its date on the disk (ms), when read. */
   modified?: number
-  type: 'photo' | 'video' | 'document'
+  type: MediaType
 }
 
 export interface PlanAlbum {

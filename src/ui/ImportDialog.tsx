@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, Check, CircleHelp, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Play, RefreshCw, X } from 'lucide-react'
+import { ArrowRight, Camera, Check, CircleHelp, Cloud, FileArchive, FileText, FolderOpen, ImagePlus, Loader2, Music, Play, RefreshCw, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractFiles, FacebookFormatError, isFacebookZip, readFacebookZip, type FacebookExport } from '../import/facebook'
@@ -12,7 +12,7 @@ import { fileSource, importSources, joinPath, sourceAlbums, sourceId, type Impor
 import { useFormat } from '../i18n/format'
 import { placementOf } from '../lib/tree'
 import { albumDirs } from '../lib/folderNames'
-import { DOC_EXT_MIME } from '../lib/media'
+import { AUDIO_EXT_MIME, DOC_EXT_MIME } from '../lib/media'
 import { auth } from '../auth/google'
 import { recordImport } from '../import/importTrack'
 import { useApp } from '../store'
@@ -209,7 +209,7 @@ function FilePreview({ item }: { item: ImportItem }) {
   }, [item])
   return (
     <span className="list-thumb" ref={ref}>
-      {url ? <img src={url} alt="" /> : item.type === 'video' ? <Play size={18} className="flip-rtl" style={{ margin: 11 }} /> : item.type === 'document' ? <FileText size={18} style={{ margin: 11 }} /> : null}
+      {url ? <img src={url} alt="" /> : item.type === 'video' ? <Play size={18} className="flip-rtl" style={{ margin: 11 }} /> : item.type === 'document' ? <FileText size={18} style={{ margin: 11 }} /> : item.type === 'audio' ? <Music size={18} style={{ margin: 11 }} /> : null}
     </span>
   )
 }
@@ -779,7 +779,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
             }}
           />
           <input ref={zipInput} type="file" multiple hidden accept=".zip,application/zip" onChange={(e) => void onZip(e.target.files ? [...e.target.files] : [])} />
-          <input ref={filesInput} type="file" multiple hidden accept={`image/*,video/*,.heic,.heif,.mov,.avi,.3gp,.3g2,${Object.keys(DOC_EXT_MIME).map((e) => `.${e}`).join(',')}`} onChange={(e) => onFiles(e.target.files)} />
+          <input ref={filesInput} type="file" multiple hidden accept={`image/*,video/*,audio/*,.heic,.heif,.mov,.avi,.3gp,.3g2,${Object.keys({ ...DOC_EXT_MIME, ...AUDIO_EXT_MIME }).map((e) => `.${e}`).join(',')}`} onChange={(e) => onFiles(e.target.files)} />
           <input
             ref={folderInput}
             type="file"

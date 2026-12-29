@@ -13,7 +13,7 @@ import { db, type MediaRecord } from '../db/db'
 import { createMediaFile, deleteFilePermanently, DriveError, ensureFolderPath } from '../drive/api'
 import { FILMED_KEY, isJpegMime, planCompression } from '../lib/compressPlan'
 import { exifDateTime, heicExif, jpegDimensions, jpegExif } from '../lib/jpeg'
-import { dateFromFileName, detectOrigin, DOC_EXT_MIME, localIso, mediaTypeOf, type MediaType } from '../lib/media'
+import { AUDIO_EXT_MIME, dateFromFileName, detectOrigin, DOC_EXT_MIME, localIso, mediaTypeOf, type MediaType } from '../lib/media'
 import { localHeaderFix, mp4CreationTime } from '../lib/mp4'
 import { app } from '../store'
 import type { FacebookPost } from './facebook'
@@ -62,6 +62,7 @@ const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
   mp4: 'video/mp4', mov: 'video/quicktime', avi: 'video/x-msvideo', '3gp': 'video/3gpp', '3g2': 'video/3gpp2',
   ...DOC_EXT_MIME,
+  ...AUDIO_EXT_MIME,
 }
 
 function mimeOf(file: File): string {

@@ -13,6 +13,7 @@ import { fileKey } from '../lib/diskSync'
 import type { WalkedFile } from '../lib/importPlan'
 import { libraryKeys } from '../sync/media'
 import { Modal } from './Dialog'
+import { isPicture } from '../lib/media'
 
 interface Props {
   root: FsDir
@@ -104,7 +105,7 @@ export function DiskDuplicatesDialog({ root, diskName, files, onDeleted, onClose
   // Photos and videos directly in each folder of the folder read (to choose which of two folders to keep).
   const inFolder = useMemo(() => {
     const n = new Map<string, number>()
-    for (const f of files) if (f.type !== 'document') n.set(f.dirs.join('/'), (n.get(f.dirs.join('/')) ?? 0) + 1)
+    for (const f of files) if (isPicture(f.type)) n.set(f.dirs.join('/'), (n.get(f.dirs.join('/')) ?? 0) + 1)
     return n
   }, [files])
   const countIn = (dirs: string[]) => inFolder.get(dirs.join('/')) ?? 0

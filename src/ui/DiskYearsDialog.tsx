@@ -20,6 +20,7 @@ import { clockMistake, filesWithYear, likelyYear, yearFolders, yearsTo, type Wro
 import type { WalkedFile } from '../lib/importPlan'
 import { LocalThumb } from './DiskDuplicatesDialog'
 import { Modal } from './Dialog'
+import { isPicture } from '../lib/media'
 
 interface Props {
   root: FsDir
@@ -106,7 +107,7 @@ export function DiskYearsDialog({ root, diskName, files, onClose }: Props) {
     for (const f of withWrong) {
       const recs = new Map<string, MediaRecord>()
       for (const w of f.wrong.filter(clockMistake))
-        for (const r of library.get(fileKey(w.file.name, w.file.size)) ?? []) if (r.type !== 'document' && yearsTo(r.takenAt, f.year) !== 0) recs.set(r.id, r)
+        for (const r of library.get(fileKey(w.file.name, w.file.size)) ?? []) if (isPicture(r.type) && yearsTo(r.takenAt, f.year) !== 0) recs.set(r.id, r)
       if (recs.size) m.set(f.dirs.join('/'), [...recs.values()])
     }
     return m

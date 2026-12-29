@@ -467,6 +467,7 @@ function pump() {
  * own (not from a pack). `otherWay`: not from Google's address (made from the original).
  */
 export async function reloadThumb(rec: MediaRecord, isWanted: () => boolean, order: () => number = () => 0, otherWay = false): Promise<string | null> {
+  if (rec.type === 'audio') return null // no picture: the cell shows its icon and name
   if (rec.type === 'document') return documentThumb(rec, true)
   const url = urls.get(rec.id)
   if (url) {
@@ -499,6 +500,7 @@ async function documentThumb(rec: MediaRecord, renew = false): Promise<string | 
 export function loadThumb(rec: MediaRecord, isWanted: () => boolean, order: () => number = () => 0): Promise<string | null> {
   const hit = cachedThumbUrl(rec.id)
   if (hit) return Promise.resolve(hit)
+  if (rec.type === 'audio') return Promise.resolve(null)
   if (rec.type === 'document') return documentThumb(rec)
   const pending = inflight.get(rec.id)
   if (pending) {
@@ -595,7 +597,7 @@ export function warmThumbs(all: MediaRecord[]): void {
     if (gen !== warmGen || !navigator.onLine) return
     const stored = await db().thumbs.bulkGet(recs.map((r) => r.id))
     const todo = recs.filter((r, i) => {
-      if (r.type === 'document') return false // shown from Google's address, nothing to prepare
+      if (r.type === 'audio' || r.type === 'document') return false // shown from Google's address, nothing to prepare
       const s = stored[i]
       return !(s && (s.version === thumbVersion(r) || s.version === r.modifiedTime))
     })

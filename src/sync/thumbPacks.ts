@@ -11,6 +11,7 @@ import { folderChain, isReservedFolderName, parsePendingAlbum, type FolderNode }
 import { app, withStep } from '../store'
 import { afterScreenThumbs, driveThumbnail, isFastConnection, isPhone, localPhotoPreview, thumbVersion } from './thumbs'
 import { videoFrameThumbnail } from './videoFrame'
+import { isPicture } from '../lib/media'
 
 export const PACKS_FOLDER = '_thumbs'
 const CHUNK = 60
@@ -110,7 +111,7 @@ async function packable(): Promise<MediaRecord[]> {
     }
     return r
   }
-  return (await d.media.toArray()).filter((m) => m.type !== 'document' && !parsePendingAlbum(m.folderId) && !isReserved(m.folderId))
+  return (await d.media.toArray()).filter((m) => isPicture(m.type) && !parsePendingAlbum(m.folderId) && !isReserved(m.folderId))
 }
 
 /** Learns which packs exist (one request); called after each load from Drive. */

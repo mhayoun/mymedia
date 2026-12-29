@@ -1,6 +1,6 @@
 // Pure helpers about media files: type detection, dates, origin.
 
-export type MediaType = 'photo' | 'video' | 'document'
+export type MediaType = 'photo' | 'video' | 'document' | 'audio'
 export type Origin = 'web' | 'whatsapp' | 'camera' | 'import' | 'unknown'
 
 export const ORIGINS: Origin[] = ['camera', 'whatsapp', 'web', 'import', 'unknown']
@@ -32,6 +32,21 @@ export const DOC_EXT_MIME: Record<string, string> = {
   rtf: 'application/rtf',
 }
 const DOC_MIME = new Set(Object.values(DOC_EXT_MIME))
+/** Sounds (a voice, a speech, WhatsApp's voice messages): kept and played, never analysed or compressed. */
+export const AUDIO_EXT_MIME: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  // WhatsApp's voice messages: Opus sound in an Ogg file.
+  opus: 'audio/ogg',
+  flac: 'audio/flac',
+}
+const AUDIO_MIME = new Set([...Object.values(AUDIO_EXT_MIME), 'audio/mp3', 'audio/x-m4a', 'audio/m4a', 'audio/x-wav', 'audio/vnd.wave', 'audio/opus', 'audio/x-flac'])
+
+/** A photo or a video: what has a picture to analyse, compress, turn or sort (not a document or a sound). */
+export const isPicture = (type: MediaType): boolean => type === 'photo' || type === 'video'
 
 export const FOLDER_MIME = 'application/vnd.google-apps.folder'
 
@@ -53,12 +68,14 @@ export function canPlayVideo(mimeType: string, name: string): boolean {
 /** Returns the media type of a supported file, or null for anything else. */
 export function mediaTypeOf(mimeType: string, name: string): MediaType | null {
   if (PHOTO_MIME.has(mimeType)) return 'photo'
-  if (VIDEO_MIME.has(mimeType)) return 'video'
-  // Drive sometimes reports HEIC/MOV as application/octet-stream.
+  // Drive sometimes reports HEIC/MOV as application/octet-stream, and an M4A may come as video/mp4.
   const ext = extension(name)
+  if (ext in AUDIO_EXT_MIME) return 'audio'
+  if (VIDEO_MIME.has(mimeType)) return 'video'
   if (PHOTO_EXT.has(ext)) return 'photo'
   if (VIDEO_EXT.has(ext)) return 'video'
   if (DOC_MIME.has(mimeType) || ext in DOC_EXT_MIME) return 'document'
+  if (AUDIO_MIME.has(mimeType)) return 'audio'
   return null
 }
 
@@ -71,6 +88,9 @@ export function parseExifDate(value: string | undefined): string | undefined {
   if (y === '0000') return undefined
   return validIso(`${y}-${mo}-${d}T${h}:${mi}:${s}`)
 }
+
+/** The type a sound is played as: by its name first (Drive's may be unknown to the browser). */
+export const audioMime = (mimeType: string, name: string): string => AUDIO_EXT_MIME[extension(name)] ?? mimeType
 
 /** Date embedded in automatic file names (WhatsApp, Pixel, Samsung, Android). */
 export function dateFromFileName(name: string): string | undefined {

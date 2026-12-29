@@ -138,6 +138,7 @@
     "typePhoto": "Photos",
     "typeVideo": "Vidéos",
     "typeDocument": "Documents",
+    "typeAudio": "Audio",
     "empty": "Aucun média ici pour le moment.",
     "emptyHint": "Appuyez sur <add>Ajouter</add> pour envoyer vos premiers documents, photos et vidéos.",
     "emptyHintDrive": "Vous pouvez aussi les mettre dans le dossier « {{name}} » de Google Drive, puis appuyer sur <load>Charger les nouveaux fichiers</load>.",
@@ -146,6 +147,7 @@
     "noAlbum": "Sans album",
     "video": "Vidéo",
     "document": "Document",
+    "audio": "Audio",
     "groupBy": "Regrouper",
     "viewYears": "Par année",
     "viewMonths": "Par mois",
@@ -210,6 +212,7 @@
     "downloading": "Téléchargement {{percent}}",
     "downloadTitle": "Télécharger",
     "cannotPlay": "Cette vidéo ne peut pas être lue dans ce navigateur.",
+    "cannotPlayAudio": "Ce fichier audio ne peut pas être lu dans ce navigateur.",
     "cannotShow": "Ce format de photo ne peut pas être affiché en pleine qualité dans ce navigateur.",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {{name}} » ?",
@@ -567,7 +570,7 @@
       },
       "files": {
         "title": "Médias (photos, vidéos, documents)",
-        "text": "Choisissez des photos, vidéos et documents sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date, directement dans le dossier choisi."
+        "text": "Choisissez des photos, vidéos, documents et fichiers audio (MP3, M4A, WAV…) sur cet appareil, une clé USB ou une carte SD. MyMedia les envoie dans Google Drive avec leur vraie date, directement dans le dossier choisi."
       },
       "folders": {
         "title": "Dossiers entiers (sur ordinateur)",
@@ -1371,7 +1374,8 @@
     "kind": {
       "photo": "Photos",
       "video": "Vidéos",
-      "document": "Documents"
+      "document": "Documents",
+      "audio": "Audio"
     }
   },
   "autoCategories": {

@@ -1,8 +1,9 @@
-import { Check, FileText, Loader2, Play, ZoomIn } from 'lucide-react'
+import { Check, FileText, Loader2, Music, Play, ZoomIn } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MediaRecord } from '../db/db'
 import { useFormat } from '../i18n/format'
+import { isPicture } from '../lib/media'
 import { useApp } from '../store'
 import { cachedThumbUrl, loadThumb, reloadThumb, screenOrder } from '../sync/thumbs'
 
@@ -30,9 +31,9 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
   const { t } = useTranslation()
   const fmt = useFormat()
   const bySize = useApp((s) => s.settings.sort === 'largest' || s.settings.sort === 'smallest')
-  // Sorted by name, the gallery shows each name (a document always shows its own).
-  const byName = useApp((s) => s.settings.sort === 'name') && !!eager && rec.type !== 'document'
-  const [url, setUrl] = useState<string | null | undefined>(() => cachedThumbUrl(rec.id))
+  // Sorted by name, the gallery shows each name (a document or a sound always shows its own).
+  const byName = useApp((s) => s.settings.sort === 'name') && !!eager && isPicture(rec.type)
+  const [url, setUrl] = useState<string | null | undefined>(() => (rec.type === 'audio' ? null : cachedThumbUrl(rec.id)))
   // The picture is drawn (until then a spinner turns over the cell).
   const [drawn, setDrawn] = useState(false)
   const mounted = useRef(true)
@@ -121,7 +122,7 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
         />
       ) : url === null ? (
         <span className="fallback">
-          <bdi>{rec.name}</bdi>
+          {rec.type === 'audio' ? <Music size={40} aria-hidden="true" /> : <bdi>{rec.name}</bdi>}
         </span>
       ) : null}
       {url !== null && !drawn && (
@@ -132,6 +133,11 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
       {rec.type === 'document' && (
         <span className="doc-name" aria-label={t('gallery.document')}>
           <FileText size={12} /> <bdi>{rec.name}</bdi>
+        </span>
+      )}
+      {rec.type === 'audio' && (
+        <span className="doc-name" aria-label={t('gallery.audio')}>
+          <Music size={12} /> <bdi>{rec.name}</bdi>
         </span>
       )}
       {byName && url !== null && (

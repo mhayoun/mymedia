@@ -140,6 +140,7 @@
     "typePhoto": "Photos",
     "typeVideo": "Videos",
     "typeDocument": "Documents",
+    "typeAudio": "Audio",
     "empty": "No media here yet.",
     "emptyHint": "Press <add>Add</add> to send your first documents, photos and videos.",
     "emptyHintDrive": "You can also put them in the \"{{name}}\" folder in Google Drive, then press <load>Load new files</load>.",
@@ -149,6 +150,7 @@
     "noAlbum": "Without album",
     "video": "Video",
     "document": "Document",
+    "audio": "Audio",
     "groupBy": "Group",
     "viewYears": "By year",
     "viewMonths": "By month",
@@ -213,6 +215,7 @@
     "downloading": "Downloading {{percent}}",
     "downloadTitle": "Download",
     "cannotPlay": "This video cannot be played in this browser.",
+    "cannotPlayAudio": "This audio file cannot be played in this browser.",
     "cannotShow": "This photo format cannot be shown in full quality in this browser.",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
@@ -570,7 +573,7 @@
       },
       "files": {
         "title": "Media (photos, videos, documents)",
-        "text": "Choose photos, videos and documents from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date, straight into the folder chosen."
+        "text": "Choose photos, videos, documents and audio files (MP3, M4A, WAV…) from this device, a USB stick or an SD card. MyMedia uploads them to Google Drive with their real date, straight into the folder chosen."
       },
       "folders": {
         "title": "Whole folders (computer only)",
@@ -1374,7 +1377,8 @@
     "kind": {
       "photo": "Photos",
       "video": "Videos",
-      "document": "Documents"
+      "document": "Documents",
+      "audio": "Audio"
     }
   },
   "autoCategories": {

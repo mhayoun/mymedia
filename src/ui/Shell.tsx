@@ -975,6 +975,7 @@ function Toolbar({ lib, people, count, size, onDialog, actions }: ToolbarProps) 
         <option value="photo">{t('gallery.typePhoto')}</option>
         <option value="video">{t('gallery.typeVideo')}</option>
         <option value="document">{t('gallery.typeDocument')}</option>
+        <option value="audio">{t('gallery.typeAudio')}</option>
       </select>
       <span className="result-count" title={t('gallery.count', { count })}>
         {t('gallery.count', { count })}

@@ -10,7 +10,7 @@ import { syncNow, toRecord } from '../sync/engine'
 import { markMetaDirty } from '../sync/metaStore'
 import { knownFiles } from './importer'
 
-const MEDIA = `(mimeType = '${FOLDER_MIME}' or mimeType contains 'image/' or mimeType contains 'video/' or ${Object.values(DOC_EXT_MIME).map((m) => `mimeType = '${m}'`).join(' or ')})`
+const MEDIA = `(mimeType = '${FOLDER_MIME}' or mimeType contains 'image/' or mimeType contains 'video/' or mimeType contains 'audio/' or ${Object.values(DOC_EXT_MIME).map((m) => `mimeType = '${m}'`).join(' or ')})`
 const FIELDS = 'id,name,mimeType,size,md5Checksum,createdTime,imageMediaMetadata(time),owners(emailAddress),ownedByMe'
 
 export const isFolder = (f: DriveFile) => f.mimeType === FOLDER_MIME

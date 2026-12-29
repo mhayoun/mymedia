@@ -1,7 +1,7 @@
 // Decides whether a media should be compressed, and estimates the result.
 // Pure: unit-tested.
 
-import { canPlayVideo, type MediaType, type Origin } from './media'
+import { canPlayVideo, type MediaType, type Origin, isPicture } from './media'
 
 export type KeepOriginal = 'version' | 'folder' | 'both'
 export type VideoQuality = 'low' | 'medium' | 'high'
@@ -137,7 +137,7 @@ export function videoEstimate(input: PlanInput, s: CompressSettings): number {
 }
 
 export function planCompression(input: PlanInput, s: CompressSettings, ctx: PlanContext): Plan {
-  if (input.type === 'document') return { ok: false, reason: 'format' }
+  if (!isPicture(input.type)) return { ok: false, reason: 'format' }
   if (input.appProperties?.mymedia_compressed) return { ok: false, reason: 'compressedByApp' }
   if (input.size < s.minSizeKB * 1024) return { ok: false, reason: 'tooSmall' }
   if (input.origin === 'whatsapp' || ALREADY_NAMES.test(input.name)) return { ok: false, reason: 'alreadyCompressed' }

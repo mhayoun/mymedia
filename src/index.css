@@ -259,6 +259,7 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .viewer .doc-stage { display: grid; justify-items: center; gap: 12px; max-block-size: 100vh; padding: 56px 12px 16px; color: #fff; }
 .viewer .doc-stage .doc-page { max-block-size: calc(100vh - 140px); background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / 0.5); }
 .cell .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font-size: 0.75rem; padding: 4px; text-align: center; word-break: break-all; }
+.doc-stage audio { inline-size: min(480px, calc(100vw - 32px)); }
 .empty { padding: 48px 20px; text-align: center; color: var(--text-2); }
 .empty p { font-size: 1.2rem; line-height: 2; max-inline-size: 32em; margin: 0 auto 16px; text-wrap: balance; }
 .empty .empty-title { font-size: 1.5rem; line-height: 1.4; font-weight: 600; color: var(--text); }
@@ -703,6 +704,7 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .pub-thumb { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--surface-2); cursor: pointer; overflow: hidden; border-radius: 4px; }
 .pub-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
 .pub-thumb:has(.doc-name) img { object-position: top; }
+.pub-thumb > svg:first-child { color: var(--text-2); }
 .pub-thumb .doc-name {
   position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; gap: 4px; align-items: center;
   background: rgb(0 0 0 / 0.6); color: #fff; font-size: 0.72rem; padding: 2px 6px; text-align: start;

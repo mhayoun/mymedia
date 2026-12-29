@@ -6,6 +6,7 @@ import type { MediaMeta } from '../lib/metadata'
 import { folderChain, isReservedFolderName, parsePendingAlbum, type FolderNode } from '../lib/tree'
 import { mediaVersion } from '../ml/indexStore'
 import { EMBED_DIM, type PackedSet } from '../ml/protocol'
+import { isPicture } from '../lib/media'
 
 export interface ClassifyData {
   rootId: string
@@ -22,8 +23,8 @@ export interface ClassifyData {
 export async function loadData(rootId: string): Promise<ClassifyData> {
   const d = db()
   const [media, folders, metas, embeddings] = await Promise.all([
-    // Documents are not learnt from, analysed or sorted.
-    d.media.filter((m) => m.type !== 'document').toArray(),
+    // Documents and sounds are not learnt from, analysed or sorted.
+    d.media.filter((m) => isPicture(m.type)).toArray(),
     d.folders.toArray(),
     d.meta.toArray(),
     d.embeddings.toArray(),

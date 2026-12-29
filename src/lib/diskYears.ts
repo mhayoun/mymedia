@@ -3,6 +3,7 @@
 // year. Pure, tested.
 
 import type { WalkedFile } from './importPlan'
+import { isPicture } from './media'
 
 const DAY = 24 * 3600 * 1000
 
@@ -31,10 +32,10 @@ export function folderYearOf(dirs: string[], now = new Date().getFullYear()): { 
   return null
 }
 
-/** The photos and videos that have a folder with a year (documents left out). */
+/** The photos and videos that have a folder with a year (documents and sounds left out). */
 export function filesWithYear(files: WalkedFile[], now = new Date().getFullYear()): { file: WalkedFile; folder: string[]; year: number }[] {
   return files.flatMap((file) => {
-    if (file.type === 'document') return []
+    if (!isPicture(file.type)) return []
     const f = folderYearOf(file.dirs, now)
     return f ? [{ file, folder: f.dirs, year: f.year }] : []
   })

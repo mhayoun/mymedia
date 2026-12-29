@@ -1,11 +1,11 @@
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Music, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { downloadBlob } from '../drive/api'
 import { originalOf, originalRevision } from '../import/diskBackup'
 import { useFormat } from '../i18n/format'
-import { canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin } from '../lib/media'
+import { audioMime, canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin, isPicture } from '../lib/media'
 import { ALBUM_SEPARATOR } from '../lib/tree'
 import { bytesBeforePlay, VIDEO_CHANNEL, type VideoProgress } from '../lib/videoBuffer'
 import { MAX_ZOOM } from '../lib/zoom'
@@ -148,7 +148,7 @@ export function Viewer({ ids, items }: Props) {
           )}
           <ShareButton key={item.rec.id} item={item} />
           {item.rec.type !== 'document' && <DownloadIconButton key={`dl:${item.rec.id}`} item={item} />}
-          {!readOnly && item.rec.type !== 'document' && (
+          {!readOnly && isPicture(item.rec.type) && (
             <>
               <button className="icon-btn" disabled={!!rotateBlocked} onClick={() => rotate(-1)} aria-label={t('rotate.left')} title={rotateBlocked ? t(rotateBlocked) : t('rotate.left')}>
                 <RotateCcw />
@@ -181,6 +181,8 @@ export function Viewer({ ids, items }: Props) {
         <div className={`turn ${pendingTurns % 2 ? 'sideways' : ''}`} style={{ '--turn': `${pendingTurns * 90}deg`, '--zoom': zoom.scale, '--zoom-x': `${zoom.x}px`, '--zoom-y': `${zoom.y}px` } as React.CSSProperties}>
           {item.rec.type === 'document' ? (
             <DocumentStage key={item.rec.id} item={item} />
+          ) : item.rec.type === 'audio' ? (
+            <AudioStage key={item.rec.id} item={item} />
           ) : item.rec.type === 'photo' ? (
             <PhotoStage key={`${item.rec.id}:${thumbVersion(item.rec)}`} item={item} turned={pendingTurns !== 0} />
           ) : (
@@ -368,6 +370,77 @@ function DocumentStage({ item }: { item: LibraryItem }) {
       <a className="btn primary" href={open} target="_blank" rel="noreferrer">
         <ExternalLink size={16} /> {t('viewer.openDocument')}
       </a>
+    </div>
+  )
+}
+
+/** A sound: streamed like a video; downloaded whole where that is not possible. */
+function AudioStage({ item }: { item: LibraryItem }) {
+  const { t } = useTranslation()
+  const fmt = useFormat()
+  const { rec } = item
+  const type = audioMime(rec.mimeType, rec.name)
+  const [src, setSrc] = useState<string | null>(null)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+  const blobUrl = useRef<string | null>(null)
+  const abort = useRef<AbortController | null>(null)
+
+  const download = useCallback(async () => {
+    const ctrl = (abort.current = new AbortController())
+    setSrc(null)
+    setProgress(0)
+    try {
+      const blob = await downloadBlob(rec.id, setProgress, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      blobUrl.current = URL.createObjectURL(new Blob([blob], { type }))
+      setSrc(blobUrl.current)
+    } catch {
+      if (!ctrl.signal.aborted) setFailed(true)
+    } finally {
+      setProgress(null)
+    }
+  }, [rec.id, type])
+
+  useEffect(() => {
+    let live = true
+    void streamUrl({ ...rec, mimeType: type })
+      .catch(() => null)
+      .then((url) => {
+        if (!live) return
+        if (url) setSrc(url)
+        else void download()
+      })
+    return () => {
+      live = false
+      abort.current?.abort()
+      if (blobUrl.current) URL.revokeObjectURL(blobUrl.current)
+      blobUrl.current = null
+      // Closed or another media: the service worker stops downloading this one.
+      const c = new BroadcastChannel(VIDEO_CHANNEL)
+      c.postMessage({ stop: rec.id })
+      c.close()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rec.id])
+
+  return (
+    <div className="doc-stage">
+      <Music size={96} aria-hidden="true" />
+      <bdi>{rec.name}</bdi>
+      {src && !failed && (
+        // Streaming refused (e.g. token being renewed): downloaded instead; then not a sound this browser plays.
+        <audio src={src} controls autoPlay onError={() => (blobUrl.current ? setFailed(true) : void download())} />
+      )}
+      {progress !== null && <span>{t('viewer.downloading', { percent: fmt.percent(progress) })}</span>}
+      {failed && (
+        <>
+          <span>{t('viewer.cannotPlayAudio')}</span>
+          <a className="btn primary" href={rec.webViewLink ?? `https://drive.google.com/file/d/${rec.id}/view`} target="_blank" rel="noreferrer">
+            <ExternalLink size={16} /> {t('viewer.openInDrive')}
+          </a>
+        </>
+      )}
     </div>
   )
 }
@@ -945,7 +1018,7 @@ function InfoEdit({ item }: { item: LibraryItem }) {
   }
   return (
     <>
-      {!rec.appProperties?.mymedia_compressed && rec.type !== 'document' && (
+      {!rec.appProperties?.mymedia_compressed && isPicture(rec.type) && (
         <button className="btn" style={{ marginBlockEnd: 12 }} onClick={() => setCompressOpen(true)}>
           {t('compress.button')}
         </button>

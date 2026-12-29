@@ -9,6 +9,7 @@ import { buildProvenance, provenanceKeys, type Provenance } from '../lib/provena
 import { inPeriod } from '../lib/periods'
 import { compressionState, matchesQuery, searchText } from '../lib/search'
 import { useApp, type Filters, type SortMode } from '../store'
+import { isPicture } from '../lib/media'
 
 export const UNFILED = '__unfiled'
 /** Media waiting at the root or directly in a category that has albums. */
@@ -110,8 +111,8 @@ export function useLibrary(): Library {
     const categoriesWithAlbums = new Set(categories.filter((c) => c.children.length > 0).map((c) => c.id))
     const toClassify = items.filter(
       (i) =>
-        // Documents are never sorted by MyMedia: they stay where they are put.
-        i.rec.type !== 'document' &&
+        // Documents and sounds are never sorted by MyMedia: they stay where they are put.
+        isPicture(i.rec.type) &&
         !i.meta?.keepHere &&
         (i.rec.folderId === rootId ||
           categoriesWithAlbums.has(i.rec.folderId) ||

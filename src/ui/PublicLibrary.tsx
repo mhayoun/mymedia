@@ -2,12 +2,12 @@
 // signing in. Drive gives the files of a folder set to "anyone with the link" to MyMedia Free's API key
 // (no account, so no place among the full door's 100). Read-only: albums, photos, videos, dates.
 
-import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, FileText, Folder, Loader2, MessageCircle, Play, Share2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, FileText, Folder, Loader2, MessageCircle, Music, Play, Share2, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { loadConfig } from '../config'
 import { useFormat } from '../i18n/format'
-import { FOLDER_MIME, mediaTypeOf } from '../lib/media'
+import { FOLDER_MIME, mediaTypeOf, type MediaType } from '../lib/media'
 import { LanguageSwitch } from './SignIn'
 
 const API = 'https://www.googleapis.com/drive/v3'
@@ -54,8 +54,9 @@ const isFolder = (f: PubFile) => f.mimeType === FOLDER_MIME
 const isMedia = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) !== null
 const isDocument = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) === 'document'
 const isVideo = (f: PubFile) => f.mimeType.startsWith('video/')
-type Kind = 'photo' | 'video' | 'document'
-const KINDS: Kind[] = ['photo', 'video', 'document']
+const isAudio = (f: PubFile) => mediaTypeOf(f.mimeType, f.name) === 'audio'
+type Kind = MediaType
+const KINDS: Kind[] = ['photo', 'video', 'document', 'audio']
 const kindOf = (f: PubFile): Kind => mediaTypeOf(f.mimeType, f.name) ?? 'photo'
 
 // By year is the default; a new key so the choices made before it was ("All" by default) don't keep it away.
@@ -422,11 +423,11 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   }
   const thumb = (f: PubFile, i: number) => (
     <button key={f.id} className="pub-thumb" onClick={() => setOpen(i)} title={fmt.date(takenAt(f) || undefined)}>
-      <img loading="lazy" src={sized(f, 400)} alt={f.name} referrerPolicy="no-referrer" />
+      {isAudio(f) ? <Music size={40} aria-hidden="true" /> : <img loading="lazy" src={sized(f, 400)} alt={f.name} referrerPolicy="no-referrer" />}
       {isVideo(f) && <Play className="pub-play" size={22} />}
-      {isDocument(f) && (
+      {(isDocument(f) || isAudio(f)) && (
         <span className="doc-name">
-          <FileText size={12} /> <bdi>{f.name}</bdi>
+          {isAudio(f) ? <Music size={12} /> : <FileText size={12} />} <bdi>{f.name}</bdi>
         </span>
       )}
     </button>
@@ -546,6 +547,11 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
               <a className="btn primary" href={`https://drive.google.com/file/d/${shown.id}/view`} target="_blank" rel="noreferrer">
                 <ExternalLink size={16} /> {t('viewer.openDocument')}
               </a>
+            </div>
+          ) : isAudio(shown) ? (
+            <div className="doc-stage">
+              <Music size={96} aria-hidden="true" />
+              <audio key={shown.id} src={`${API}/files/${shown.id}?alt=media&key=${encodeURIComponent(key)}`} controls autoPlay />
             </div>
           ) : isVideo(shown) ? (
             <video key={shown.id} src={`${API}/files/${shown.id}?alt=media&key=${encodeURIComponent(key)}`} controls autoPlay playsInline />

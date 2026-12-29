@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planChanges } from './changes'
-import { canPlayVideo, dateFromFileName, detectOrigin, mediaTypeOf, parseExifDate, sizedThumbnailLink } from './media'
+import { audioMime, canPlayVideo, dateFromFileName, detectOrigin, mediaTypeOf, parseExifDate, sizedThumbnailLink } from './media'
 import { emptyMetaFile, isMassRemoval, mergeMetaFiles, parseMetaFile, type MediaMeta } from './metadata'
 import { placementOf, subtreeIds, type FolderNode } from './tree'
 import { speedLevel, toMbps } from './speed'
@@ -16,6 +16,17 @@ describe('media', () => {
     expect(mediaTypeOf('application/octet-stream', 'scan.DOCX')).toBe('document')
     expect(mediaTypeOf('application/json', 'mymedia.json')).toBeNull()
     expect(mediaTypeOf('text/plain', 'notes.txt')).toBeNull()
+  })
+
+  it('sounds are audio, whatever type is reported', () => {
+    expect(mediaTypeOf('audio/mpeg', 'grandpa.mp3')).toBe('audio')
+    expect(mediaTypeOf('application/octet-stream', 'PTT-20260105-WA0001.opus')).toBe('audio')
+    expect(mediaTypeOf('video/mp4', 'Recording.m4a')).toBe('audio')
+    expect(mediaTypeOf('audio/x-m4a', 'no extension')).toBe('audio')
+    expect(mediaTypeOf('audio/mp4', 'film.mp4')).toBe('video')
+    expect(mediaTypeOf('audio/midi', 'song.mid')).toBeNull()
+    expect(audioMime('application/octet-stream', 'a.OPUS')).toBe('audio/ogg')
+    expect(audioMime('audio/x-m4a', 'no extension')).toBe('audio/x-m4a')
   })
 
   it('AVI is a video the browser does not play', () => {
