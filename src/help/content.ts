@@ -128,6 +128,7 @@ const fr: HelpContent = {
         'Doublons (menu de gauche) : les photos qui se ressemblent, par groupes. La plus grande est gardée, les autres sont cochées ; « Corbeille » les met dans la corbeille de Drive (récupérables 30 jours), « Pas des doublons » ne propose plus le groupe. Le curseur règle la ressemblance (95 % par défaut). Seules les photos déjà analysées sont comparées.',
         'Photos floues (menu de gauche) : les photos où rien n’est net, la plus floue en premier. Un oiseau net sur un fond flou n’est pas compté comme flou. Le curseur Sévérité en montre plus ou moins ; « Pas floue » retire une photo de la liste.',
         'Dans une partie seulement : choisissez d’abord un album, une catégorie, une provenance ou une personne, puis Doublons ou Photos floues ; seules ses photos sont regardées (un doublon dont l’autre copie est ailleurs est montré aussi, avec son album). « Tous les médias » en haut élargit à toute la bibliothèque.',
+        'Changer la date : dans une photo, le crayon à côté de la date ; pour plusieurs, sélectionnez-les puis « Changer la date ». Mettez une date pour toutes (sans heure, chacune garde la sienne) ou décalez-les (par exemple -2 heures si l’horloge de l’appareil était fausse). « Remettre la date d’origine » annule. Le fichier lui-même n’est pas modifié : Google Photos et Drive gardent l’ancienne date.',
       ],
     },
     {
@@ -143,7 +144,7 @@ const fr: HelpContent = {
         'Menu ☰ → Transfert vers un autre compte (ou Compte, votre photo en haut à droite) : choisissez une catégorie ou un album (par exemple ציפורים) et l’adresse Gmail, puis Envoyer.',
         'Par années : choisissez « Des années » et cochez par exemple 2019. Les photos prises en 2019 partent, où qu’elles soient : chez l’autre compte, chacune arrive dans sa catégorie et son album (créés s’il ne les a pas), qui ne contiennent que 2019. En « Donner », vos albums gardent les autres années ; en attendant l’acceptation, les photos données sont regroupées chez vous dans un dossier « 2019 → adresse ».',
         'L’autre compte ouvre MyMedia, menu ☰ → Transfert vers un autre compte, et clique sur Accepter. Le dossier arrive au même endroit dans son MyMedia, avec espèces, textes, dates et personnes.',
-        'Rien n’est copié ni renvoyé : les photos changent seulement de propriétaire. Après l’acceptation, la place est libérée sur le premier compte.',
+        '« Copier » (choisi au départ) : l’autre compte reçoit sa propre copie et vous gardez tout ; les photos prennent de la place sur les deux comptes. « Donner » : les photos changent de propriétaire et quittent votre MyMedia ; après l’acceptation, la place est libérée sur le premier compte.',
         'Seuls vos propres fichiers peuvent être donnés ; MyMedia indique ceux qui appartiennent à un autre compte.',
       ],
     },
@@ -161,8 +162,7 @@ const fr: HelpContent = {
     {
       title: 'MyMedia Pro',
       items: [
-        'La version gratuite fait l’essentiel, y compris les doublons, les photos floues et le partage par un lien (toute personne qui a le lien voit votre MyMedia, sans compte). Pro ajoute : l’accès complet à Google Drive (les photos ajoutées hors MyMedia, l’import depuis d’autres dossiers, les MyMedia partagés avec vous), le partage avec des personnes choisies par leur adresse Gmail (elles aussi doivent avoir Pro), l’envoi et la réception d’un transfert vers un autre compte, et le changement de date des photos.',
-        'Changer la date (Pro) : dans une photo, le crayon à côté de la date ; pour plusieurs, sélectionnez-les puis « Changer la date ». Mettez une date pour toutes (sans heure, chacune garde la sienne) ou décalez-les (par exemple -2 heures si l’horloge de l’appareil était fausse). « Remettre la date d’origine » annule. Le fichier lui-même n’est pas modifié : Google Photos et Drive gardent l’ancienne date.',
+        'La version gratuite fait l’essentiel, y compris les doublons, les photos floues et le partage par un lien (toute personne qui a le lien voit votre MyMedia, sans compte). Pro ajoute : l’accès complet à Google Drive (les photos ajoutées hors MyMedia, l’import des fichiers que d’autres comptes ont partagés avec vous, les MyMedia partagés avec vous), le partage avec des personnes choisies par leur adresse Gmail (elles aussi doivent avoir Pro), et l’envoi et la réception d’un transfert vers un autre compte. Importer vos propres photos depuis Google Drive et changer la date des photos sont gratuits.',
         'Menu ☰ → MyMedia Pro : 1 an pour 36 ₪ (3 ₪ par mois, payés en une fois, sans renouvellement automatique) ou à vie pour 50 ₪. Le paiement se fait sur la page de PayPal, qui vous ramène dans MyMedia.',
         'Pro est lié à votre compte Google : il marche sur le site et dans l’appli Android, sur tous vos appareils.',
       ],
@@ -296,6 +296,7 @@ const en: HelpContent = {
         'Duplicates (left menu): photos that look alike, in groups. The largest is kept, the others are ticked; « Bin » moves them to Drive\'s bin (can be restored for 30 days), « Not duplicates » stops showing the group. The slider sets the resemblance (95 % by default). Only photos already analysed are compared.',
         'Blurred photos (left menu): photos where nothing is sharp, most blurred first. A sharp bird on a blurred background does not count as blurred. The Severity slider shows more or fewer; « Not blurred » removes a photo from the list.',
         'Only part of the library: first choose an album, a category, a provenance or a person, then Duplicates or Blurred photos; only its photos are looked at (a duplicate whose other copy is elsewhere is shown too, with its album). « All media » at the top widens it to the whole library.',
+        'Change the date: in a photo, the pencil next to the date; for several, select them then "Change the date". Set one date for all (without a time, each keeps its own) or shift them (for example -2 hours if the camera clock was wrong). "Back to the original date" undoes it. The file itself is not changed: Google Photos and Drive keep the old date.',
       ],
     },
     {
@@ -311,7 +312,7 @@ const en: HelpContent = {
         'Menu ☰ → Transfer to another account (or Account, your photo at the top right): choose a category or an album (e.g. ציפורים) and the Gmail address, then Send.',
         'By years: choose "Years" and tick, for example, 2019. The photos taken in 2019 go, wherever they are: on the other account each lands in its category and album (created if missing), which hold only 2019. With "Give", your albums keep the other years; until it is accepted, the photos given are gathered on your side in a folder "2019 → address".',
         'The other account opens MyMedia, menu ☰ → Transfer to another account, and clicks Accept. The folder lands at the same place in their MyMedia, with species, texts, dates and people.',
-        'Nothing is copied or uploaded again: only the owner changes. Once accepted, the space is freed on the first account.',
+        '"Copy" (chosen at first): the other account gets its own copy and you keep everything; the photos take space on both accounts. "Give": the photos change owner and leave your MyMedia; once accepted, the space is freed on the first account.',
         'Only your own files can be given; MyMedia tells which ones belong to another account.',
       ],
     },
@@ -329,8 +330,7 @@ const en: HelpContent = {
     {
       title: 'MyMedia Pro',
       items: [
-        'The free version does the essentials, including duplicates, blurry photos and sharing by a link (anyone with the link sees your MyMedia, without an account). Pro adds: full access to Google Drive (photos added outside MyMedia, import from other folders, the MyMedia shared with you), sharing with chosen people by their Gmail address (they need Pro too), sending and receiving a transfer to another account, and changing the date of photos.',
-        'Change the date (Pro): in a photo, the pencil next to the date; for several, select them then "Change the date". Set one date for all (without a time, each keeps its own) or shift them (for example -2 hours if the camera clock was wrong). "Back to the original date" undoes it. The file itself is not changed: Google Photos and Drive keep the old date.',
+        'The free version does the essentials, including duplicates, blurry photos and sharing by a link (anyone with the link sees your MyMedia, without an account). Pro adds: full access to Google Drive (photos added outside MyMedia, import of the files other accounts shared with you, the MyMedia shared with you), sharing with chosen people by their Gmail address (they need Pro too), and sending and receiving a transfer to another account. Importing your own photos from Google Drive and changing the date of photos are free.',
         'Menu ☰ → MyMedia Pro: 1 year for ₪36 (₪3 a month, paid at once, no automatic renewal) or for life for ₪50. You pay on PayPal’s page, which brings you back to MyMedia.',
         'Pro is bound to your Google account: it works on the website and in the Android app, on all your devices.',
       ],
@@ -464,6 +464,7 @@ const he: HelpContent = {
         'כפילויות (בתפריט הצד): תמונות דומות, בקבוצות. הגדולה ביותר נשמרת והאחרות מסומנות; « לפח » מעביר אותן לפח של Drive (אפשר לשחזר במשך 30 יום), « לא כפילויות » מפסיק להציג את הקבוצה. הסרגל קובע את רמת הדמיון (95% כברירת מחדל). רק תמונות שכבר נותחו מושוות.',
         'תמונות מטושטשות (בתפריט הצד): תמונות שאין בהן שום דבר חד, המטושטשת ביותר ראשונה. ציפור חדה על רקע מטושטש לא נחשבת מטושטשת. סרגל החומרה מציג יותר או פחות; « לא מטושטשת » מוציא תמונה מהרשימה.',
         'רק בחלק מהספרייה: בחרו קודם אלבום, קטגוריה, מקור או אדם, ואז כפילויות או תמונות מטושטשות; רק התמונות שלו נבדקות (כפילות שהעותק השני שלה נמצא במקום אחר מוצגת גם היא, עם האלבום שלה). « כל המדיה » למעלה מרחיב לכל הספרייה.',
+        'שינוי התאריך: בתמונה, העיפרון ליד התאריך; לכמה תמונות, בוחרים אותן ואז „שינוי התאריך”. קובעים תאריך אחד לכולן (בלי שעה, כל אחת שומרת את שלה) או מזיזים אותן (למשל ‎-2 שעות אם השעון של המצלמה היה שגוי). „חזרה לתאריך המקורי” מבטל. הקובץ עצמו לא משתנה: Google Photos ו-Drive שומרים את התאריך הישן.',
       ],
     },
     {
@@ -479,7 +480,7 @@ const he: HelpContent = {
         'תפריט ☰ ← העברה לחשבון אחר (או חשבון, התמונה שלכם למעלה): בוחרים קטגוריה או אלבום (למשל ציפורים) ואת כתובת ה-Gmail, ואז שליחה.',
         'לפי שנים: בוחרים „שנים” ומסמנים למשל 2019. התמונות שצולמו ב-2019 נשלחות, איפה שהן: בחשבון השני כל אחת מגיעה לקטגוריה ולאלבום שלה (נוצרים אם חסרים), שמכילים רק את 2019. ב„מסירה” האלבומים שלך שומרים את שאר השנים; עד הקבלה, התמונות הנמסרות מקובצות אצלך בתיקייה „2019 → כתובת”.',
         'החשבון השני פותח את MyMedia, תפריט ☰ ← העברה לחשבון אחר, ולוחץ לקבל. התיקייה מגיעה לאותו מקום ב-MyMedia שלו, עם המינים, הטקסטים, התאריכים והאנשים.',
-        'שום דבר לא מועתק ולא מועלה מחדש: רק הבעלים משתנה. אחרי הקבלה, המקום מתפנה בחשבון הראשון.',
+        '„העתקה” (הבחירה ההתחלתית): החשבון השני מקבל עותק משלו והכול נשאר אצלך; התמונות תופסות מקום בשני החשבונות. „מסירה”: הבעלים של התמונות משתנה והן יוצאות מה-MyMedia שלך; אחרי הקבלה, המקום מתפנה בחשבון הראשון.',
         'אפשר למסור רק קבצים שלך; MyMedia מציינת אילו שייכים לחשבון אחר.',
       ],
     },
@@ -497,8 +498,7 @@ const he: HelpContent = {
     {
       title: 'MyMedia Pro',
       items: [
-        'הגרסה החינמית עושה את העיקר, כולל כפילויות, תמונות מטושטשות ושיתוף בקישור (כל מי שיש לו את הקישור רואה את ה-MyMedia שלך, בלי חשבון). Pro מוסיף: גישה מלאה ל-Google Drive (תמונות שנוספו מחוץ ל-MyMedia, ייבוא מתיקיות אחרות, ספריות MyMedia ששותפו איתך), שיתוף עם אנשים נבחרים לפי כתובת Gmail (גם להם נדרש Pro), שליחה וקבלה של העברה לחשבון אחר, ושינוי התאריך של תמונות.',
-        'שינוי התאריך (Pro): בתמונה, העיפרון ליד התאריך; לכמה תמונות, בוחרים אותן ואז „שינוי התאריך”. קובעים תאריך אחד לכולן (בלי שעה, כל אחת שומרת את שלה) או מזיזים אותן (למשל ‎-2 שעות אם השעון של המצלמה היה שגוי). „חזרה לתאריך המקורי” מבטל. הקובץ עצמו לא משתנה: Google Photos ו-Drive שומרים את התאריך הישן.',
+        'הגרסה החינמית עושה את העיקר, כולל כפילויות, תמונות מטושטשות ושיתוף בקישור (כל מי שיש לו את הקישור רואה את ה-MyMedia שלך, בלי חשבון). Pro מוסיף: גישה מלאה ל-Google Drive (תמונות שנוספו מחוץ ל-MyMedia, ייבוא קבצים שחשבונות אחרים שיתפו איתך, ספריות MyMedia ששותפו איתך), שיתוף עם אנשים נבחרים לפי כתובת Gmail (גם להם נדרש Pro), ושליחה וקבלה של העברה לחשבון אחר. ייבוא התמונות שלך מ-Google Drive ושינוי התאריך של תמונות הם בחינם.',
         'תפריט ☰ ← MyMedia Pro: שנה ב-36 ₪ (3 ₪ לחודש, בתשלום אחד, ללא חידוש אוטומטי) או לכל החיים ב-50 ₪. התשלום בדף של PayPal, שמחזיר אותך ל-MyMedia.',
         'Pro מקושר לחשבון Google שלך: הוא עובד באתר ובאפליקציית Android, בכל המכשירים שלך.',
       ],

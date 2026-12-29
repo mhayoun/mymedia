@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { HELP } from '../help/content'
 import { useApp } from '../store'
@@ -9,7 +9,7 @@ function lead(text: string): [string, string] {
   return m && m[1].length < 90 ? [m[1], m[2]] : ['', text]
 }
 
-/** In-app help, in the interface language. */
+/** In-app help, in the interface language: one line per section, which opens on its text. */
 export function HelpPanel() {
   const { t } = useTranslation()
   const language = useApp((s) => s.settings.language)
@@ -28,8 +28,11 @@ export function HelpPanel() {
         </header>
         <p className="help-tagline">{help.tagline}</p>
         {help.sections.map((s) => (
-          <section key={s.title}>
-            <h3>{s.title}</h3>
+          <details key={s.title}>
+            <summary>
+              <h3>{s.title}</h3>
+              <ChevronDown size={18} aria-hidden />
+            </summary>
             {s.intro && <p>{s.intro}</p>}
             <ul>
               {s.items?.map((item) => {
@@ -42,7 +45,7 @@ export function HelpPanel() {
                 )
               })}
             </ul>
-          </section>
+          </details>
         ))}
       </aside>
     </>

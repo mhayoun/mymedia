@@ -572,6 +572,13 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .drawer.help { inline-size: min(560px, 100%); }
 .drawer.help ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
 .drawer.help li { line-height: 1.5; }
+.drawer.help details { border-block-end: 1px solid var(--border); }
+.drawer.help details[open] { padding-block-end: 14px; }
+.drawer.help summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; cursor: pointer; list-style: none; }
+.drawer.help summary::-webkit-details-marker { display: none; }
+.drawer.help summary h3 { margin: 0; }
+.drawer.help summary svg { flex: none; color: var(--text-2); transition: transform 0.15s; }
+.drawer.help details[open] > summary svg { transform: rotate(180deg); }
 .help-tagline { font-size: 1.05rem; color: var(--text-2); margin-block: 0 8px; }
 
 /* ---------- To classify / Auto, Albums view ---------- */
