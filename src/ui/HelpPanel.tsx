@@ -24,7 +24,20 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** In-app help, in the interface language: one line per section, then one per line of the ☰ menu. */
+/** The points of a section, each with its first words in bold. */
+function Items({ items }: { items?: string[] }) {
+  return items?.map((item) => {
+    const [bold, rest] = lead(item)
+    return (
+      <li key={item}>
+        {bold && <strong>{bold} </strong>}
+        {rest}
+      </li>
+    )
+  })
+}
+
+/** In-app help, in the interface language: one line per section, one per scenario, then one per line of the ☰ menu. */
 export function HelpPanel() {
   const { t } = useTranslation()
   const language = useApp((s) => s.settings.language)
@@ -46,16 +59,18 @@ export function HelpPanel() {
           <Fold key={s.title} title={s.title}>
             {s.intro && <p>{s.intro}</p>}
             <ul>
-              {s.items?.map((item) => {
-                const [bold, rest] = lead(item)
-                return (
-                  <li key={item}>
-                    {bold && <strong>{bold} </strong>}
-                    {rest}
-                  </li>
-                )
-              })}
+              <Items items={s.items} />
             </ul>
+          </Fold>
+        ))}
+        <h2 className="help-menu-title">{help.scenarios.title}</h2>
+        <p className="help-menu-intro">{help.scenarios.intro}</p>
+        {help.scenarios.items.map((s) => (
+          <Fold key={s.title} title={s.title}>
+            {s.intro && <p>{s.intro}</p>}
+            <ol>
+              <Items items={s.items} />
+            </ol>
           </Fold>
         ))}
         <h2 className="help-menu-title">{help.menu.title}</h2>

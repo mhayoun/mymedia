@@ -12,6 +12,8 @@ export interface HelpContent {
   title: string
   tagline: string
   sections: HelpSection[]
+  /** What to do in a given situation: each has its steps, in order. */
+  scenarios: { title: string; intro: string; items: HelpSection[] }
   /** The lines of the ☰ menu, in its order: "Name of the line: what it does". Each is a line of the help, after the sections. */
   menu: { title: string; intro: string; items: string[] }
 }
@@ -188,6 +190,25 @@ const fr: HelpContent = {
       ],
     },
   ],
+  scenarios: {
+    title: 'Scénarios : que faire dans mon cas ?',
+    intro: 'Choisissez la situation qui ressemble à la vôtre et suivez les étapes.',
+    items: [
+      {
+        title: 'J’ai des milliers de photos de famille à classer',
+        intro: 'La meilleure solution : ranger d’abord vos médias par année et par événement sur l’ordinateur, puis donner le tout à MyMedia. Commencez par une seule année.',
+        items: [
+          'Retrouvez vos photos : regardez dans chacun des dossiers où elles se trouvent (ordinateur, disque externe, clé USB, copies du téléphone).',
+          'Trouvez l’année : affichez les fichiers en liste et triez-les par « Date de modification ». C’est la dernière fois que le contenu du fichier a changé, donc en général le jour de la photo, et elle est en général conservée lors d’une copie. Si elle paraît fausse (photo retouchée ou téléchargée), regardez la « Date de prise de vue » dans les propriétés du fichier.',
+          'Créez un dossier par année : par exemple « media_2015 ».',
+          'Regroupez les photos par thème : dans le dossier de l’année, un dossier par événement, avec l’année au début du nom. Par exemple, dans « media_2015 » : « 2015_anniversaire_Tom », « 2015_voyage_Nice », « 2015_zoo_Vincennes ».',
+          'Donnez le dossier à MyMedia : sur un ordinateur, menu ☰ → « Suggestion d\'arborescence » → « Choisir le dossier à analyser », puis choisissez « media_2015 ». MyMedia propose des catégories d’après les noms (anniversaire, voyage…) ; vous corrigez si besoin.',
+          'Importez : chaque dossier d’événement devient un album. Les photos déjà présentes dans MyMedia sont repérées, et vos fichiers restent sur l’ordinateur.',
+          'Vérifiez le résultat, puis faites pareil avec l’année suivante : 2016, 2017… Vous avancez à votre rythme.',
+        ],
+      },
+    ],
+  },
   menu: {
     title: 'Le menu ☰, ligne par ligne',
     intro: 'Certaines lignes n’apparaissent que s’il y a quelque chose à montrer. Le nombre à droite compte les photos et vidéos.',
@@ -388,6 +409,25 @@ const en: HelpContent = {
       ],
     },
   ],
+  scenarios: {
+    title: 'Scenarios: what should I do in my case?',
+    intro: 'Choose the situation that looks like yours and follow the steps.',
+    items: [
+      {
+        title: 'I have thousands of family photos to sort',
+        intro: 'The best way: first put your media in order by year and by event on the computer, then give it all to MyMedia. Start with a single year.',
+        items: [
+          'Find your photos: look in each of the folders where they are (computer, external disk, USB stick, copies of the phone).',
+          'Find the year: show the files as a list and sort them by “Date modified”. It is the last time the content of the file changed, so usually the day of the photo, and it is usually kept when the file is copied. If it looks wrong (a photo edited or downloaded), look at “Date taken” in the file’s properties.',
+          'Make one folder per year: for example “media_2015”.',
+          'Group the photos by theme: in the year’s folder, one folder per event, with the year at the start of its name. For example, in “media_2015”: “2015_birthday_Tom”, “2015_trip_Nice”, “2015_zoo_Vincennes”.',
+          'Give the folder to MyMedia: on a computer, ☰ menu → “Tree suggestion” → “Choose the folder to analyse”, then choose “media_2015”. MyMedia suggests categories from the names (birthday, trip…); you correct them if needed.',
+          'Import: each event folder becomes an album. Photos already in MyMedia are spotted, and your files stay on the computer.',
+          'Check the result, then do the same with the next year: 2016, 2017… You go at your own pace.',
+        ],
+      },
+    ],
+  },
   menu: {
     title: 'The ☰ menu, line by line',
     intro: 'Some lines only appear when there is something to show. The number on the right counts the photos and videos.',
@@ -588,6 +628,25 @@ const he: HelpContent = {
       ],
     },
   ],
+  scenarios: {
+    title: 'תרחישים: מה לעשות במקרה שלי?',
+    intro: 'בחרו את המצב שדומה לשלכם ופעלו לפי השלבים.',
+    items: [
+      {
+        title: 'יש לי אלפי תמונות משפחתיות לסדר',
+        intro: 'הפתרון הטוב ביותר: לסדר קודם את המדיה במחשב לפי שנה ולפי אירוע, ואז לתת הכול ל-MyMedia. התחילו משנה אחת בלבד.',
+        items: [
+          'מצאו את התמונות: בדקו בכל אחת מהתיקיות שבהן הן נמצאות (מחשב, דיסק חיצוני, דיסק און קי, עותקים מהטלפון).',
+          'מצאו את השנה: הציגו את הקבצים כרשימה ומיינו אותם לפי "תאריך שינוי". זו הפעם האחרונה שתוכן הקובץ השתנה, ולכן בדרך כלל יום הצילום, והתאריך נשמר בדרך כלל גם בהעתקה. אם הוא נראה שגוי (תמונה שנערכה או הורדה מהאינטרנט), בדקו את "תאריך הצילום" במאפייני הקובץ.',
+          'צרו תיקייה לכל שנה: למשל "מדיה_2015".',
+          'קבצו את התמונות לפי נושא: בתוך תיקיית השנה, תיקייה לכל אירוע, עם השנה בתחילת השם. למשל, בתוך "מדיה_2015": "2015_יום_הולדת_תום", "2015_טיול_ניס", "2015_גן_חיות".',
+          'תנו את התיקייה ל-MyMedia: במחשב, תפריט ☰ ← "הצעת עץ תיקיות" ← "לבחור את התיקייה לניתוח", ואז בחרו את "מדיה_2015". MyMedia מציעה קטגוריות לפי השמות (יום הולדת, טיול…); אפשר לתקן לפי הצורך.',
+          'ייבאו: כל תיקיית אירוע הופכת לאלבום. תמונות שכבר נמצאות ב-MyMedia מזוהות, והקבצים שלכם נשארים במחשב.',
+          'בדקו את התוצאה, ואז עשו אותו דבר עם השנה הבאה: 2016, 2017… בקצב שלכם.',
+        ],
+      },
+    ],
+  },
   menu: {
     title: 'תפריט ☰, שורה אחר שורה',
     intro: 'חלק מהשורות מופיעות רק כשיש מה להראות. המספר בצד סופר את התמונות והסרטונים.',
