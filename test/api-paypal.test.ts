@@ -186,13 +186,13 @@ describe('model shop with PayPal', () => {
   it('gives Pro for a year once paid, a year more when bought again, and for life', async () => {
     expect(await (await GET(req('GET', '?action=pro', 'buyer'))).json()).toMatchObject({
       pro: false,
-      plans: [{ id: 'year', price: 36, currency: 'ILS' }, { id: 'life', price: 50, currency: 'ILS' }],
+      plans: [{ id: 'year', price: 60, currency: 'ILS' }, { id: 'life', price: 120, currency: 'ILS' }],
       test: true,
     })
     expect((await POST(req('POST', '?action=buyPro&plan=month', 'buyer'))).status).toBe(400)
     const buy = await (await POST(req('POST', '?action=buyPro&plan=year', 'buyer'))).json()
     expect(buy).toMatchObject({ ok: false, order: 'ORDER1' })
-    expect(orders.get('ORDER1')!.body.purchase_units[0]).toMatchObject({ reference_id: 'pro-year', amount: { value: '36.00', currency_code: 'ILS' } })
+    expect(orders.get('ORDER1')!.body.purchase_units[0]).toMatchObject({ reference_id: 'pro-year', amount: { value: '60.00', currency_code: 'ILS' } })
 
     // Not approved yet, someone else's order, or a Pro order used for a model: nothing.
     expect((await POST(req('POST', '?action=capturePro&order=ORDER1', 'buyer'))).status).toBe(402)
@@ -213,8 +213,9 @@ describe('model shop with PayPal', () => {
     expect(days((await (await POST(req('POST', `?action=capturePro&order=${again.order}`, 'buyer'))).json()).until)).toBeCloseTo(730, 0)
 
     const life = await (await POST(req('POST', '?action=buyPro&plan=life', 'buyer'))).json()
+    expect(orders.get(life.order)!.body.purchase_units[0]).toMatchObject({ reference_id: 'pro-life', amount: { value: '120.00', currency_code: 'ILS' } })
     orders.get(life.order)!.approved = true
-    paidValue = '36.00'
+    paidValue = '60.00'
     expect((await POST(req('POST', `?action=capturePro&order=${life.order}`, 'buyer'))).status).toBe(402)
     paidValue = null
     expect(await (await POST(req('POST', `?action=capturePro&order=${life.order}`, 'buyer'))).json()).toMatchObject({ pro: true, life: true })

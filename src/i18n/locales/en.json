@@ -1328,7 +1328,7 @@
     "freeRest": "Everything else is free: gallery, albums, adding, search, faces, classification, compression, changing dates, duplicates, blurry photos, models shop, and sharing by a link.",
     "buyTitle": "Get Pro",
     "extendTitle": "Add time",
-    "planYear": "1 year: {{perMonth}} / month",
+    "planYear": "{{perMonth}} / month for 12 months",
     "planYearHint": "{{price}} paid today, no automatic renewal",
     "planLife": "For life: {{price}}",
     "planLifeHint": "One payment, Pro forever",

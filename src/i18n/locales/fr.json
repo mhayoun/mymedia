@@ -1325,7 +1325,7 @@
     "freeRest": "Tout le reste est gratuit : galerie, albums, ajout, recherche, visages, classement, compression, changement de date, doublons, photos floues, boutique de modèles, et le partage par lien.",
     "buyTitle": "Passer à Pro",
     "extendTitle": "Ajouter du temps",
-    "planYear": "1 an : {{perMonth}} / mois",
+    "planYear": "{{perMonth}} / mois pendant 12 mois",
     "planYearHint": "{{price}} payés aujourd'hui, sans renouvellement automatique",
     "planLife": "À vie : {{price}}",
     "planLifeHint": "Un seul paiement, Pro pour toujours",

@@ -595,7 +595,7 @@ async function payout(req: Request) {
 // Bought on the web site only (an Android app must sell through Google Play).
 
 const PRO_CURRENCY = 'ILS'
-const PRO_PLANS = { year: { price: 36, days: 365 }, life: { price: 50, days: 0 } } as const
+const PRO_PLANS = { year: { price: 60, days: 365 }, life: { price: 120, days: 0 } } as const
 type ProPlan = keyof typeof PRO_PLANS
 
 interface ProRecord {
@@ -670,7 +670,8 @@ async function pro(req: Request) {
   return json({ ...proStatus(r, PRO_ACCOUNTS.includes(email)), ...door })
 }
 
-async function givePro(email: string, plan: ProPlan, order: string) {
+/** `price`: what was paid (an order opened before a change of price keeps its own). */
+async function givePro(email: string, plan: ProPlan, order: string, price: number = PRO_PLANS[plan].price) {
   const r = (await readJson<ProRecord>(proPath(email))) ?? { email, life: false, until: null, purchases: [] }
   if (r.purchases.some((p) => p.order === order)) return r
   if (plan === 'life') r.life = true
@@ -680,7 +681,7 @@ async function givePro(email: string, plan: ProPlan, order: string) {
     const from = new Date(r.until && r.until > now ? r.until : now)
     r.until = new Date(from.getTime() + PRO_PLANS.year.days * 86400_000).toISOString()
   }
-  r.purchases.push({ order, plan, price: PRO_PLANS[plan].price, currency: PRO_CURRENCY, at: new Date().toISOString(), test: testMoney() })
+  r.purchases.push({ order, plan, price, currency: PRO_CURRENCY, at: new Date().toISOString(), test: testMoney() })
   await writeJson(proPath(email), r)
   return r
 }
@@ -733,7 +734,7 @@ async function capturePro(req: Request, orderId: string | null) {
     throw new HttpError(402, 'not paid')
   }
   if (paid.amount?.value !== order.amount || paid.amount?.currency_code !== order.currency) throw new HttpError(402, 'wrong amount')
-  const rec = await givePro(email, plan, orderId)
+  const rec = await givePro(email, plan, orderId, Number(order.amount))
   await del([`orders/${orderId}.json`])
   return json({ ok: true, ...proStatus(rec), ...door })
 }
