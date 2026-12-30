@@ -12,7 +12,7 @@ import { fileSource, importSources, joinPath, sourceAlbums, sourceId, type Impor
 import { useFormat } from '../i18n/format'
 import { placementOf } from '../lib/tree'
 import { albumDirs } from '../lib/folderNames'
-import { AUDIO_EXT_MIME, DOC_EXT_MIME } from '../lib/media'
+import { AUDIO_EXT_MIME, DOC_EXT_MIME, isPicture } from '../lib/media'
 import { auth } from '../auth/google'
 import { recordImport } from '../import/importTrack'
 import { useApp } from '../store'
@@ -29,6 +29,13 @@ import { NewFolderHere } from './NewFolderHere'
 import type { Library } from './useLibrary'
 import { filesByDay, isBigPick, knownNames, type ImportDay } from '../lib/importDays'
 import { db } from '../db/db'
+
+/**
+ * Android opens its file picker (documents and sounds are accepted too): a tap takes one file and closes it, a
+ * long press selects several. Its photo picker would be simpler but may rename the files ("1000012345.jpg"), and
+ * the name is what dates a WhatsApp photo.
+ */
+const isAndroid = /Android/i.test(navigator.userAgent)
 
 interface Props {
   lib: Library
@@ -765,6 +772,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               <Cloud size={18} /> {t('driveImport.button')}
             </button>
           </div>
+          {isAndroid && <p className="hint">{t('import.pickSeveral')}</p>}
           {zipError && <p className="error-text">{zipError}</p>}
           <CameraInput
             inputRef={cameraInput}
@@ -779,7 +787,6 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
             }}
           />
           <input ref={zipInput} type="file" multiple hidden accept=".zip,application/zip" onChange={(e) => void onZip(e.target.files ? [...e.target.files] : [])} />
-          <input ref={filesInput} type="file" multiple hidden accept={`image/*,video/*,audio/*,.heic,.heif,.mov,.avi,.3gp,.3g2,${Object.keys({ ...DOC_EXT_MIME, ...AUDIO_EXT_MIME }).map((e) => `.${e}`).join(',')}`} onChange={(e) => onFiles(e.target.files)} />
           <input
             ref={folderInput}
             type="file"
@@ -789,6 +796,19 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
           />
         </>
       )}
+      {/* Used again to add files to the list: a phone's picker may give only one at a time. */}
+      <input
+        ref={filesInput}
+        type="file"
+        multiple
+        hidden
+        accept={`image/*,video/*,audio/*,.heic,.heif,.mov,.avi,.3gp,.3g2,${Object.keys({ ...DOC_EXT_MIME, ...AUDIO_EXT_MIME }).map((e) => `.${e}`).join(',')}`}
+        onChange={(e) => {
+          const files = e.target.files ? [...e.target.files] : []
+          e.target.value = ''
+          void onFiles(files, undefined, phase === 'choose')
+        }}
+      />
       {/* Another folder, after the first: the browser chooses one folder at a time. */}
       <input
         ref={folderInput2}
@@ -915,6 +935,13 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               </span>
               <button className="btn" onClick={() => folderInput2.current?.click()}>
                 <FolderOpen size={16} /> {t('import.addFolder')}
+              </button>
+            </div>
+          )}
+          {phase === 'choose' && !albums && !fb && picked.every((i) => i.relDir.length === 0) && (
+            <div className="row">
+              <button className="btn" onClick={() => filesInput.current?.click()}>
+                <ImagePlus size={16} /> {t('import.addFiles')}
               </button>
             </div>
           )}
@@ -1109,6 +1136,8 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
                 return o?.status === 'done' && o.size < i.file.size
               }).length}
               already={items.filter((i) => i.duplicate).length}
+              pictures={items.some((i) => isPicture(i.type))}
+              files={items.some((i) => !isPicture(i.type))}
             />
           )}
           {phase === 'done' && failedCount > 0 && (
@@ -1197,17 +1226,18 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
  * After files shared from the phone's Photos app: they are in MyMedia, checked, and may be removed from Photos
  * (MyMedia cannot remove them there itself: Android gives it a copy). Told: a compressed one is no longer the
  * original, and Photos' bin also removes them from Google Photos' cloud when its backup is on.
+ * `files`: documents or sounds among them (shared from Files, WhatsApp…), which are not in Photos.
  */
-function ShareDone({ sent, compressed, already }: { sent: number; compressed: number; already: number }) {
+function ShareDone({ sent, compressed, already, pictures, files }: { sent: number; compressed: number; already: number; pictures: boolean; files: boolean }) {
   const { t } = useTranslation()
   return (
     <div className="disk-sync-part">
       <p className="ok-text">
-        <Check size={16} /> {t('import.shareDone', { count: sent })}
+        <Check size={16} /> {t(files ? 'import.shareDoneFiles' : 'import.shareDone', { count: sent })}
       </p>
-      {already > 0 && <p className="hint">{t('import.shareAlready', { count: already })}</p>}
+      {already > 0 && <p className="hint">{t(files ? 'import.shareAlreadyFiles' : 'import.shareAlready', { count: already })}</p>}
       {compressed > 0 && <p className="hint">{t('import.shareCompressed', { count: compressed })}</p>}
-      <p className="hint">{t('import.shareCloud')}</p>
+      {pictures && <p className="hint">{t('import.shareCloud')}</p>}
     </div>
   )
 }

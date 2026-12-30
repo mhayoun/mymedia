@@ -82,12 +82,36 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        // Android: MyMedia appears in the Share menu of the gallery, WhatsApp…
+        // Android: MyMedia appears in the Share menu of the gallery, WhatsApp, Files…
+        // (the documents of DOC_EXT_MIME in src/lib/media.ts; the same list is in AndroidManifest.xml).
         share_target: {
           action: `${base}share-target`,
           method: 'POST',
           enctype: 'multipart/form-data',
-          params: { files: [{ name: 'media', accept: ['image/*', 'video/*', 'audio/*'] }] },
+          params: {
+            files: [
+              {
+                name: 'media',
+                accept: [
+                  'image/*',
+                  'video/*',
+                  'audio/*',
+                  'application/pdf',
+                  'application/msword',
+                  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                  'application/vnd.ms-excel',
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  'application/vnd.ms-powerpoint',
+                  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                  'application/vnd.oasis.opendocument.text',
+                  'application/vnd.oasis.opendocument.spreadsheet',
+                  'application/vnd.oasis.opendocument.presentation',
+                  'application/rtf',
+                  'text/rtf',
+                ],
+              },
+            ],
+          },
         },
         background_color: '#101418',
         theme_color: '#1f6feb',
