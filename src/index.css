@@ -470,6 +470,9 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .compress-list { list-style: none; margin: 0 0 10px; padding: 0; max-block-size: 50vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
 .compress-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-block-end: 1px solid var(--border); }
 .compress-list li:last-child { border-block-end: none; }
+.made-video { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; }
+.made-video dt { color: var(--text-2); }
+.made-video dd { margin: 0; }
 .compress-list .make-order { color: var(--text); }
 .compress-list .make-order:disabled { opacity: 0.3; }
 .compress-list li.off { opacity: 0.55; }

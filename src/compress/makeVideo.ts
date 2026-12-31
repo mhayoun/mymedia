@@ -30,8 +30,14 @@ export class UnreadableVideoError extends Error {
 
 export type MakeStep = 'download' | 'make' | 'send'
 
+export interface MadeVideo {
+  blob: Blob
+  /** Seconds, read in the new file itself. */
+  duration: number
+}
+
 /** One MP4 from the files, in this order. `onProgress`: 0 to 1. */
-export async function makeMp4(files: { name: string; blob: Blob }[], onProgress: (p: number) => void, signal: AbortSignal): Promise<Blob> {
+export async function makeMp4(files: { name: string; blob: Blob }[], onProgress: (p: number) => void, signal: AbortSignal): Promise<MadeVideo> {
   signal.throwIfAborted()
   const ffmpeg = await newFfmpeg()
   const stop = () => ffmpeg.terminate()
@@ -43,13 +49,17 @@ export async function makeMp4(files: { name: string; blob: Blob }[], onProgress:
     const inputs = named.map((f) => `/in/${f.name}`)
     await ffmpeg.createDir('/in')
     await ffmpeg.mount('WORKERFS' as never, { files: named }, '/in')
+    const read = async (path: string): Promise<VideoInfo | null> => {
+      await ffmpeg.ffprobe([...PROBE_ARGS, path, '-o', '/probe.json'])
+      const text = await ffmpeg.readFile('/probe.json', 'utf8').catch(() => '')
+      if (!text) return null
+      await ffmpeg.deleteFile('/probe.json')
+      return parseProbe(text as string)
+    }
     const videos: VideoInfo[] = []
     for (const [i, input] of inputs.entries()) {
-      await ffmpeg.ffprobe([...PROBE_ARGS, input, '-o', '/probe.json'])
-      const text = await ffmpeg.readFile('/probe.json', 'utf8').catch(() => '')
-      const info = text ? parseProbe(text as string) : null
+      const info = await read(input)
       if (!info) throw new UnreadableVideoError(files[i].name)
-      await ffmpeg.deleteFile('/probe.json')
       videos.push(info)
     }
     const total = videos.reduce((n, v) => n + v.duration, 0)
@@ -68,10 +78,11 @@ export async function makeMp4(files: { name: string; blob: Blob }[], onProgress:
     }
     if (code !== 0) code = await ffmpeg.exec(encodeArgs(inputs, videos, out))
     if (code !== 0) throw new Error(last || `ffmpeg ${code}`)
+    const duration = (await read(out))?.duration || total
     const data = await ffmpeg.readFile(out)
     if (!(data instanceof Uint8Array) || !data.length) throw new Error('empty video')
     onProgress(1)
-    return new Blob([data as BlobPart], { type: 'video/mp4' })
+    return { blob: new Blob([data as BlobPart], { type: 'video/mp4' }), duration }
   } catch (e) {
     signal.throwIfAborted()
     throw e
@@ -83,9 +94,9 @@ export async function makeMp4(files: { name: string; blob: Blob }[], onProgress:
 
 /**
  * Makes one MP4 from these videos of the library, in this order, and puts it in the album of the first one,
- * with its date, text and origin, and the people named by hand on any of them. Returns the new file's id.
+ * with its date, text and origin, and the people named by hand on any of them. Returns its size and its length in seconds.
  */
-export async function makeVideo(recs: MediaRecord[], name: string, onStep: (step: MakeStep, p: number) => void, signal: AbortSignal): Promise<string> {
+export async function makeVideo(recs: MediaRecord[], name: string, onStep: (step: MakeStep, p: number) => void, signal: AbortSignal): Promise<{ size: number; duration: number }> {
   const [first] = recs
   const size = recs.reduce((n, r) => n + r.size, 0) || 1
   const files: { name: string; blob: Blob }[] = []
@@ -95,7 +106,7 @@ export async function makeVideo(recs: MediaRecord[], name: string, onStep: (step
     got += rec.size
   }
   onStep('make', 0)
-  const blob = await makeMp4(files, (p) => onStep('make', p), signal)
+  const { blob, duration } = await makeMp4(files, (p) => onStep('make', p), signal)
   onStep('send', 0)
   const date = new Date(first.takenAt).toISOString()
   const file = await createMediaFile(
@@ -134,7 +145,7 @@ export async function makeVideo(recs: MediaRecord[], name: string, onStep: (step
     await markMetaDirty()
     void syncNow()
   }
-  return file.id
+  return { size: blob.size, duration }
 }
 
 export const mp4Name = (rec: Pick<MediaRecord, 'name'>): string => `${baseName(rec.name)}.mp4`

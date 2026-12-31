@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canJoinAsIs, copyArgs, encodeArgs, joinedFormat, parseProbe, type VideoInfo } from './videoJoin'
+import { canJoinAsIs, copyArgs, encodeArgs, joinedFormat, oldestFirst, parseProbe, type VideoInfo } from './videoJoin'
 
 const canon = JSON.stringify({
   streams: [
@@ -16,6 +16,14 @@ const probe = (v: object) => parseProbe(JSON.stringify({ streams: [v], format: {
 const filter = (args: string[]) => args[args.indexOf('-filter_complex') + 1]
 
 describe('videos made into one MP4', () => {
+  it('puts the oldest first, whatever the form of its date, then by name', () => {
+    const v = (name: string, takenAt: string) => ({ name, takenAt })
+    const early = new Date('2014-01-22T06:18:12').toISOString()
+    const list = [v('MVI_10', '2014-01-22T07:00:00'), v('late', '2015-01-01T00:00:00'), v('MVI_9', '2014-01-22T07:00:00'), v('early', early)]
+    expect(oldestFirst(list).map((x) => x.name)).toEqual(['early', 'MVI_9', 'MVI_10', 'late'])
+    expect(list[0].name).toBe('MVI_10')
+  })
+
   it('reads an old camera video', () => {
     const v = parseProbe(canon)!
     expect(v).toMatchObject({ width: 320, height: 240, hasAudio: true, videoCodec: 'mjpeg' })

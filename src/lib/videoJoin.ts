@@ -1,6 +1,12 @@
 // What ffmpeg is asked to do to make one MP4 of one or several videos of any kind (AVI, 3GP, MP4…).
 // Pure: unit-tested. The work itself is in compress/makeVideo.ts.
 
+/** Oldest first; of the same moment, by name (MVI_9 before MVI_10). A date may be local or in Google's form (UTC): compared as moments. */
+export function oldestFirst<T extends { takenAt: string; name: string }>(videos: T[]): T[] {
+  const at = (v: T) => new Date(v.takenAt).getTime() || 0
+  return [...videos].sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+}
+
 /** One video, as ffprobe describes it. */
 export interface VideoInfo {
   /** Seconds. */

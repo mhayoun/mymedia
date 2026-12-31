@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Check, Loader2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarArrowDown, Check, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MakeStep } from '../compress/makeVideo'
 import type { MediaRecord } from '../db/db'
 import { useFormat } from '../i18n/format'
 import { baseName } from '../lib/media'
+import { oldestFirst } from '../lib/videoJoin'
 import { trashMedia } from '../sync/media'
 import { SmallThumb } from './CompressDialog'
 import { Modal } from './Dialog'
@@ -28,7 +29,10 @@ function stepNow(cur: Step | null, index: number, step: MakeStep, p: number): St
   return { index, step, p, since, left }
 }
 
-type Outcome = 'done' | { error: 'unreadable' | 'other'; reason: string }
+type Outcome = { size: number; duration: number } | { error: 'unreadable' | 'other'; reason: string }
+
+type Made = Extract<Outcome, { size: number }>
+const isMade = (o: Outcome | undefined): o is Made => !!o && 'size' in o
 
 interface Props {
   /** join: one MP4 from all of them. convert: one MP4 from each. */
@@ -45,7 +49,7 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
   const fmt = useFormat()
   const join = mode === 'join'
   // The list is fixed when the window opens; joined in the order they were filmed, unless changed here.
-  const [list, setList] = useState(() => [...recs].sort((a, b) => a.takenAt.localeCompare(b.takenAt) || a.name.localeCompare(b.name, undefined, { numeric: true })))
+  const [list, setList] = useState(() => oldestFirst(recs))
   const [name, setName] = useState(() => (join ? t('makeVideo.joinedName', { name: baseName(list[0].name), count: list.length }) : ''))
   const [phase, setPhase] = useState<'choose' | 'running' | 'done'>('choose')
   const [step, setStep] = useState<Step | null>(null)
@@ -55,11 +59,18 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
+  const byDate = oldestFirst(list).every((r, i) => r === list[i])
   const total = list.reduce((n, r) => n + r.size, 0)
   const tooBig = join ? total > MAX_BYTES : list.every((r) => r.size > MAX_BYTES)
   const todo = join ? list : list.filter((r) => r.size <= MAX_BYTES)
-  const made = todo.filter((r) => outcomes.get(join ? 'join' : r.id) === 'done')
-  const failures = [...outcomes].filter((o): o is [string, Exclude<Outcome, 'done'>] => o[1] !== 'done')
+  const made = todo.filter((r) => isMade(outcomes.get(join ? 'join' : r.id)))
+  const failures = [...outcomes].filter((o): o is [string, Exclude<Outcome, Made>] => !isMade(o[1]))
+  const results = [...outcomes.values()].filter(isMade)
+  // The new files against those they come from (a failed one is in neither).
+  const before = made.reduce((n, r) => n + r.size, 0)
+  const after = results.reduce((n, r) => n + r.size, 0)
+  const change = before > 0 ? after / before - 1 : 0
+  const length = list.every((r) => r.durationMs) ? list.reduce((n, r) => n + r.durationMs!, 0) : null
 
   const move = (i: number, by: 1 | -1) =>
     setList((l) => {
@@ -78,8 +89,8 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
     for (const [index, job] of jobs.entries()) {
       if (signal.aborted) break
       try {
-        await makeVideo(job.from, job.to, (s, p) => setStep((cur) => stepNow(cur, index, s, p)), signal)
-        setOutcomes((o) => new Map(o).set(job.key, 'done'))
+        const result = await makeVideo(job.from, job.to, (s, p) => setStep((cur) => stepNow(cur, index, s, p)), signal)
+        setOutcomes((o) => new Map(o).set(job.key, result))
       } catch (e) {
         if (signal.aborted) break
         console.error('[MyMedia] video not made', job.to, e)
@@ -111,6 +122,17 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
           <input type="text" dir="auto" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
       )}
+      {join && phase === 'choose' && (
+        <div className="row" style={{ marginBlockEnd: 6 }}>
+          {byDate ? (
+            <span className="hint">{t('makeVideo.byDate')}</span>
+          ) : (
+            <button className="btn" onClick={() => setList(oldestFirst)}>
+              <CalendarArrowDown size={16} /> {t('makeVideo.sortByDate')}
+            </button>
+          )}
+        </div>
+      )}
       <ul className="compress-list">
         {list.map((r, i) => {
           const o = outcomes.get(r.id)
@@ -121,13 +143,14 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
                 <SmallThumb rec={r} />
                 <span className="name" title={r.name}>
                   <bdi>{r.name}</bdi>
+                  {join && <span className="hint" style={{ display: 'block' }}>{fmt.dateTime(r.takenAt)}</span>}
                 </span>
               </label>
               <span className="sizes">
                 {!join && r.size > MAX_BYTES ? <span className="error-text">{t('makeVideo.tooBigOne')}</span> : fmt.bytes(r.size)}
                 {!join && step && todo[step.index]?.id === r.id && <Loader2 size={14} className="spin" />}
-                {o === 'done' && <span className="ok-text"><Check size={14} /></span>}
-                {o && o !== 'done' && <span className="error-text" title={o.reason}><X size={14} /></span>}
+                {isMade(o) && <span className="ok-text">{fmt.arrow} {fmt.bytes(o.size)} · {fmt.duration(o.duration * 1000)} <Check size={14} /></span>}
+                {o && !isMade(o) && <span className="error-text" title={o.reason}><X size={14} /></span>}
                 {join && phase === 'choose' && (
                   <>
                     <button className="icon-btn small make-order" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('makeVideo.up')} title={t('makeVideo.up')}>
@@ -143,6 +166,12 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
           )
         })}
       </ul>
+      {phase === 'choose' && list.length > 1 && (
+        <p>
+          <strong>{t('makeVideo.total', { size: fmt.bytes(total) })}</strong>
+          {length !== null && ` · ${fmt.duration(length)}`}
+        </p>
+      )}
       {tooBig && <p className="error-text">{t('makeVideo.tooBig', { size: fmt.bytes(total) })}</p>}
       {phase === 'choose' && !tooBig && <p className="hint">{t('makeVideo.time')}</p>}
       {step && (
@@ -160,6 +189,22 @@ export function MakeVideoDialog({ mode, recs, onClose, onTrashed }: Props) {
         <p>
           <strong>{t(join ? 'makeVideo.joined' : 'makeVideo.converted', { count: made.length })}</strong> {t('makeVideo.originals')}
         </p>
+      )}
+      {phase === 'done' && results.length > 0 && (
+        <dl className="made-video">
+          {(join || results.length === 1) && (
+            <>
+              <dt>{t('makeVideo.length')}</dt>
+              <dd>{fmt.duration(results[0].duration * 1000)}</dd>
+            </>
+          )}
+          <dt>{t('makeVideo.newSize', { count: results.length })}</dt>
+          <dd>
+            {fmt.bytes(after)} <span className="hint">({t(change <= 0 ? 'makeVideo.lighter' : 'makeVideo.heavier', { percent: fmt.percent(Math.abs(change)) })})</span>
+          </dd>
+          <dt>{t('makeVideo.oldSize', { count: made.length })}</dt>
+          <dd>{fmt.bytes(before)}</dd>
+        </dl>
       )}
       {phase === 'done' && failures.map(([key, f]) => (
         <p key={key} className="error-text">
