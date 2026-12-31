@@ -344,6 +344,7 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
   background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; display: flex; gap: 10px; align-items: center;
   max-inline-size: calc(100% - 32px); box-shadow: var(--shadow);
 }
+.toast .btn { color: var(--text); flex: none; }
 [dir='rtl'] .toast { transform: translateX(50%); }
 
 .spin { animation: spin 1s linear infinite; }
@@ -1028,3 +1029,17 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .origin-path > span { white-space: nowrap; }
 .origin-path input { flex: 1; min-width: 0; padding: 5px 8px; }
 .origin-help { flex: 1 1 100%; }
+
+/* Files taken or added without a network, until Google Drive has them */
+.banner.offline { padding-block: 6px; background: var(--surface-2, rgba(127,127,127,.12)); color: var(--text); }
+.banner.offline > svg { flex: none; }
+.waiting-strip { flex: none; padding: 8px 14px; border-block-end: 1px solid var(--border); }
+.waiting-strip .row { justify-content: space-between; margin-block-end: 6px; }
+.waiting-strip ul { display: flex; gap: 6px; margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; }
+.waiting-item { position: relative; display: grid; place-items: center; inline-size: 88px; block-size: 88px; flex: none; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-2, rgba(127,127,127,.12)); color: var(--text-2); cursor: pointer; }
+.waiting-item img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.waiting-item .cloud { position: absolute; inset-block-end: 4px; inset-inline-end: 4px; display: grid; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / 0.6); color: #fff; }
+.waiting-item .clamp-1 { max-inline-size: 80px; font-size: 0.7rem; }
+.waiting-more { align-self: center; padding-inline: 8px; white-space: nowrap; }
+.waiting-view img, .waiting-view video { display: block; max-inline-size: 100%; max-block-size: 60vh; margin: 0 auto 10px; border-radius: 8px; }
+.waiting-view audio { inline-size: 100%; }

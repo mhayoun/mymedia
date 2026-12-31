@@ -2,7 +2,7 @@
 
 import { auth, saveDoor, savedDoor, saveProject } from './auth/google'
 import { isConfigured, loadConfig } from './config'
-import { about } from './drive/api'
+import { about, NetworkError } from './drive/api'
 import { loadUser, locateRoot, openCachedUser, syncNow } from './sync/engine'
 import { app } from './store'
 import { usesFullDoor } from './models/pro'
@@ -77,7 +77,7 @@ export async function startSession(): Promise<void> {
       // (its folder and older files are invisible there; MyMedia would think them removed).
       const full = await usesFullDoor(email)
       // Server unreachable: an account already known here as free goes on; a new one waits (it may be a full one).
-      if (full === null && savedDoor(email) !== 'free') throw new Error('door unknown')
+      if (full === null && savedDoor(email) !== 'free') throw new Error(DOOR_UNKNOWN)
       if (full) {
         // The full door's screen needs a click (FullAccess).
         app().set({ phase: 'fullAccess', door: 'free' })
@@ -109,7 +109,26 @@ export async function startSession(): Promise<void> {
     console.error('[MyMedia] session start failed', e)
     app().set({ error: 'errors.syncFailed' })
     sessionStarted = false
+    // The server or Drive out of reach: tried again by itself.
+    if (e instanceof NetworkError || (e instanceof Error && e.message === DOOR_UNKNOWN)) retryLater()
   }
+}
+
+const DOOR_UNKNOWN = 'door unknown'
+const RETRY_MS = 30_000
+
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+/** Starts the session again when the network is back, else a little later. */
+function retryLater() {
+  const again = () => {
+    window.removeEventListener('online', again)
+    if (retryTimer) clearTimeout(retryTimer)
+    retryTimer = null
+    if (auth.loginHint) void startSession()
+  }
+  if (retryTimer) return
+  window.addEventListener('online', again)
+  retryTimer = setTimeout(again, RETRY_MS)
 }
 
 let checkedSerial = -1

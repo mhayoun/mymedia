@@ -20,7 +20,7 @@ vi.mock('./importer', () => ({
   runImport: (...a: Parameters<typeof runImport>) => runImport(...a),
 }))
 
-const { drainCameraQueue, enqueuePhoto, retryDelay, retryNow } = await import('./cameraQueue')
+const { drainCameraQueue, enqueuePhoto, keepForLater, NoRoomError, removeWaiting, retryDelay, retryNow } = await import('./cameraQueue')
 
 const photo = () => new File([new Uint8Array([1, 2, 3])], 'IMG_1.jpg', { type: 'image/jpeg', lastModified: 1_700_000_000_000 })
 
@@ -118,5 +118,48 @@ describe('photos taken with the camera button', () => {
     expect(retryDelay(1)).toBe(30_000)
     expect(retryDelay(2)).toBe(120_000)
     expect(retryDelay(9)).toBe(30 * 60_000)
+  })
+})
+
+describe('files added without a network', () => {
+  const chosen = (over = {}) => ({ file: photo(), mimeType: 'image/jpeg', relDir: ['Trip'], source: { from: 'Phone' }, again: false, ...over })
+
+  it('are kept, then sent as they were chosen', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    await keepForLater([chosen(), chosen()], 'album', false)
+    expect(await db().pendingUploads.count()).toBe(2)
+    expect(runImport).not.toHaveBeenCalled()
+    vi.stubGlobal('navigator', { onLine: true })
+    await drainCameraQueue()
+    expect(runImport).toHaveBeenCalledTimes(2)
+    expect(runImport.mock.calls[0][0][0]).toMatchObject({ relDir: ['Trip'], source: { from: 'Phone' } })
+    expect(runImport.mock.calls[0][2]).toMatchObject({ compress: false, keepFolders: true })
+    expect(runImport.mock.calls[0][2]).not.toHaveProperty('via')
+    expect(await db().pendingUploads.count()).toBe(0)
+  })
+
+  it('already in MyMedia are sent only when ticked all the same', async () => {
+    analyzed.duplicate = true
+    vi.stubGlobal('navigator', { onLine: false })
+    await keepForLater([chosen(), chosen({ again: true })], 'album', true)
+    expect(await db().pendingUploads.count()).toBe(2)
+    vi.stubGlobal('navigator', { onLine: true })
+    await drainCameraQueue()
+    expect(runImport).toHaveBeenCalledTimes(1)
+    expect(await db().pendingUploads.count()).toBe(0)
+  })
+
+  it('are refused, all of them, when the device has no room', async () => {
+    vi.stubGlobal('navigator', { onLine: false, storage: { estimate: async () => ({ quota: 5, usage: 0 }) } })
+    await expect(keepForLater([chosen(), chosen()], 'album', true)).rejects.toBeInstanceOf(NoRoomError)
+    expect(await db().pendingUploads.count()).toBe(0)
+  })
+
+  it('can be removed while they wait', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    await enqueuePhoto(photo(), 'album')
+    const [p] = await db().pendingUploads.toArray()
+    expect(await removeWaiting(p.id)).toBe(true)
+    expect(await db().pendingUploads.count()).toBe(0)
   })
 })

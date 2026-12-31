@@ -1,6 +1,6 @@
 import { AllMediaLabel } from './AllMediaLabel'
 import { useCleanupArea } from './CleanupScope'
-import { Brain, Check, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { Brain, Check, CloudOff, ListChecks, ChevronDown, ChevronUp, CircleHelp, Search, Eye, FolderInput, FolderLock, FolderSync, FolderPlus, HardDriveDownload, ImagePlus, Link2, Loader2, Minimize2, Menu, Pencil, RefreshCw, Settings as SettingsIcon, Snail, Store, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { lowData, watchLowData } from '../lib/lowData'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -17,7 +17,8 @@ import { setLibraryForWarm } from '../sync/thumbs'
 import { findSharedLibraries, openLibrary } from '../sync/library'
 import { cancelSync, syncNow } from '../sync/engine'
 import { ActivityDialog } from './ActivityDialog'
-import { CameraButton, hasCamera } from './CameraButton'
+import { CameraButton, hasCamera, usePendingPhotos } from './CameraButton'
+import { WaitingStrip } from './WaitingStrip'
 import { watchCameraQueue } from '../import/cameraQueue'
 import { CompressDialog } from './CompressDialog'
 import { DiskBackupDialog } from './DiskBackup'
@@ -229,6 +230,15 @@ export function Shell() {
     const folders = folderId ? subtreeIds(folderId, lib.folders.values()) : null
     return (folders ? lib.items.filter((i) => folders.has(i.rec.folderId)) : items).map((i) => i.rec)
   }
+  // Taken or added without a network: shown in their album (or in All media) until Drive has them.
+  const pending = usePendingPhotos()
+  const waiting = useMemo(() => {
+    if (specialView && filters.categoryId !== UNFILED) return []
+    if (filters.categoryId === UNFILED) return pending.filter((p) => p.destId === rootId)
+    if (!currentFolderId) return pending
+    const inside = subtreeIds(currentFolderId, lib.folders.values())
+    return pending.filter((p) => inside.has(p.destId))
+  }, [pending, specialView, filters.categoryId, currentFolderId, rootId, lib.folders])
   const itemsSize = useMemo(() => items.reduce((n, i) => n + (i.rec.size || 0), 0), [items])
 
   const siblingsHaveName = (parentId: string, name: string, exceptId?: string) =>
@@ -258,6 +268,7 @@ export function Shell() {
           />
           {!noSearch && !controlsHidden && <FilterBar people={people} lib={lib} actions={addCompress} />}
           </div>
+          {waiting.length > 0 && <WaitingStrip files={waiting} lib={lib} />}
           {filters.categoryId === PEOPLE ? (
             <PeopleView people={people} />
           ) : filters.categoryId === MISFILED ? (
@@ -266,7 +277,7 @@ export function Shell() {
             <DuplicatesView lib={lib} area={cleanupArea} />
           ) : filters.categoryId === BLURRY ? (
             <BlurryView lib={lib} area={cleanupArea} />
-          ) : lib.ready && items.length === 0 ? (
+          ) : lib.ready && items.length === 0 ? waiting.length > 0 ? null : (
             <EmptyState
               first={lib.items.length === 0}
               onAdd={readOnly ? undefined : () => setDialog({ kind: 'import', destId: currentFolderId ?? rootId! })}
@@ -706,11 +717,20 @@ function Banners() {
   const { t } = useTranslation()
   const status = useAuthStatus()
   const authError = useAuthError()
+  const online = useOnline()
+  const readOnly = useApp((s) => s.readOnly)
   const error = useApp((s) => s.error)
   const set = useApp((s) => s.set)
   return (
     <div>
-      {status === 'needsReconnect' && (
+      {!online && (
+        <div className="banner offline" role="status">
+          <CloudOff size={18} />
+          <div className="grow">{t(readOnly ? 'offline.bannerView' : hasCamera() ? 'offline.bannerPhone' : 'offline.banner')}</div>
+        </div>
+      )}
+      {/* Google cannot be asked without a network. */}
+      {online && status === 'needsReconnect' && (
         <div className="banner reconnect" role="alert">
           <div className="grow">
             <strong>{t('auth.reconnectTitle')}</strong>

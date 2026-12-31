@@ -86,8 +86,8 @@ export interface KvRecord {
 }
 
 /**
- * A photo or video taken with MyMedia's camera button, kept on the device until Google
- * Drive has it whole (see import/cameraQueue.ts): nothing is lost offline.
+ * A photo or video taken with MyMedia's camera button, or a file added without a network, kept on
+ * the device until Google Drive has it whole (see import/cameraQueue.ts): nothing is lost offline.
  */
 export interface PendingUpload {
   id: string
@@ -104,6 +104,15 @@ export interface PendingUpload {
   lastError?: string
   /** A video the user wants sent even on a slow connection. */
   sendNow?: boolean
+  /** Added from the device without a network (absent: the camera button), as chosen in the import window. */
+  added?: {
+    compress: boolean
+    /** Folders below destId. */
+    relDir: string[]
+    source?: { from: string; path?: string }
+    /** Ticked although MyMedia has the same one. */
+    again?: boolean
+  }
 }
 
 export class MyMediaDB extends Dexie {

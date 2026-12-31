@@ -23,7 +23,10 @@ import { albumNameOf } from '../lib/cameraFolders'
 import { diskDirOf } from '../import/folderWalk'
 import { DriveImportDialog } from './DriveImportDialog'
 import { CameraInput, hasCamera } from './CameraButton'
-import { enqueuePhoto } from '../import/cameraQueue'
+import { enqueuePhoto, keepForLater, NoRoomError } from '../import/cameraQueue'
+import { smallPreview } from '../lib/smallPreview'
+import { currentId } from '../sync/localFolders'
+import { useOnline } from './hooks'
 import { FolderTreePicker } from './FolderTreePicker'
 import { NewFolderHere } from './NewFolderHere'
 import type { Library } from './useLibrary'
@@ -160,18 +163,6 @@ async function runPreviews() {
   previewBusy = false
 }
 
-async function smallPreview(file: File): Promise<string | null> {
-  try {
-    const bitmap = await createImageBitmap(file, { resizeWidth: 80, resizeQuality: 'low' })
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
-    bitmap.close()
-    return URL.createObjectURL(await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.7 }))
-  } catch {
-    return null
-  }
-}
-
 function FilePreview({ item }: { item: ImportItem }) {
   const [url, setUrl] = useState<string | null>(null)
   const ref = useRef<HTMLSpanElement>(null)
@@ -243,7 +234,11 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   const rootId = useApp((s) => s.rootId)!
   // A destination since removed: the root instead.
   // A category just made for a followed import may not be loaded yet: kept.
-  const [destId, setDestId] = useState(() => (initialDest === rootId || lib.folders.has(initialDest) || onFinished || albums ? initialDest : rootId))
+  const [chosenDest, setDestId] = useState(() => (initialDest === rootId || lib.folders.has(initialDest) || onFinished || albums ? initialDest : rootId))
+  // An album made without a network takes its id in Drive when the network is back.
+  const destId = currentId(chosenDest)
+  const online = useOnline()
+  const [keepError, setKeepError] = useState<string | null>(null)
   // The album being sent (several albums from "Tree suggestion").
   const [current, setCurrent] = useState<{ index: number; name: string } | null>(null)
   const stopped = useRef(false)
@@ -504,7 +499,32 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
   }, [albums, items, yearOn])
   const diskBase = originPath.trim() || diskRoot || ''
 
+  // Without a network: the files are kept on the device and sent later (not several albums or a Facebook export).
+  const later = !online && !albums && !fb && !onFinished
+
+  async function keep() {
+    setKeepError(null)
+    try {
+      const files = selected.map((i) => ({
+        file: i.file,
+        mimeType: i.mimeType,
+        relDir: sortByModel ? [] : i.relDir,
+        source: fileSource(i, originPaths[sourceId(i)]),
+        again: i.duplicate,
+      }))
+      await keepForLater(files, destId, compress)
+    } catch (e) {
+      console.error('[MyMedia] files not kept', e)
+      return setKeepError(e instanceof NoRoomError ? t('offline.noRoom') : t('errors.generic', { message: (e as Error).message }))
+    }
+    rememberDestination(destId)
+    if (fromShare) rememberShareDestination(destId)
+    useApp.getState().set({ toast: { key: 'offline.kept', count: selected.length } })
+    showDestination()
+  }
+
   async function start() {
+    if (later) return keep()
     if (albums) {
       if (diskRoot && originPath.trim()) rememberDiskRoot(diskRoot, originPath.trim())
       auth.renewBefore(Math.max(10, selected.length / 10) * 60_000)
@@ -1146,6 +1166,9 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
         </>
       )}
 
+      {phase === 'choose' && later && <p className="hint">{t('offline.keepHint')}</p>}
+      {keepError && <p className="error-text">{keepError}</p>}
+
       <div className="actions">
         {phase === 'choose' && (
           <>
@@ -1153,7 +1176,7 @@ export function ImportDialog({ lib, destId: initialDest, initialFiles, fromShare
               {t('common.cancel')}
             </button>
             <button className="btn primary" disabled={!selected.length} onClick={start}>
-              {t('import.uploadN', { count: selected.length })}
+              {t(later ? 'offline.keepN' : 'import.uploadN', { count: selected.length })}
             </button>
           </>
         )}

@@ -6,6 +6,7 @@
 import { db, hasDb, type MediaRecord } from '../db/db'
 import { DriveError, moveFile } from '../drive/api'
 import { app } from '../store'
+import { flushFolders, isLocalFolder } from './localFolders'
 
 const KEY = 'pendingMoves'
 const AT_ONCE = 4
@@ -45,6 +46,21 @@ export async function queueMove(id: string, to: string, from: string): Promise<v
   kick()
 }
 
+/** The moves into an album made without a network, once Drive has given it its id. */
+export async function replaceMoveTarget(old: string, now: string): Promise<void> {
+  await serial(async () => {
+    const moves = await read()
+    let changed = false
+    for (const [id, m] of Object.entries(moves)) {
+      if (m.to !== old) continue
+      changed = true
+      if (m.from === now) delete moves[id]
+      else m.to = now
+    }
+    if (changed) await write(moves)
+  })
+}
+
 /** The places waiting for Drive win over what Drive says (for a load meanwhile). */
 export async function keepPendingPlaces(media: MediaRecord[]): Promise<void> {
   const moves = await pendingMoves()
@@ -55,7 +71,11 @@ let running: Promise<void> | null = null
 let retry: ReturnType<typeof setTimeout> | null = null
 
 async function work(): Promise<void> {
-  const todo = Object.entries(await pendingMoves())
+  let todo = Object.entries(await pendingMoves())
+  if (todo.some(([, m]) => isLocalFolder(m.to))) {
+    await flushFolders()
+    todo = Object.entries(await pendingMoves())
+  }
   let failed = false
   let next = 0
   const worker = async () => {

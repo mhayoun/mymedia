@@ -11,6 +11,7 @@ import { deliver, enqueuePhoto, heldBack, kindOf, retryNow, type CaptureKind } f
 import { isNative } from '../native'
 import { app } from '../store'
 import { Modal } from './Dialog'
+import { useOnline } from './hooks'
 
 /** A phone or tablet, whose browser opens the camera for a photo input. */
 export function hasCamera(): boolean {
@@ -181,6 +182,7 @@ function UnkeptDialog({ file, destId, onSent, onClose }: { file: File; destId: s
 function PendingDialog({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const pending = usePendingPhotos()
+  const online = useOnline()
   useEffect(() => {
     if (!pending.length) onClose()
   }, [pending.length, onClose])
@@ -195,6 +197,8 @@ function PendingDialog({ onClose }: { onClose: () => void }) {
             </span>
             {heldBack(p) ? (
               <span className="hint">{t('camera.slowWait')}</span>
+            ) : !online ? (
+              <span className="hint">{t('offline.waits')}</span>
             ) : p.lastError ? (
               <span className="error-text">{p.lastError}</span>
             ) : (
@@ -206,8 +210,8 @@ function PendingDialog({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <div className="actions">
-        {!navigator.onLine && <p className="hint">{t('camera.offline')}</p>}
-        <button className="btn primary" onClick={() => void retryNow()}>
+        {!online && <p className="hint">{t('camera.offline')}</p>}
+        <button className="btn primary" disabled={!online} onClick={() => void retryNow()}>
           <RefreshCw size={16} /> {t('camera.retry')}
         </button>
       </div>

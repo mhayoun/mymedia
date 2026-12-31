@@ -15,6 +15,7 @@ import { FILMED_KEY, isJpegMime, planCompression } from '../lib/compressPlan'
 import { exifDateTime, heicExif, jpegDimensions, jpegExif } from '../lib/jpeg'
 import { AUDIO_EXT_MIME, dateFromFileName, detectOrigin, DOC_EXT_MIME, localIso, mediaTypeOf, type MediaType } from '../lib/media'
 import { localHeaderFix, mp4CreationTime } from '../lib/mp4'
+import { driveFolder } from '../sync/localFolders'
 import { app } from '../store'
 import type { FacebookPost } from './facebook'
 import { replaceContent } from './replace'
@@ -395,6 +396,8 @@ export async function runImport(
   opts: ImportOptions,
   onItem: (key: string, o: ImportOutcome) => void,
 ): Promise<{ count: number; before: number; after: number }> {
+  // Into an album made without a network: made in Drive first.
+  destId = await driveFolder(destId)
   // A few photos (the camera's): the analysis goes on.
   if (items.length <= FEW_FILES) return sendAll(items, destId, opts, onItem)
   // Many: the analysis and the automatic loads wait (memory), then start again with the new photos.

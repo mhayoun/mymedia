@@ -105,6 +105,10 @@ interface StoredToken {
   project?: FullProject
 }
 
+/** Start-up waits this long for Google's script, no more; it is then tried again at this pace. */
+const SCRIPT_WAIT_MS = 8000
+const SCRIPT_RETRY_MS = 20_000
+
 export type AuthStatus = 'signedOut' | 'signedIn' | 'needsReconnect'
 
 const TOKEN_KEY = 'mymedia.token'
@@ -238,13 +242,36 @@ class GoogleAuth {
       }
       return
     }
-    await loadScript('https://accounts.google.com/gsi/client')
-    const door = this.door
-    this.client = null
-    this.useDoor(door, this.project)
     window.addEventListener('click', () => this.renewIfNeeded(), true)
+    window.addEventListener('online', () => void this.loadGoogle())
+    // Without a network (or a very slow one) the saved gallery opens all the same.
+    await Promise.race([this.loadGoogle(), new Promise((r) => setTimeout(r, SCRIPT_WAIT_MS))])
     if (this.isValid()) this.setStatus('signedIn')
     else if (this.loginHint) this.setStatus('needsReconnect')
+  }
+
+  private loading: Promise<boolean> | null = null
+
+  /** Google's sign-in script; not loaded without a network: tried again until it is, else "Reconnect" would do nothing. */
+  private loadGoogle(): Promise<boolean> {
+    if (this.client) return Promise.resolve(true)
+    this.loading ??= loadScript('https://accounts.google.com/gsi/client')
+      .then(
+        () => {
+          this.useDoor(this.door, this.project)
+          return true
+        },
+        (e) => {
+          console.warn('[MyMedia]', e)
+          // Back online is told by the browser; connected but Google out of reach is not.
+          setTimeout(() => navigator.onLine && void this.loadGoogle(), SCRIPT_RETRY_MS)
+          return false
+        },
+      )
+      .finally(() => {
+        this.loading = null
+      })
+    return this.loading
   }
 
   /** The current token if it is still valid, without ever asking Google (e.g. for a statistics ping). */
@@ -308,7 +335,8 @@ class GoogleAuth {
   /** Must be called from a click handler (opens Google's popup). */
   signIn(chooseAccount = false) {
     if (isNative) return void this.nativeSignIn(chooseAccount)
-    if (!this.client) return
+    // Opened without a network: Google's script first (the click still allows its window just after).
+    if (!this.client) return void this.loadGoogle().then((ok) => ok && this.signIn(chooseAccount))
     // Another account (not known yet): by the free door; the server then says if it must take the full one.
     if (chooseAccount || !this.loginHint) this.useDoor(this.doorFor(null))
     this.requesting = true
@@ -351,7 +379,8 @@ class GoogleAuth {
       if (!this.token || this.token.expiresAt - RENEW_MARGIN_MS < Date.now()) this.nativeRenew()
       return
     }
-    if (!this.client || this.requesting || !this.loginHint) return
+    // Without a network Google's window would only show an error, at every click.
+    if (!this.client || this.requesting || !this.loginHint || !navigator.onLine) return
     if (this.token && this.token.expiresAt - RENEW_MARGIN_MS > Date.now()) return
     this.signIn()
   }
@@ -363,7 +392,7 @@ class GoogleAuth {
   renewBefore(taskMs: number) {
     // Android renews by itself during the task.
     if (isNative) return
-    if (!this.client || this.requesting || !this.loginHint) return
+    if (!this.client || this.requesting || !this.loginHint || !navigator.onLine) return
     if (this.token && this.token.expiresAt - EXPIRY_MARGIN_MS - taskMs > Date.now()) return
     this.signIn()
   }

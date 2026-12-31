@@ -1,10 +1,11 @@
 // Category / album management (categories = folders in the root, albums = sub-folders).
 
-import { createNewFolder, FolderExistsError, findFolderNamed, getFile, moveInto, renameFile, setAppProperties, trashFile } from '../drive/api'
+import { createNewFolder, DriveError, FolderExistsError, findFolderNamed, getFile, moveInto, NetworkError, renameFile, sameFolderName, setAppProperties, trashFile } from '../drive/api'
 import { db } from '../db/db'
 import { folderChain, NO_AUTO_KEY } from '../lib/tree'
 import { app } from '../store'
-import { forgetFolder, isSyncing, madeFolder, syncNow } from './engine'
+import { forgetFolder, isSyncing, syncNow } from './engine'
+import { addLocalFolder, currentId, driveFolder, dropLocalFolder, isLocalFolder, kickFolders, madeFolder, renameLocalFolder } from './localFolders'
 
 function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ')
@@ -12,13 +13,33 @@ function cleanName(name: string): string {
 
 /**
  * Creates a folder and puts it in the menu at once (a load from Drive running
- * meanwhile may not report it yet).
+ * meanwhile may not report it yet). Without a network it is made on this
+ * device, and in Drive later (see localFolders).
  */
 export async function newFolder(name: string, parentId: string): Promise<{ id: string; name: string }> {
-  const f = await createNewFolder(cleanName(name), parentId)
+  if (!navigator.onLine) return folderForLater(cleanName(name), parentId)
+  let f: { id: string; name: string }
+  try {
+    parentId = await driveFolder(parentId)
+    f = await createNewFolder(cleanName(name), parentId)
+  } catch (e) {
+    // Connected, but Drive cannot be reached.
+    if (e instanceof NetworkError) return folderForLater(cleanName(name), parentId)
+    throw e
+  }
   const rec = { id: f.id, name: f.name, parentId }
   madeFolder(rec)
   await db().folders.put(rec)
+  return f
+}
+
+async function folderForLater(name: string, parentId: string): Promise<{ id: string; name: string }> {
+  if (app().readOnly) throw new DriveError(403, 'Read-only library', 'readOnly')
+  const same = await db().folders.where('parentId').equals(currentId(parentId)).filter((f) => sameFolderName(f.name, name)).first()
+  if (same) throw new FolderExistsError({ id: same.id, name: same.name } as FolderExistsError['folder'])
+  const f = await addLocalFolder(name, parentId)
+  // Connected all the same: tried again by itself.
+  kickFolders()
   return f
 }
 
@@ -48,6 +69,8 @@ export async function createAlbum(name: string, parentId: string): Promise<void>
 }
 
 export async function renameFolder(id: string, name: string): Promise<void> {
+  if (!navigator.onLine && isLocalFolder(currentId(id))) return renameLocalFolder(id, cleanName(name))
+  id = await driveFolder(id)
   const parent = (await getFile(id, 'id,parents')).parents?.[0]
   const same = parent ? await findFolderNamed(parent, cleanName(name), id) : null
   if (same) throw new FolderExistsError(same)
@@ -64,6 +87,7 @@ export async function renameFolder(id: string, name: string): Promise<void> {
 
 /** Whether MyMedia may put photos into this folder (and its albums) by itself. Kept on the Drive folder: every device follows it. */
 export async function setNoAuto(id: string, noAuto: boolean): Promise<void> {
+  id = await driveFolder(id)
   await setAppProperties(id, { [NO_AUTO_KEY]: noAuto ? '1' : null })
   const marked = () => db().folders.update(id, { noAuto: noAuto || undefined })
   await marked()
@@ -80,6 +104,8 @@ export async function setNoAuto(id: string, noAuto: boolean): Promise<void> {
  * files stay the same in Drive (dates, names, people kept).
  */
 export async function moveFolder(id: string, toId: string): Promise<void> {
+  id = await driveFolder(id)
+  toId = await driveFolder(toId)
   const f = await getFile(id, 'id,name')
   const same = await findFolderNamed(toId, cleanName(f.name), id)
   if (same) throw new FolderExistsError(same)
@@ -96,9 +122,14 @@ export async function moveFolder(id: string, toId: string): Promise<void> {
 
 /** Moves the folder and its content to Drive's trash (recoverable for 30 days). */
 export async function deleteFolder(id: string): Promise<void> {
+  const leave = () => {
+    const f = app().filters
+    if (f.categoryId === id || f.albumId === id) app().setFilters({ categoryId: null, albumId: null })
+  }
+  if (isLocalFolder(currentId(id)) && (await dropLocalFolder(id))) return leave()
+  id = await driveFolder(id)
   await trashFile(id)
-  const f = app().filters
-  if (f.categoryId === id || f.albumId === id) app().setFilters({ categoryId: null, albumId: null })
+  leave()
   await forgetFolder(id)
   // A load already running may have read Drive before the deletion: let it end, then load again.
   if (isSyncing()) await syncNow()

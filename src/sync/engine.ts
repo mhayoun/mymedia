@@ -23,6 +23,7 @@ import {
 import { chosenLibrary, libraryLost } from './library'
 import { auth } from '../auth/google'
 import { planChanges } from '../lib/changes'
+import { forgetLocalFolders, localFolders, madeHere } from './localFolders'
 import { keepPendingPlaces } from './moveQueue'
 import { markLinksFresh } from './thumbs'
 import { DATE_SET_KEY, dateFromFileName, detectOrigin, FOLDER_MIME, mediaTypeOf, parseExifDate } from '../lib/media'
@@ -39,20 +40,15 @@ export class SyncCancelled extends Error {}
 let running: Promise<void> | null = null
 let abort: AbortController | null = null
 
-/** Folders made on this device, kept in the menu until a full load from Drive lists them. */
-const madeHere = new Map<string, FolderNode>()
-export function madeFolder(f: FolderNode): void {
-  madeHere.set(f.id, f)
-}
-
 /**
  * Takes a folder trashed on this device, its albums and their files out of the
  * menu at once (Drive may report the change only on a later load).
  */
 export async function forgetFolder(id: string): Promise<void> {
   const d = db()
-  await d.transaction('rw', [d.media, d.folders], async () => {
+  await d.transaction('rw', [d.media, d.folders, d.kv], async () => {
     const ids = [...subtreeIds(id, await d.folders.toArray())]
+    await forgetLocalFolders(ids)
     for (const sub of ids) madeHere.delete(sub)
     await d.folders.bulkDelete(ids)
     await d.media.where('folderId').anyOf(ids).delete()
@@ -309,6 +305,8 @@ async function fullScan(rootId: string, signal: AbortSignal) {
     if (listed.has(id)) madeHere.delete(id)
     else folders.push(f)
   }
+  // Nor is one made without a network, that Drive does not have yet.
+  folders.push(...(await localFolders()))
   await d.transaction('rw', [d.media, d.folders, d.kv], async () => {
     // Progressive: the device had nothing before, so nothing is to be removed; what was added here
     // during the scan (a photo sent meanwhile) stays.

@@ -60,6 +60,9 @@ export class DriveError extends Error {
   }
 }
 
+/** Google Drive could not be reached (tried several times). */
+export class NetworkError extends Error {}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 function waitOnline(): Promise<void> {
@@ -96,7 +99,7 @@ async function request(url: string, init: RequestInit = {}, signal?: AbortSignal
       if (signal?.aborted) throw e
       driveStats.failed++
       driveStats.last = 'network'
-      if (attempt >= 5) throw e
+      if (attempt >= 5) throw new NetworkError(e instanceof Error ? e.message : String(e))
       await sleep(delay)
       delay *= 2
       continue

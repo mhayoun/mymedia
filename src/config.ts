@@ -19,7 +19,11 @@ const CACHE_KEY = 'mymedia.config'
 
 export async function loadConfig(): Promise<AppConfig> {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: 'no-store' })
+    const res = await fetch(`${import.meta.env.BASE_URL}config.json`, {
+      cache: 'no-store',
+      // A network that never answers: the last known configuration.
+      signal: localStorage.getItem(CACHE_KEY) ? AbortSignal.timeout(8000) : undefined,
+    })
     if (!res.ok) throw new Error(String(res.status))
     const cfg = (await res.json()) as AppConfig
     try {
