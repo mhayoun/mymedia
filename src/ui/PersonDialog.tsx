@@ -1,7 +1,7 @@
 import { CircleHelp, Images, Loader2, Merge, Scissors, UserMinus, UserRound, UserX } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { assignFaces, mergePersons, namePerson, removeFaces, setCover, splitFaces } from '../faces/engine'
+import { assignFaces, forgetPerson, mergePersons, namePerson, removeFaces, setCover, splitFaces } from '../faces/engine'
 import { useFormat } from '../i18n/format'
 import { ownPersonLink } from '../lib/publicLink'
 import { isNative } from '../native'
@@ -110,22 +110,23 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
       {helpOpen && (
         <div className="hint" style={{ marginBlockEnd: 10 }}>
           <p>{t('faces.nameHint')}</p>
-          <p>{t('faces.facesHint', { count: person.faces.length, n: fmt.number(person.faces.length) })}</p>
-          <p>{t('faces.coverHint')}</p>
+          {person.faces.length > 0 && <p>{t('faces.facesHint', { count: person.faces.length, n: fmt.number(person.faces.length) })}</p>}
+          {person.faces.length > 0 && <p>{t('faces.coverHint')}</p>}
         </div>
       )}
 
       {forgetOpen && (
         <ConfirmDialog
           title={t('faces.forgetTitle', { name: person.name ?? t('faces.unnamed') })}
-          text={t('faces.forgetText', { count: person.mediaIds.size })}
+          text={t(person.faces.length ? 'faces.forgetText' : 'faces.forgetByHand', { count: person.mediaIds.size })}
           confirmLabel={t('faces.forget')}
           danger
-          onConfirm={() => run(() => removeFaces(person.faces.map((f) => f.id))).then(onClose)}
+          onConfirm={() => run(() => forgetPerson(person.faces.map((f) => f.id), person.name)).then(onClose)}
           onClose={() => setForgetOpen(false)}
         />
       )}
-      <p style={{ marginBlock: '0 8px' }}>{t('faces.wrongHint', { count: person.faces.length })}</p>
+      {/* Named by hand only: no face to correct; a wrong name is taken off on the photo itself. */}
+      <p style={{ marginBlock: '0 8px' }}>{person.faces.length ? t('faces.wrongHint', { count: person.faces.length }) : t('faces.byHandOnly')}</p>
       <div className="face-grid">
         {person.faces.slice(0, shown).map((f) => (
           <label key={f.id} className={`face-pick ${selected.has(f.id) ? 'on' : ''}`}>
@@ -147,7 +148,7 @@ export function PersonDialog({ people, personId, onClose }: { people: People; pe
             <UserMinus size={16} /> {person.name ? t('faces.notThisPerson', { name: person.name }) : t('faces.notThisGroup')}
           </button>
           {selected.size === 1 && (
-            <button className="btn" disabled={busy || person.cover.id === [...selected][0]} onClick={() => run(() => setCover(person.id, [...selected][0]))}>
+            <button className="btn" disabled={busy || person.cover?.id === [...selected][0]} onClick={() => run(() => setCover(person.id, [...selected][0]))}>
               <UserRound size={16} /> {t('faces.useAsCover')}
             </button>
           )}

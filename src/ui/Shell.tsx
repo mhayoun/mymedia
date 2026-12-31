@@ -120,7 +120,7 @@ export function Shell() {
   const [personOpen, setPersonOpen] = useState<string | null>(null)
   const selection = useApp((s) => s.selection)
   const readOnly = useApp((s) => s.readOnly)
-  const people = usePeople()
+  const people = usePeople(lib.items)
   useAutoSync()
   useEffect(() => setLibraryForWarm(lib.items.map((i) => i.rec)), [lib.items])
 

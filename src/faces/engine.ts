@@ -4,6 +4,7 @@
 import { db, type FaceRecord, type MediaRecord, type PersonRecord } from '../db/db'
 import { doubtfulFaces, faceSimilarity, facesToFollow, NAME_SURE, personScores, placeFace, refusedFor, SAME_PERSON, suggestFor, type KnownFace, type RefusedFace } from '../lib/faces'
 import type { FoundFace } from '../ml/faceModel'
+import { cleanName, hasName, personKey, renamed, withoutName } from '../lib/byHand'
 import { markMetaDirty } from '../sync/metaStore'
 import { app } from '../store'
 import { learnFromAnswers, learntAllows, type Discriminant } from '../lib/faceLearn'
@@ -126,7 +127,7 @@ export async function updatePeople(mediaIds: string[]): Promise<void> {
       ),
     ].sort()
     const meta = await d.meta.get(mediaId)
-    if (meta?.peopleManual) names.push(...meta.peopleManual.filter((n) => !names.includes(n)))
+    if (meta?.peopleManual) names.push(...meta.peopleManual.filter((n) => !hasName(names, n)))
     names.sort()
     if (meta && JSON.stringify(meta.people ?? []) !== JSON.stringify(names)) {
       await d.meta.put({ ...meta, people: names.length ? names : null, updatedAt: Date.now() })
@@ -134,6 +135,63 @@ export async function updatePeople(mediaIds: string[]): Promise<void> {
     }
   }
   if (changed) await markMetaDirty()
+}
+
+/** The person of this name; made when there is none yet (a person can have no face at all). */
+export async function personNamed(name: string): Promise<PersonRecord> {
+  const d = db()
+  const clean = cleanName(name)
+  const same = (await d.persons.toArray()).filter((p) => !p.mergedInto && p.name && personKey(p.name) === personKey(clean))
+  if (same.length < 2 && same[0]) return same[0]
+  // Two of the same name (made on two devices): the one that has faces.
+  for (const p of same) if (await d.faces.where('personId').equals(p.id).count()) return p
+  if (same[0]) return same[0]
+  const made: PersonRecord = { id: newId(), name: clean, updatedAt: Date.now() }
+  await d.persons.put(made)
+  await markFacesDirty()
+  return made
+}
+
+/** Changes the names given by hand (`change` returns the same list when there is nothing to do). Returns the media changed. */
+async function editByHand(ids: string[] | null, change: (names: string[]) => string[]): Promise<string[]> {
+  const d = db()
+  const changed: string[] = []
+  await d.transaction('rw', d.meta, async () => {
+    const metas = ids ? await d.meta.bulkGet(ids) : await d.meta.filter((m) => !!m.peopleManual?.length).toArray()
+    for (const m of metas) {
+      if (!m || m.deleted) continue
+      const before = m.peopleManual ?? []
+      const after = change(before)
+      if (JSON.stringify(after) === JSON.stringify(before)) continue
+      // An empty list, not a missing one: another device then knows that the name was removed.
+      await d.meta.put({ ...m, peopleManual: after, updatedAt: Date.now() })
+      changed.push(m.id)
+    }
+  })
+  if (changed.length) await markMetaDirty()
+  return changed
+}
+
+/** Adds a person by hand to media (their face is not visible, or was not found). */
+export async function addPersonByHand(ids: string[], name: string): Promise<void> {
+  if (!cleanName(name)) return
+  const person = await personNamed(name)
+  const changed = await editByHand(ids, (names) => (hasName(names, person.name!) ? names : [...names, person.name!]))
+  await updatePeople(changed)
+  // The person's link follows (after the faces are saved).
+  await markFacesDirty()
+}
+
+/** Takes back a name added by hand. */
+export async function removePersonByHand(ids: string[], name: string): Promise<void> {
+  await updatePeople(await editByHand(ids, (names) => withoutName(names, name)))
+  await markFacesDirty()
+}
+
+/** "Unknown, no name": the person leaves all their photos, those named by hand too. */
+export async function forgetPerson(faceIds: string[], name?: string): Promise<void> {
+  if (name) await updatePeople(await editByHand(null, (names) => withoutName(names, name)))
+  await removeFaces(faceIds)
 }
 
 async function mediaOfPersons(personIds: string[]): Promise<string[]> {
@@ -151,9 +209,12 @@ export async function namePerson(personId: string, name: string): Promise<void> 
     (p) => p.id !== personId && !p.mergedInto && p.name?.localeCompare(clean, undefined, { sensitivity: 'base' }) === 0,
   )
   if (same) return mergePersons(same.id, [personId])
+  const old = (await d.persons.get(personId))?.name
   await d.persons.update(personId, { name: clean, updatedAt: Date.now() })
+  // The photos named by hand keep their person.
+  const byHand = old && old !== clean ? await editByHand(null, (names) => renamed(names, [old], clean)) : []
   // Faces that were "maybe this person" are now asked about by name.
-  await updatePeople(await mediaOfPersons([personId]))
+  await updatePeople([...(await mediaOfPersons([personId])), ...byHand])
   await markFacesDirty()
   refreshSoon()
 }
@@ -170,14 +231,16 @@ export async function mergePersons(targetId: string, sourceIds: string[]): Promi
   const now = Date.now()
   const sources = sourceIds.filter((s) => s !== targetId)
   const target = await d.persons.get(targetId)
-  const firstName = target?.name ?? (await d.persons.bulkGet(sources)).find((p) => p?.name)?.name
+  const sourceNames = (await d.persons.bulkGet(sources)).map((p) => p?.name).filter((n): n is string => !!n)
+  const firstName = target?.name ?? sourceNames[0]
   const media = await mediaOfPersons(sources)
   await d.transaction('rw', [d.faces, d.persons], async () => {
     await d.faces.where('personId').anyOf(sources).modify({ personId: targetId, by: 'manual', updatedAt: now })
     for (const s of sources) await d.persons.update(s, { mergedInto: targetId, updatedAt: now })
     await d.persons.update(targetId, { name: firstName, updatedAt: now })
   })
-  await updatePeople(media)
+  const byHand = firstName && sourceNames.length ? await editByHand(null, (names) => renamed(names, sourceNames, firstName)) : []
+  await updatePeople([...media, ...byHand])
   await markFacesDirty()
   refreshSoon()
 }

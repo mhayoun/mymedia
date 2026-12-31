@@ -128,6 +128,10 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .lang-switch { display: flex; gap: 6px; justify-content: center; margin-block-start: 18px; }
 .lang-switch button { border: none; background: none; cursor: pointer; color: var(--text-2); padding: 4px 8px; border-radius: 6px; }
 .lang-switch button[aria-pressed='true'] { color: var(--accent); font-weight: 600; background: var(--surface-2); }
+.by-hand { margin-block-end: 14px; }
+.by-hand .chip .icon-btn { color: var(--text); }
+.by-hand .chip .name:disabled { cursor: default; opacity: 1; }
+.by-hand .chip .name { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
 .folder-mode { margin-block: 6px; }
 .folder-mode .radio-row { align-items: flex-start; }

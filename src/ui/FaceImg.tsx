@@ -55,11 +55,11 @@ function zoomOnFace(box: FaceRecord['box'], ratio: number): React.CSSProperties 
   }
 }
 
-/** Round picture of a face. */
-export function FaceImg({ face, size = 64 }: { face: FaceRecord; size?: number }) {
-  const [pic, setPic] = useState(() => cache.get(face.id) ?? null)
+/** Round picture of a face; a plain figure for a person without one (named by hand). */
+export function FaceImg({ face, size = 64 }: { face?: FaceRecord; size?: number }) {
+  const [pic, setPic] = useState(() => (face && cache.get(face.id)) ?? null)
   useEffect(() => {
-    if (pic) return
+    if (pic || !face) return
     let alive = true
     picture(face).then((p) => {
       if (!p) return
@@ -73,7 +73,7 @@ export function FaceImg({ face, size = 64 }: { face: FaceRecord; size?: number }
   // The photo's preview did not load (Google's link had expired): a new one, once.
   const [retried, setRetried] = useState(false)
   const onThumbError = () => {
-    if (retried) return
+    if (retried || !face) return
     setRetried(true)
     void db()
       .media.get(face.mediaId)
@@ -88,7 +88,7 @@ export function FaceImg({ face, size = 64 }: { face: FaceRecord; size?: number }
   return (
     <span className="face" style={{ inlineSize: size, blockSize: size }}>
       {pic?.kind === 'crop' && <img src={pic.url} alt="" />}
-      {pic?.kind === 'thumb' && (
+      {face && pic?.kind === 'thumb' && (
         <img src={pic.url} alt="" referrerPolicy="no-referrer" className="zoomed" style={zoomOnFace(face.box, pic.ratio)} onError={onThumbError} />
       )}
       {!pic && <User size={size * 0.5} />}

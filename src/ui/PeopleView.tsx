@@ -210,7 +210,7 @@ export function PeopleView({ people }: { people: People }) {
   const indexing = useApp((s) => s.indexing)
   const { hasPhoto, showPhoto, viewer } = useFacePhotos()
   // The group's own picture first, then its other photos with the arrows.
-  const zoomOf = (p: PersonInfo) => (hasPhoto(p.cover) ? () => showPhoto(p.cover, [p.cover, ...p.faces]) : undefined)
+  const zoomOf = ({ cover, faces }: PersonInfo) => (cover && hasPhoto(cover) ? () => showPhoto(cover, [cover, ...faces]) : undefined)
   const [showSingles, setShowSingles] = useState(false)
   const [recheck, setRecheck] = useState<number | null>(null)
   const [checking, setChecking] = useState(false)

@@ -1,6 +1,8 @@
 // People (face groups) for the screens.
 
 import { useMemo } from 'react'
+import { personKey } from '../lib/byHand'
+import type { LibraryItem } from './useLibrary'
 import { useThrottledQuery } from './useThrottledQuery'
 import { db, hasDb, type FaceRecord, type PersonRecord } from '../db/db'
 import { useApp } from '../store'
@@ -10,8 +12,8 @@ export interface PersonInfo {
   name?: string
   faces: FaceRecord[]
   mediaIds: Set<string>
-  /** Best face, for the avatar. */
-  cover: FaceRecord
+  /** Best face, for the avatar; none for a person only named by hand. */
+  cover?: FaceRecord
 }
 
 export interface People {
@@ -31,7 +33,8 @@ export interface People {
 
 const EMPTY: People = { ready: false, named: [], unnamed: [], single: [], byId: new Map(), toConfirm: [], facesOfMedia: new Map() }
 
-export function usePeople(): People {
+/** `items`: the library, whose names given by hand put photos and videos in their person too. */
+export function usePeople(items: LibraryItem[]): People {
   const user = useApp((s) => s.user)
   const enabled = useApp((s) => s.settings.facesEnabled)
   const data = useThrottledQuery(
@@ -43,6 +46,8 @@ export function usePeople(): People {
     ['faces', 'persons'],
     [user?.email],
   )
+  // As text: the people are made again only when one of these names changes, not at each change of the library.
+  const byHand = useMemo(() => JSON.stringify(items.filter((i) => i.meta?.peopleManual?.length).map((i) => [i.rec.id, i.meta!.peopleManual])), [items])
   return useMemo(() => {
     if (!data || !enabled) return EMPTY
     const persons = new Map<string, PersonRecord>(data.persons.map((p) => [p.id, p]))
@@ -66,7 +71,23 @@ export function usePeople(): People {
       }
       info.faces.push(f)
       info.mediaIds.add(f.mediaId)
-      if (f.score * f.box[2] > info.cover.score * info.cover.box[2]) info.cover = f
+      if (!info.cover || f.score * f.box[2] > info.cover.score * info.cover.box[2]) info.cover = f
+    }
+    // Named by hand: found by the name (of two persons of one name, the one with faces).
+    const byName = new Map<string, PersonRecord>()
+    for (const p of data.persons) {
+      if (!p.name || p.mergedInto) continue
+      const key = personKey(p.name)
+      if (!byName.has(key) || byId.has(p.id)) byName.set(key, p)
+    }
+    for (const [mediaId, names] of JSON.parse(byHand) as [string, string[]][]) {
+      for (const name of names) {
+        const p = byName.get(personKey(name))
+        if (!p) continue
+        let info = byId.get(p.id)
+        if (!info) byId.set(p.id, (info = { id: p.id, name: p.name, faces: [], mediaIds: new Set() }))
+        info.mediaIds.add(mediaId)
+      }
     }
     // The face the user chose, while it is still that person's.
     for (const info of byId.values()) {
@@ -86,5 +107,5 @@ export function usePeople(): People {
       toConfirm,
       facesOfMedia,
     }
-  }, [data, enabled])
+  }, [data, enabled, byHand])
 }

@@ -6,6 +6,7 @@
 
 import { db, type PersonRecord } from '../db/db'
 import { createTextFile, downloadText, linkPermission, listFiles, removePermission, shareWithLink, trashFile, updateTextFile } from '../drive/api'
+import { hasName } from '../lib/byHand'
 import { personShareLink, selectionShareLink } from '../lib/publicLink'
 import { app } from '../store'
 
@@ -50,7 +51,7 @@ function resolver(persons: PersonRecord[]) {
 
 /**
  * The photos and videos of this person whose face the user confirmed (put in the person by hand, said
- * "yes" to "Is it X?", merged…), newest first; and how many more MyMedia only recognized by itself.
+ * "yes" to "Is it X?", merged…) or whose name they added by hand, newest first; and how many more MyMedia only recognized by itself.
  * `withRecognized`: those are in `items` too.
  */
 export async function confirmedMedia(personId: string, withRecognized = false): Promise<{ items: SharedItem[]; confirmed: number; recognizedOnly: number }> {
@@ -65,6 +66,8 @@ export async function confirmedMedia(personId: string, withRecognized = false): 
     all.add(f.mediaId)
     if (f.by === 'manual') confirmed.add(f.mediaId)
   }
+  const name = resolve(personId)?.name
+  if (name) for (const m of await d.meta.filter((x) => !x.deleted && hasName(x.peopleManual, name)).toArray()) confirmed.add(m.id)
   const usable = async (ids: string[]) => (await d.media.bulkGet(ids)).filter((m) => !!m && (m.type === 'photo' || m.type === 'video'))
   const media = await usable([...confirmed])
   const rest = await usable([...all].filter((id) => !confirmed.has(id)))

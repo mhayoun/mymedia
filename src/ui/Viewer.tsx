@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Music, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FolderPlus, Info, Loader2, Maximize2, MessageCircle, Music, Pencil, Play, RotateCcw, RotateCw, Share2, Trash2, UserPlus, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,8 @@ import { loadOriginal, loadPreview, prefetchPreviews, previewIsOriginal, showabl
 import { cannotRotate, rotateMedia } from '../sync/rotate'
 import { cachedThumbUrl, setViewing, thumbVersion } from '../sync/thumbs'
 import { chooseFolder } from '../classify/engine'
-import { assignFaces, namePerson, removeFaces, splitFaces } from '../faces/engine'
+import { addPersonByHand, assignFaces, namePerson, personNamed, removeFaces, removePersonByHand, splitFaces } from '../faces/engine'
+import { hasName, personKey } from '../lib/byHand'
 import { AlbumTreeChoice } from './AlbumTreeChoice'
 import { CompressDialog } from './CompressDialog'
 import { DateDialog } from './DateDialog'
@@ -956,6 +957,7 @@ function InfoPanel({ item }: { item: LibraryItem }) {
           </div>
         </>
       )}
+      <PeopleByHand item={item} />
       <DownloadButtons item={item} />
       {readOnly ? (
         <dl>
@@ -974,6 +976,73 @@ function InfoPanel({ item }: { item: LibraryItem }) {
         <InfoEdit item={item} />
       )}
     </aside>
+  )
+}
+
+/** The people named by hand on this photo or video (no face needed): shown, added, taken off. */
+function PeopleByHand({ item }: { item: LibraryItem }) {
+  const { t } = useTranslation()
+  const { rec, meta } = item
+  const readOnly = useApp((s) => s.readOnly)
+  const set = useApp((s) => s.set)
+  const setFilters = useApp((s) => s.setFilters)
+  const people = usePeopleContext()
+  /** Without the people, there is no page to open. */
+  const enabled = useApp((s) => s.settings.facesEnabled)
+  const [adding, setAdding] = useState<'pick' | 'new' | null>(null)
+  const names = meta?.peopleManual ?? []
+  // Those not on this photo yet, by their face or by hand.
+  const others = (people?.named ?? []).filter((p) => !p.mediaIds.has(rec.id) && !hasName(names, p.name!))
+  if (readOnly && !names.length) return null
+  const open = async (name: string) => {
+    const known = people?.named.find((p) => personKey(p.name!) === personKey(name))
+    if (!known && readOnly) return
+    // A name given before names had their own page: it gets one now.
+    const id = known?.id ?? (await personNamed(name)).id
+    setFilters({ personId: id, categoryId: null, albumId: null, provenance: null })
+    set({ viewerId: null, viewerFaces: null })
+  }
+  return (
+    <div className="by-hand">
+      {names.length > 0 && <div className="hint">{t('faces.byHand')}</div>}
+      <div className="chip-list">
+        {names.map((n) => (
+          <span key={n} className="chip">
+            <button className="name" disabled={!enabled} onClick={() => void open(n)} title={t('faces.seeTheirPhotos', { name: n })}>
+              <bdi>{n}</bdi>
+            </button>
+            {!readOnly && (
+              <button className="icon-btn small" onClick={() => void removePersonByHand([rec.id], n)} aria-label={t('faces.removeName', { name: n })} title={t('faces.removeName', { name: n })}>
+                <X size={14} />
+              </button>
+            )}
+          </span>
+        ))}
+        {!readOnly && (
+          <button className="btn" onClick={() => setAdding(others.length ? 'pick' : 'new')}>
+            <UserPlus size={16} /> {t('faces.addPerson')}
+          </button>
+        )}
+      </div>
+      {adding === 'pick' && (
+        <PersonPicker
+          title={t('faces.addPerson')}
+          people={others}
+          canRemove={false}
+          onClose={() => setAdding(null)}
+          onPick={(v) => {
+            if (v === NEW_PERSON) return setAdding('new')
+            setAdding(null)
+            const name = others.find((p) => p.id === v)?.name
+            if (name) void addPersonByHand([rec.id], name)
+          }}
+        />
+      )}
+      {adding === 'new' && createPortal(
+        <PromptDialog title={t('faces.addPerson')} label={t('faces.namePlaceholder')} onSubmit={(name) => addPersonByHand([rec.id], name)} onClose={() => setAdding(null)} />,
+        document.body,
+      )}
+    </div>
   )
 }
 
@@ -1082,7 +1151,8 @@ function InfoEdit({ item }: { item: LibraryItem }) {
  * Chooses who a face is. Not a <select>: with many people, phones and browsers
  * could not always show the end of its list.
  */
-function PersonPicker({ people, canRemove, onPick, onClose }: {
+function PersonPicker({ title, people, canRemove, onPick, onClose }: {
+  title?: string
   people: { id: string; name?: string | null }[]
   canRemove: boolean
   onPick: (value: string) => void
@@ -1094,7 +1164,7 @@ function PersonPicker({ people, canRemove, onPick, onClose }: {
   const shown = q ? people.filter((x) => (x.name ?? '').toLocaleLowerCase().includes(q)) : people
   // In the body: the face row's button styles must not apply to the list.
   return createPortal(
-    <Modal title={t('faces.itIs')} onClose={onClose}>
+    <Modal title={title ?? t('faces.itIs')} onClose={onClose}>
       {people.length > 8 && (
         <input type="search" dir="auto" autoFocus className="person-search" placeholder={t('faces.searchPerson')} value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
