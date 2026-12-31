@@ -4,6 +4,7 @@
 // then goes into the thumbnail packs on Drive, so phones and the other devices never decode anything.
 
 import type { FFmpeg } from '@ffmpeg/ffmpeg'
+import { newFfmpeg } from './ffmpeg'
 import type { MediaRecord } from '../db/db'
 import { downloadBlob } from '../drive/api'
 
@@ -20,13 +21,7 @@ let chain: Promise<unknown> = Promise.resolve()
 const phone = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
 
 function load(): Promise<FFmpeg> {
-  engine ??= (async () => {
-    const { FFmpeg } = await import('@ffmpeg/ffmpeg')
-    const ffmpeg = new FFmpeg()
-    const abs = (path: string) => new URL(`${import.meta.env.BASE_URL}${path}`, location.href).href
-    await ffmpeg.load({ coreURL: abs('ffmpeg/ffmpeg-core.js'), wasmURL: abs('ffmpeg/ffmpeg-core.wasm') })
-    return ffmpeg
-  })().catch((e) => {
+  engine ??= newFfmpeg().catch((e) => {
     broken = true
     engine = null
     throw e

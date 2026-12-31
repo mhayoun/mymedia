@@ -1,4 +1,4 @@
-import { CalendarClock, CheckSquare, FolderInput, FolderPlus, HardDriveDownload, Link2, Minimize2, Pencil, RotateCcw, RotateCw, Trash2, UserPlus, X } from 'lucide-react'
+import { CalendarClock, CheckSquare, Clapperboard, Combine, FolderInput, FolderPlus, HardDriveDownload, Link2, Minimize2, Pencil, RotateCcw, RotateCw, Trash2, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { app, useApp } from '../store'
@@ -11,12 +11,15 @@ import { canWalkFolders } from '../import/folderWalk'
 import { DateDialog } from './DateDialog'
 import { SelectionLinkDialog } from './LinkShare'
 import { ConfirmDialog, PromptDialog } from './Dialog'
+import { MakeVideoDialog } from './MakeVideoDialog'
+import { canPlayVideo } from '../lib/media'
+import { isPhone } from '../lib/phone'
 import { MoveMediaDialog } from './MoveMediaDialog'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Library, LibraryItem } from './useLibrary'
 import type { People } from './usePeople'
 
-type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'backup' | 'date' | 'link' | 'delete' | null
+type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'join' | 'convert' | 'backup' | 'date' | 'link' | 'delete' | null
 
 /** Actions on the selected media (bottom bar). */
 export function SelectionBar({ lib, people, items, parentId }: { lib: Library; people: People; items: LibraryItem[]; parentId: string }) {
@@ -39,6 +42,9 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
   const ids = selection
   const selectedItems = items.filter((i) => ids.includes(i.rec.id))
   const done = () => set({ selection: null })
+  // Made with ffmpeg in the browser: on a computer only.
+  const videos = readOnly || isPhone() ? [] : selectedItems.filter((i) => i.rec.type === 'video').map((i) => i.rec)
+  const unplayable = videos.filter((r) => !canPlayVideo(r.mimeType, r.name))
 
   /** Runs `fn` on each selected media, with progress. */
   const each = async (fn: (id: string) => Promise<unknown>, list = ids) => {
@@ -102,6 +108,16 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
             <button className="btn" onClick={() => setAction('compress')}>
               <Minimize2 size={16} /> <span className="only-desktop">{t('compress.button')}</span>
             </button>
+            {videos.length > 1 && (
+              <button className="btn" onClick={() => setAction('join')} title={t('makeVideo.joinButton')}>
+                <Combine size={16} /> <span className="only-desktop">{t('makeVideo.joinButton')}</span>
+              </button>
+            )}
+            {unplayable.length > 0 && (
+              <button className="btn" onClick={() => setAction('convert')} title={t('makeVideo.convertButton')}>
+                <Clapperboard size={16} /> <span className="only-desktop">{t('makeVideo.convertButton')}</span>
+              </button>
+            )}
             {canWalkFolders() && (
               <button className="btn" onClick={() => setAction('backup')} title={t('backup.buttonTitle')}>
                 <HardDriveDownload size={16} /> <span className="only-desktop">{t('backup.button')}</span>
@@ -160,6 +176,9 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
       )}
       {action === 'compress' && (
         <CompressDialog mode="manual" title={t('select.compressTitle', { count: ids.length })} items={selectedItems.map((i) => i.rec)} videosOnPhone onClose={() => setAction(null)} />
+      )}
+      {(action === 'join' || action === 'convert') && (
+        <MakeVideoDialog mode={action} recs={action === 'join' ? videos : unplayable} onClose={() => setAction(null)} onTrashed={done} />
       )}
       {action === 'delete' && (
         <ConfirmDialog

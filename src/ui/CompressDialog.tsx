@@ -17,7 +17,7 @@ type Props =
 
 const REASONS: SkipReason[] = ['alreadyCompressed', 'compressedByApp', 'tooSmall', 'noGain', 'videoNotHere', 'format']
 
-function SmallThumb({ rec }: { rec: MediaRecord }) {
+export function SmallThumb({ rec }: { rec: MediaRecord }) {
   const [url, setUrl] = useState(() => cachedThumbUrl(rec.id))
   const alive = useRef(true)
   useEffect(() => {

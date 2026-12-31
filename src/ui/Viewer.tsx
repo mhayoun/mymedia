@@ -8,6 +8,7 @@ import { useFormat } from '../i18n/format'
 import { audioMime, canPlayVideo, ORIGINS, sizedThumbnailLink, type Origin, isPicture } from '../lib/media'
 import { ALBUM_SEPARATOR } from '../lib/tree'
 import { bytesBeforePlay, VIDEO_CHANNEL, type VideoProgress } from '../lib/videoBuffer'
+import { isPhone } from '../lib/phone'
 import { MAX_ZOOM } from '../lib/zoom'
 import { app, useApp } from '../store'
 import { db } from '../db/db'
@@ -26,6 +27,7 @@ import { CompressDialog } from './CompressDialog'
 import { DateDialog } from './DateDialog'
 import { ConfirmDialog, Modal, PromptDialog } from './Dialog'
 import { FaceImg } from './FaceImg'
+import { MakeVideoDialog } from './MakeVideoDialog'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import { useLibraryContext } from './libraryContext'
 import { useOpenPerson, usePeopleContext } from './peopleContext'
@@ -631,6 +633,8 @@ function VideoStage({ item }: { item: LibraryItem }) {
   const [progress, setProgress] = useState<number | null>(null)
   // AVI: no browser plays it; its preview and Google Drive's player instead.
   const [failed, setFailed] = useState(() => !canPlayVideo(item.rec.mimeType, item.rec.name))
+  const readOnly = useApp((s) => s.readOnly)
+  const [converting, setConverting] = useState(false)
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -721,9 +725,19 @@ function VideoStage({ item }: { item: LibraryItem }) {
                 {t('viewer.openInDrive')}
               </a>
             )}
+            {!readOnly && !isPhone() && (
+              <>
+                {' '}
+                <button className="btn" onClick={() => setConverting(true)}>{t('makeVideo.convertButton')}</button>
+              </>
+            )}
           </span>
         )}
       </div>
+      {converting && createPortal(
+        <MakeVideoDialog mode="convert" recs={[item.rec]} onClose={() => setConverting(false)} onTrashed={() => app().set({ viewerId: null })} />,
+        document.body,
+      )}
     </>
   )
 }
