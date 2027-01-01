@@ -5,7 +5,7 @@ import type { MediaRecord } from '../db/db'
 import { useFormat } from '../i18n/format'
 import { isPicture } from '../lib/media'
 import { useApp } from '../store'
-import { cachedThumbUrl, loadThumb, reloadThumb, screenOrder } from '../sync/thumbs'
+import { cachedThumbUrl, isPhone, loadThumb, reloadThumb, screenOrder } from '../sync/thumbs'
 
 interface Props {
   rec: MediaRecord
@@ -26,6 +26,11 @@ const LONG_PRESS_MS = 500
  * tried again after these delays, the last time made from the original.
  */
 const RETRY_MS = [1500, 5000, 15000]
+/**
+ * No thumbnail at all (Google has not made the preview of a photo just added, a lost network): the name
+ * shows, and it is asked again after these delays. Once on a phone: the original may be downloaded for it.
+ */
+const EMPTY_RETRY_MS = [8000, 45000]
 
 export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, onZoom, eager }: Props) {
   const { t } = useTranslation()
@@ -39,6 +44,7 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
   const mounted = useRef(true)
   // Tries after a picture that did not load; also renews the <img> (same address again).
   const [tries, setTries] = useState(0)
+  const emptyTries = useRef(0)
   const el = useRef<HTMLButtonElement>(null)
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; fired: boolean } | null>(null)
 
@@ -62,6 +68,30 @@ export const Thumb = memo(function Thumb({ rec, onOpen, selected, onLongPress, o
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rec.id, rec.modifiedTime])
+
+  useEffect(() => {
+    if (url !== null || rec.type !== 'photo' || emptyTries.current >= (isPhone() ? 1 : EMPTY_RETRY_MS.length)) return
+    let alive = true
+    let timer: ReturnType<typeof setTimeout>
+    const again = () => {
+      timer = setTimeout(() => {
+        emptyTries.current++
+        void reloadThumb(rec, () => alive, () => screenOrder(el.current)).then((u) => {
+          if (!alive) return
+          if (u) {
+            setTries(0)
+            setUrl(u)
+          } else if (emptyTries.current < (isPhone() ? 1 : EMPTY_RETRY_MS.length)) again()
+        })
+      }, EMPTY_RETRY_MS[emptyTries.current])
+    }
+    again()
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, rec.id, rec.modifiedTime])
 
   const startPress = () => {
     if (!onLongPress || selected !== undefined) return

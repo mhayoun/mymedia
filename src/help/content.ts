@@ -120,7 +120,7 @@ const fr: HelpContent = {
     {
       title: 'Compresser',
       items: [
-        'Après un chargement, MyMedia propose la liste des nouveaux gros fichiers avec la taille avant → après. Vous cochez ceux à compresser.',
+        'Après un chargement, MyMedia propose la liste des nouveaux gros fichiers avec la taille avant → après. Vous cochez ceux à compresser. « Pas intéressé, ne plus proposer » : cette liste ne s’affiche plus sur cet appareil.',
         'Bouton Compresser : sur un album, une catégorie ou une sélection.',
         'L’original reste récupérable environ 30 jours dans l’historique des versions de Drive (ou dans le dossier _Originals, selon vos paramètres).',
         'Réglages → Compression, « Quand de gros nouveaux fichiers arrivent dans Drive » : concerne les photos et vidéos ajoutées à Drive sans passer par Ajouter (application Drive, ordinateur, sauvegarde du téléphone). « Me montrer la liste » : vous choisissez. « Les compresser automatiquement » : MyMedia les compresse seul puis vous prévient. « Ne rien faire » : seul le bouton Compresser agit.',
@@ -487,7 +487,7 @@ const en: HelpContent = {
     {
       title: 'Compress',
       items: [
-        'After a load, MyMedia lists the new big files with size before → after. You tick the ones to compress.',
+        'After a load, MyMedia lists the new big files with size before → after. You tick the ones to compress. “Not interested, don’t offer again”: this list no longer opens on this device.',
         'Compress button: on an album, a category or a selection.',
         'The original can be recovered for about 30 days in Drive’s version history (or in the _Originals folder, depending on your settings).',
         'Settings → Compression, "When big new files are found in Drive": about photos and videos added to Drive without Add (Drive app, computer, phone backup). "Show me the list": you choose. "Compress them automatically": MyMedia compresses them on its own, then tells you. "Do nothing": only the Compress button acts.',
@@ -850,7 +850,7 @@ const he: HelpContent = {
     {
       title: 'דחיסה',
       items: [
-        'אחרי טעינה, MyMedia מציגה את הקבצים הגדולים החדשים עם הגודל לפני ← אחרי. מסמנים את אלה שרוצים לדחוס.',
+        'אחרי טעינה, MyMedia מציגה את הקבצים הגדולים החדשים עם הגודל לפני ← אחרי. מסמנים את אלה שרוצים לדחוס. „לא רלוונטי, לא להציע שוב”: הרשימה לא תוצג יותר במכשיר הזה.',
         'כפתור דחיסה: על אלבום, קטגוריה או בחירה.',
         'אפשר לשחזר את המקור כ-30 יום בהיסטוריית הגרסאות של Drive (או בתיקייה ‎_Originals, לפי ההגדרות).',
         'הגדרות ← דחיסה, "כשמגיעים ל-Drive קבצים חדשים גדולים": נוגע לתמונות ולסרטונים שנוספו ל-Drive בלי הכפתור הוספה (אפליקציית Drive, מחשב, גיבוי הטלפון). "להציג לי את הרשימה": אתם בוחרים. "לדחוס אותם אוטומטית": MyMedia דוחסת לבד ומודיעה. "לא לעשות כלום": רק הכפתור דחיסה פועל.',

@@ -298,6 +298,17 @@ export async function decline(ids: string[]) {
 }
 
 /**
+ * "Don't offer again": none of these files is proposed any more (on any device), and this device stops
+ * proposing at all (Settings → Compression brings it back). The Compress button still works.
+ */
+export async function stopOffers(ids: string[]) {
+  const s = app()
+  s.updateSettings({ compress: { ...s.settings.compress, autoMode: 'off' } })
+  app().set({ compressOffer: null, toast: { key: 'compress.offersStopped' } })
+  await decline(ids)
+}
+
+/**
  * Compresses the chosen media (after the user saw the list and the estimate). `savedOriginals`: those whose
  * original is saved on the computer's disk (checked): Drive does not keep their old version. `oldKept` then
  * tells those whose old version Drive kept anyway.

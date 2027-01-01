@@ -15,6 +15,8 @@ const MAX_PARALLEL = 20
 const PACK_MIN_WANTED = { fast: [12, 0.3], mobile: [25, 0.4] } as const
 const MAX_URLS = 800
 const LOCAL_RESIZE_MAX_BYTES = 25 * 1024 * 1024
+/** A computer has the memory for the biggest photos (added without compression). */
+const LOCAL_RESIZE_MAX_BYTES_COMPUTER = 80 * 1024 * 1024
 
 interface Task {
   rec: MediaRecord
@@ -297,7 +299,7 @@ export async function driveThumbnail(rec: MediaRecord, size = THUMB_SIZE): Promi
 
 /** The original photo reduced to `size` pixels (not possible for HEIC in most browsers). */
 export async function localPhotoPreview(rec: MediaRecord, size = THUMB_SIZE): Promise<Blob | null> {
-  if (rec.type !== 'photo' || rec.size <= 0 || rec.size > LOCAL_RESIZE_MAX_BYTES) return null
+  if (rec.type !== 'photo' || rec.size <= 0 || rec.size > (isPhone() ? LOCAL_RESIZE_MAX_BYTES : LOCAL_RESIZE_MAX_BYTES_COMPUTER)) return null
   try {
     return await resizeLocally(await downloadBlob(rec.id), size)
   } catch {
