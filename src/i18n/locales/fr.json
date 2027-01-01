@@ -1967,6 +1967,25 @@
     "checkHint": "Vous pouvez ouvrir le dossier « {{disk}} » sur l'ordinateur pour regarder les photos. Rien n'a changé dans Google Drive ni dans MyMedia.",
     "thenImport": "Importer ces médias dans MyMedia"
   },
+  "shareFiles": {
+    "title_one": "Partager le fichier choisi",
+    "title_other": "Partager les {{count}} fichiers choisis",
+    "ready_one": "Le fichier est prêt. Touchez « Partager », puis choisissez WhatsApp ou une autre application.",
+    "ready_other": "Les {{count}} fichiers sont prêts. Touchez « Partager », puis choisissez WhatsApp ou une autre application.",
+    "step_one": "Envoi {{n}} sur {{total}} : {{count}} fichier",
+    "step_other": "Envoi {{n}} sur {{total}} : {{count}} fichiers",
+    "severalHint": "Le navigateur limite chaque envoi (en général 10 fichiers et 50 Mo). Pour tout envoyer d'un coup, choisissez le lien.",
+    "refused_one": "1 fichier ne peut pas partir ainsi (format non accepté, ou trop lourd). Envoyez-le par un lien :",
+    "refused_other": "{{count}} fichiers ne peuvent pas partir ainsi (format non accepté, ou trop lourds). Envoyez-les par un lien :",
+    "menuRefused": "Le partage n'a pas pu s'ouvrir. Touchez encore « Partager », ou utilisez le lien.",
+    "byLink": "Envoyer un lien",
+    "desktopHint": "Ce navigateur n'a pas de menu Partager pour les fichiers. Enregistrez-les dans vos Téléchargements, puis joignez-les dans WhatsApp Web avec 📎, ou dans un e-mail. Si le navigateur demande d'autoriser plusieurs téléchargements, acceptez.",
+    "save": "Enregistrer",
+    "saved_one": "1 fichier est dans vos Téléchargements.",
+    "saved_other": "{{count}} fichiers sont dans vos Téléchargements.",
+    "notSaved_one": "1 fichier n'a pas pu être enregistré. Vérifiez la connexion et réessayez.",
+    "notSaved_other": "{{count}} fichiers n'ont pas pu être enregistrés. Vérifiez la connexion et réessayez."
+  },
   "offline": {
     "bannerPhone": "Pas de réseau : ce que vous photographiez, filmez ou ajoutez partira plus tard.",
     "banner": "Pas de réseau. Vous voyez les médias déjà chargés ; ceux que vous ajoutez partiront dans Google Drive au retour du réseau.",

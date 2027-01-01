@@ -1,4 +1,4 @@
-import { CalendarClock, CheckSquare, Clapperboard, Combine, FolderInput, FolderPlus, HardDriveDownload, Link2, Minimize2, Pencil, RotateCcw, RotateCw, Trash2, UserPlus, X } from 'lucide-react'
+import { CalendarClock, CheckSquare, Clapperboard, Combine, FolderInput, FolderPlus, HardDriveDownload, Link2, Minimize2, Pencil, RotateCcw, RotateCw, Share2, Trash2, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { app, useApp } from '../store'
@@ -16,10 +16,12 @@ import { canPlayVideo } from '../lib/media'
 import { isPhone } from '../lib/phone'
 import { MoveMediaDialog } from './MoveMediaDialog'
 import { NewAlbumDialog } from './NewAlbumDialog'
+import { ShareFilesDialog } from './ShareFilesDialog'
+import type { MediaRecord } from '../db/db'
 import type { Library, LibraryItem } from './useLibrary'
 import type { People } from './usePeople'
 
-type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'join' | 'convert' | 'backup' | 'date' | 'link' | 'delete' | null
+type Action = 'move' | 'newAlbum' | 'description' | 'person' | 'compress' | 'join' | 'convert' | 'backup' | 'date' | 'share' | 'link' | 'delete' | null
 
 /** Actions on the selected media (bottom bar). */
 export function SelectionBar({ lib, people, items, parentId }: { lib: Library; people: People; items: LibraryItem[]; parentId: string }) {
@@ -37,6 +39,8 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [selection, set])
+  // As it was when the window opened: a list made again at each sync would start the download again.
+  const [toShare, setToShare] = useState<MediaRecord[]>([])
   if (!selection) return null
 
   const ids = selection
@@ -84,6 +88,17 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         </button>
         {ids.length > 0 && !busy && (
           <>
+            <button
+              className="btn"
+              onClick={() => {
+                setToShare(selectedItems.map((i) => i.rec))
+                setAction('share')
+              }}
+              title={t('viewer.share')}
+              aria-label={t('viewer.share')}
+            >
+              <Share2 size={16} /> <span className="only-desktop">{t('viewer.share')}</span>
+            </button>
             <button className="btn danger" onClick={() => setAction('delete')} title={t('common.delete')}>
               <Trash2 size={16} /> <span className="only-desktop">{t('common.delete')}</span>
             </button>
@@ -135,6 +150,9 @@ export function SelectionBar({ lib, people, items, parentId }: { lib: Library; p
         )}
       </div>
 
+      {action === 'share' && (
+        <ShareFilesDialog recs={toShare} onLink={readOnly ? undefined : () => setAction('link')} onClose={() => setAction(null)} onDone={done} />
+      )}
       {action === 'link' && <SelectionLinkDialog ids={ids} onClose={() => setAction(null)} />}
       {action === 'date' && <DateDialog recs={selectedItems.map((i) => i.rec)} onClose={() => setAction(null)} onDone={done} />}
       {action === 'move' && <MoveMediaDialog lib={lib} ids={ids} onDone={done} onClose={() => setAction(null)} />}

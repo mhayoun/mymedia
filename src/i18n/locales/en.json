@@ -1970,6 +1970,25 @@
     "checkHint": "You can open the folder “{{disk}}” on the computer to look at the photos. Nothing changed in Google Drive or in MyMedia.",
     "thenImport": "Import these media into MyMedia"
   },
+  "shareFiles": {
+    "title_one": "Share the selected file",
+    "title_other": "Share the {{count}} selected files",
+    "ready_one": "The file is ready. Tap “Share”, then choose WhatsApp or another app.",
+    "ready_other": "The {{count}} files are ready. Tap “Share”, then choose WhatsApp or another app.",
+    "step_one": "Sending {{n}} of {{total}}: {{count}} file",
+    "step_other": "Sending {{n}} of {{total}}: {{count}} files",
+    "severalHint": "The browser limits each sending (usually 10 files and 50 MB). To send everything at once, choose the link.",
+    "refused_one": "1 file cannot be sent this way (format not accepted, or too big). Send it by a link:",
+    "refused_other": "{{count}} files cannot be sent this way (format not accepted, or too big). Send them by a link:",
+    "menuRefused": "The Share menu could not open. Tap “Share” again, or use the link.",
+    "byLink": "Send a link",
+    "desktopHint": "This browser has no Share menu for files. Save them to your Downloads folder, then attach them in WhatsApp Web with 📎, or in an email. If the browser asks to allow several downloads, accept.",
+    "save": "Save",
+    "saved_one": "1 file is in your Downloads folder.",
+    "saved_other": "{{count}} files are in your Downloads folder.",
+    "notSaved_one": "1 file could not be saved. Check the connection and try again.",
+    "notSaved_other": "{{count}} files could not be saved. Check the connection and try again."
+  },
   "offline": {
     "bannerPhone": "No network: what you photograph, film or add will be sent later.",
     "banner": "No network. You see the media already loaded; those you add will go to Google Drive when the network is back.",

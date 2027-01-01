@@ -32,7 +32,7 @@ function isHeic(rec: Named): boolean {
   return /hei[cf]/i.test(rec.mimeType) || /\.hei[cf]$/i.test(rec.name)
 }
 
-export async function compressPhoto(rec: Named, original: Blob, s: CompressSettings): Promise<Blob> {
+export async function compressPhoto(rec: Named, original: Blob, s: Pick<CompressSettings, 'quality' | 'maxDimension'>): Promise<Blob> {
   const bytes = new Uint8Array(await original.arrayBuffer())
   let source: Blob | ImageBitmap = original
   let exif: Uint8Array | null
