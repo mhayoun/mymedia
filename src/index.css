@@ -565,13 +565,14 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .result-size::before { content: ' · '; }
 .filter-bar .search input { min-inline-size: 0; }
 @media (max-width: 800px) {
-  /* Two lines: Search and Filters, then the buttons (Select, Camera, Film, Add, Compress…), big enough for a thumb. */
+  /* One line: Search, Filters, Select, Camera, Film, Add: buttons big enough for a thumb, the search takes what is left. */
   .filter-bar { padding-inline: 12px; grid-template-columns: minmax(0, 1fr); }
-  .filter-bar > .row:first-child { gap: 8px 6px; flex-wrap: wrap; }
-  .filter-bar .search { flex: 1 1 calc(100% - 90px); max-inline-size: none; align-self: stretch; min-block-size: 42px; padding-inline: 8px 2px; }
+  .filter-bar > .row:first-child { gap: 4px; }
+  .filter-bar .search { flex: 1 1 0; max-inline-size: none; align-self: stretch; min-block-size: 48px; padding-inline: 8px 2px; }
   .filter-bar .search input { block-size: 100%; inline-size: 100%; }
-  .filter-bar > .row:first-child > .btn, .toolbar-controls:has(.camera-btn) > .btn { flex: 1 1 42px; min-block-size: 48px; padding: 8px 4px; justify-content: center; }
-  .filter-bar > .row:first-child > .search + .btn { flex: 0 0 auto; min-inline-size: 48px; min-block-size: 42px; padding-inline: 10px; }
+  .filter-bar > .row:first-child > .btn, .toolbar-controls:has(.camera-btn) > .btn { flex: 0 0 auto; min-inline-size: 44px; min-block-size: 48px; padding: 8px 4px; justify-content: center; }
+  .toolbar-controls:has(.camera-btn) > .btn { flex: 1 1 44px; }
+  .camera-btn ~ .compress-btn { display: none; }
   .filter-bar > .row:first-child > .btn svg, .toolbar-controls:has(.camera-btn) > .btn svg { inline-size: 24px; block-size: 24px; }
   /* "Misfiled" has no search line: its buttons go under the lists. */
   .toolbar-controls:has(.camera-btn) { flex-wrap: wrap; gap: 8px 6px; }

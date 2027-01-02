@@ -191,7 +191,8 @@ export function Shell() {
         <ImagePlus size={16} />
         <span className="only-desktop">{t('import.button')}</span>
       </button>
-      <button className="btn" onClick={() => setDialog(
+      {/* Hidden on a phone (index.css): there, Compress is in the selection's buttons and in the open photo. */}
+      <button className="btn compress-btn" onClick={() => setDialog(
             selection?.length
               ? { kind: 'compress', title: t('select.compressTitle', { count: selection.length }), folderId: null, ids: selection }
               : { kind: 'compress', title: t('compress.titleFor', { name: currentTitle }), folderId: currentFolderId },
