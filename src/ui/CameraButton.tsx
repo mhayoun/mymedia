@@ -1,12 +1,13 @@
 // "Take a photo" / "Film": opens the phone's camera; the photo or video goes straight into the
 // album shown. It is kept on the device until Google Drive has it whole
-// (import/cameraQueue.ts), with a counter while photos wait.
+// (import/cameraQueue.ts), counted next to the logo while it waits (WaitingCount).
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, Loader2, RefreshCw, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { db, hasDb } from '../db/db'
+import { db, hasDb, type PendingUpload } from '../db/db'
 import { deliver, enqueuePhoto, heldBack, kindOf, retryNow, type CaptureKind } from '../import/cameraQueue'
 import { isNative } from '../native'
 import { app } from '../store'
@@ -78,39 +79,48 @@ export function useTakePhoto(destId: string, destName: string) {
   }
 }
 
-export function CameraButton({ destId, destName }: { destId: string; destName: string }) {
+/** In the top bar, next to the logo: how many photos and videos still wait to be sent; a tap tells why. */
+export function WaitingCount() {
   const { t } = useTranslation()
   const pending = usePendingPhotos()
   const [listOpen, setListOpen] = useState(false)
+  // Everything sent: the list closes, and stays closed for the next photo.
+  useEffect(() => {
+    if (!pending.length) setListOpen(false)
+  }, [pending.length])
+  if (!pending.length) return null
+  const videos = pending.filter((p) => kindOf(p) === 'video').length
+  const photos = pending.length - videos
+  const label = t('camera.waiting', { count: pending.length })
+  return (
+    <>
+      <button className="waiting-count" onClick={() => setListOpen(true)} title={label} aria-label={label}>
+        {photos > 0 && (
+          <span>
+            <Camera size={16} /> {photos}
+          </span>
+        )}
+        {videos > 0 && (
+          <span>
+            <Video size={16} /> {videos}
+          </span>
+        )}
+      </button>
+      {listOpen && createPortal(<PendingDialog pending={pending} onClose={() => setListOpen(false)} />, document.body)}
+    </>
+  )
+}
+
+export function CameraButton({ destId, destName }: { destId: string; destName: string }) {
+  const { t } = useTranslation()
   const take = useTakePhoto(destId, destName)
-  /** How many wait to be sent, each kind on its own button; a tap tells why. */
-  const badge = (kind: CaptureKind) => {
-    const count = pending.filter((p) => kindOf(p) === kind).length
-    return (
-      count > 0 && (
-        <span
-          className="camera-badge"
-          role="button"
-          title={t('camera.waiting', { count })}
-          onClick={(e) => {
-            e.stopPropagation()
-            setListOpen(true)
-          }}
-        >
-          {count}
-        </span>
-      )
-    )
-  }
   return (
     <>
       <button className="btn camera-btn" onClick={() => take.open('photo')} title={t('camera.button')} aria-label={t('camera.button')}>
         <Camera size={16} />
-        {badge('photo')}
       </button>
       <button className="btn camera-btn" onClick={() => take.open('video')} title={t('camera.film')} aria-label={t('camera.film')}>
         <Video size={16} />
-        {badge('video')}
       </button>
       <CameraInput inputRef={take.photoInput} onPhoto={(f) => take.onCapture(f, 'photo')} />
       <CameraInput inputRef={take.videoInput} kind="video" onPhoto={(f) => take.onCapture(f, 'video')} />
@@ -142,7 +152,6 @@ export function CameraButton({ destId, destName }: { destId: string; destName: s
           </button>
         </div>
       )}
-      {listOpen && <PendingDialog onClose={() => setListOpen(false)} />}
     </>
   )
 }
@@ -179,13 +188,9 @@ function UnkeptDialog({ file, destId, onSent, onClose }: { file: File; destId: s
 }
 
 /** The photos and videos waiting to be sent, with why the last try failed. */
-function PendingDialog({ onClose }: { onClose: () => void }) {
+function PendingDialog({ pending, onClose }: { pending: PendingUpload[]; onClose: () => void }) {
   const { t, i18n } = useTranslation()
-  const pending = usePendingPhotos()
   const online = useOnline()
-  useEffect(() => {
-    if (!pending.length) onClose()
-  }, [pending.length, onClose])
   return (
     <Modal title={t('camera.waitingTitle', { count: pending.length })} onClose={onClose} closeButton>
       <p className="hint">{t('camera.waitingHint')}</p>

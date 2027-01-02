@@ -565,12 +565,17 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .result-size::before { content: ' · '; }
 .filter-bar .search input { min-inline-size: 0; }
 @media (max-width: 800px) {
-  /* Search, Filters, Select, Add and Compress on one line. */
+  /* Two lines: Search and Filters, then the buttons (Select, Camera, Film, Add, Compress…), big enough for a thumb. */
   .filter-bar { padding-inline: 12px; grid-template-columns: minmax(0, 1fr); }
-  .filter-bar > .row:first-child { gap: 4px; }
-  .filter-bar .search { flex: 1 1 0; max-inline-size: none; align-self: stretch; min-block-size: 38px; padding-inline: 8px 2px; }
+  .filter-bar > .row:first-child { gap: 8px 6px; flex-wrap: wrap; }
+  .filter-bar .search { flex: 1 1 calc(100% - 90px); max-inline-size: none; align-self: stretch; min-block-size: 42px; padding-inline: 8px 2px; }
   .filter-bar .search input { block-size: 100%; inline-size: 100%; }
-  .filter-bar > .row:first-child > .btn { padding: 7px 8px; flex-shrink: 0; }
+  .filter-bar > .row:first-child > .btn, .toolbar-controls:has(.camera-btn) > .btn { flex: 1 1 42px; min-block-size: 48px; padding: 8px 4px; justify-content: center; }
+  .filter-bar > .row:first-child > .search + .btn { flex: 0 0 auto; min-inline-size: 48px; min-block-size: 42px; padding-inline: 10px; }
+  .filter-bar > .row:first-child > .btn svg, .toolbar-controls:has(.camera-btn) > .btn svg { inline-size: 24px; block-size: 24px; }
+  /* "Misfiled" has no search line: its buttons go under the lists. */
+  .toolbar-controls:has(.camera-btn) { flex-wrap: wrap; gap: 8px 6px; }
+  .toolbar-controls:has(.camera-btn) > .grow { flex: 1 0 100%; }
 }
 @media (max-width: 800px) {
   .topbar { gap: 2px; padding-inline: 4px 6px; }
@@ -994,11 +999,16 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
   margin-inline-start: 0;
 }
 
-/* Take a photo (phones): a counter while photos wait to be sent. */
-.camera-btn { position: relative; }
-.camera-badge {
-  position: absolute; inset-block-start: -6px; inset-inline-end: -6px; min-inline-size: 18px; block-size: 18px; padding: 0 5px;
-  border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 18px; text-align: center;
+/* Next to the logo: the photos and videos waiting to be sent. */
+.waiting-count {
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 36px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+}
+.waiting-count > span { display: inline-flex; align-items: center; gap: 4px; }
+/* A narrow phone: the count takes the place of the name, the logo stays. */
+@media (max-width: 480px) {
+  .topbar .title:has(.waiting-count) > span { display: none; }
+  .waiting-count { padding-inline: 8px; gap: 6px; }
 }
 .title-spin { margin-inline-start: 6px; vertical-align: -1px; opacity: .7; }
 .cleanup-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }

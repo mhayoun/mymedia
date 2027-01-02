@@ -17,7 +17,7 @@ import { setLibraryForWarm } from '../sync/thumbs'
 import { findSharedLibraries, openLibrary } from '../sync/library'
 import { cancelSync, syncNow } from '../sync/engine'
 import { ActivityDialog } from './ActivityDialog'
-import { CameraButton, hasCamera, usePendingPhotos } from './CameraButton'
+import { CameraButton, hasCamera, usePendingPhotos, WaitingCount } from './CameraButton'
 import { WaitingStrip } from './WaitingStrip'
 import { watchCameraQueue } from '../import/cameraQueue'
 import { CompressDialog } from './CompressDialog'
@@ -532,6 +532,7 @@ function TopBar() {
       <div className="title">
         <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
         <span>{t('app.name')}</span>
+        <WaitingCount />
       </div>
       {/* Another account's MyMedia is open: green, with whose it is (computer). */}
       {shared && (
