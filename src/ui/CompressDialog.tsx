@@ -1,7 +1,7 @@
 import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { compressNow, decline, planMany, postpone, stopOffers, type Planned } from '../compress/engine'
+import { compressNow, decline, declineAll, planMany, postpone, type Planned } from '../compress/engine'
 import type { MediaRecord } from '../db/db'
 import { useFormat } from '../i18n/format'
 import { isPhone } from '../lib/phone'
@@ -186,7 +186,7 @@ export function CompressDialog(props: Props) {
         {phase === 'choose' && (
           <>
             {props.mode === 'offer' && (
-              <button className="btn ghost" title={t('compress.neverHint')} onClick={() => void stopOffers(ok.map((p) => p.rec.id))}>
+              <button className="btn" title={t('compress.neverHint')} onClick={() => void declineAll(ok.map((p) => p.rec.id))}>
                 {t('compress.never')}
               </button>
             )}

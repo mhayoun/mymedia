@@ -452,7 +452,7 @@
       "already": "Déjà compressé",
       "none": "Laissé tel quel (gain insuffisant)",
       "not": "Non compressé",
-      "declined": "Non proposé (vous l'avez décoché)"
+      "declined": "Non proposé (votre choix)"
     },
     "settingsTitle": "Compression",
     "autoTitle": "Quand de gros nouveaux fichiers arrivent dans Drive",
@@ -499,9 +499,10 @@
     "selection_other": "{{count}} fichiers choisis",
     "savedEstimate": "(environ {{saved}} gagnés)",
     "later": "Plus tard",
-    "never": "Pas intéressé, ne plus proposer",
-    "neverHint": "Cette fenêtre ne s'ouvrira plus sur cet appareil. Le bouton Compresser marche toujours.",
-    "offersStopped": "La compression ne sera plus proposée sur cet appareil. Pour la remettre : Paramètres → Compression.",
+    "never": "Pas intéressé, ne plus proposer ces fichiers",
+    "neverHint": "Seulement pour les fichiers de cette liste. Les prochains gros fichiers seront proposés comme d'habitude, et le bouton Compresser marche toujours.",
+    "declined_one": "Ce fichier ne sera plus proposé. Les prochains le seront toujours.",
+    "declined_other": "Ces {{count}} fichiers ne seront plus proposés. Les prochains le seront toujours.",
     "startN_one": "Compresser {{count}} fichier",
     "startN_other": "Compresser {{count}} fichiers",
     "uncheckedHint": "Les fichiers décochés ne seront plus proposés (vous pourrez toujours les compresser avec le bouton Compresser).",

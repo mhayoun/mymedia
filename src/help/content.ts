@@ -120,7 +120,7 @@ const fr: HelpContent = {
     {
       title: 'Compresser',
       items: [
-        'Après un chargement, MyMedia propose la liste des nouveaux gros fichiers avec la taille avant → après. Vous cochez ceux à compresser. « Pas intéressé, ne plus proposer » : cette liste ne s’affiche plus sur cet appareil.',
+        'Après un chargement, MyMedia propose la liste des nouveaux gros fichiers avec la taille avant → après. Vous cochez ceux à compresser. « Pas intéressé, ne plus proposer ces fichiers » : ceux de la liste ne sont plus proposés, les prochains le seront toujours. Pour tout arrêter : Paramètres → Compression → « Ne rien faire ».',
         'Bouton Compresser : sur un album, une catégorie ou une sélection.',
         'L’original reste récupérable environ 30 jours dans l’historique des versions de Drive (ou dans le dossier _Originals, selon vos paramètres).',
         'Réglages → Compression, « Quand de gros nouveaux fichiers arrivent dans Drive » : concerne les photos et vidéos ajoutées à Drive sans passer par Ajouter (application Drive, ordinateur, sauvegarde du téléphone). « Me montrer la liste » : vous choisissez. « Les compresser automatiquement » : MyMedia les compresse seul puis vous prévient. « Ne rien faire » : seul le bouton Compresser agit.',
@@ -293,7 +293,7 @@ const fr: HelpContent = {
           'Créez le lien : dans l’album ouvert, touchez 🔗 à côté du titre (« Partager cet album par un lien »), puis « Créer le lien ». La famille ne voit rien d’autre de votre MyMedia.',
           'Envoyez-le : « Expliquer par WhatsApp » ouvre WhatsApp avec un message déjà écrit ; vous choisissez la personne ou le groupe de la famille. « Copier le lien » sert pour un e-mail ou un SMS.',
           'Essayez le lien vous-même : ouvrez-le dans une fenêtre de navigation privée. Vous voyez exactement ce que la famille verra.',
-          'Expliquez à la famille : toucher une photo l’ouvre en grand. Pour la garder, le bouton « Partager » en haut : sur téléphone, il envoie la photo vers une autre application (sur iPhone, il propose aussi de l’enregistrer) ; sur ordinateur, il propose en général « Télécharger ». C’est une photo à la fois. « Par année » range un gros album.',
+          'Expliquez à la famille : toucher une photo l’ouvre en grand. Pour la garder, le bouton « Partager » en haut : sur téléphone, il envoie la photo vers une autre application (sur iPhone, il propose aussi de l’enregistrer) ; sur ordinateur, il propose en général « Télécharger ». C’est une photo à la fois. « Copier le lien de ce média » donne un lien qui montre seulement cette photo, pas le reste de l’album. « Par année » range un gros album.',
           'Ajoutez des photos plus tard : mettez-les dans le même album. Le même lien les montre, il suffit de le rouvrir. Pas besoin de le renvoyer.',
           'Pour quelques photos seulement : sélectionnez-les, puis « Lien ». Ce lien montre seulement ces photos ; celles que vous ajoutez plus tard n’y sont pas.',
           'Pour plusieurs albums avec un seul lien : menu ☰ → « Partager » → « Par un lien ». Attention : au départ, toute la bibliothèque est cochée. Décochez-la d’abord, puis cochez les albums à montrer.',
@@ -487,7 +487,7 @@ const en: HelpContent = {
     {
       title: 'Compress',
       items: [
-        'After a load, MyMedia lists the new big files with size before → after. You tick the ones to compress. “Not interested, don’t offer again”: this list no longer opens on this device.',
+        'After a load, MyMedia lists the new big files with size before → after. You tick the ones to compress. “Not interested, don’t offer these files again”: those in the list are not offered any more, the next ones still are. To stop it all: Settings → Compression → “Do nothing”.',
         'Compress button: on an album, a category or a selection.',
         'The original can be recovered for about 30 days in Drive’s version history (or in the _Originals folder, depending on your settings).',
         'Settings → Compression, "When big new files are found in Drive": about photos and videos added to Drive without Add (Drive app, computer, phone backup). "Show me the list": you choose. "Compress them automatically": MyMedia compresses them on its own, then tells you. "Do nothing": only the Compress button acts.',
@@ -656,7 +656,7 @@ const en: HelpContent = {
           'Create the link: in the open album, tap 🔗 next to the title (“Share this album by a link”), then “Create the link”. The family sees nothing else of your MyMedia.',
           'Send it: “Explain on WhatsApp” opens WhatsApp with a message already written; you choose the person or the family group. “Copy the link” is for an e-mail or a text message.',
           'Try the link yourself: open it in a private browsing window. You see exactly what the family will see.',
-          'Explain to the family: tapping a photo opens it large. To keep it, use the “Share” button at the top: on a phone, it sends the photo to another app (on iPhone, it also offers to save it); on a computer, it usually offers “Download”. It is one photo at a time. “By year” sorts a big album.',
+          'Explain to the family: tapping a photo opens it large. To keep it, use the “Share” button at the top: on a phone, it sends the photo to another app (on iPhone, it also offers to save it); on a computer, it usually offers “Download”. It is one photo at a time. “Copy the link to this media item” gives a link that shows only this photo, not the rest of the album. “By year” sorts a big album.',
           'Add photos later: put them in the same album. The same link shows them, they only need to open it again. No need to send it again.',
           'For a few photos only: select them, then “Link”. This link shows only these photos; those you add later are not in it.',
           'For several albums with one link: ☰ menu → “Share” → “By a link”. Careful: at first, the whole library is ticked. Untick it, then tick the albums to show.',
@@ -850,7 +850,7 @@ const he: HelpContent = {
     {
       title: 'דחיסה',
       items: [
-        'אחרי טעינה, MyMedia מציגה את הקבצים הגדולים החדשים עם הגודל לפני ← אחרי. מסמנים את אלה שרוצים לדחוס. „לא רלוונטי, לא להציע שוב”: הרשימה לא תוצג יותר במכשיר הזה.',
+        'אחרי טעינה, MyMedia מציגה את הקבצים הגדולים החדשים עם הגודל לפני ← אחרי. מסמנים את אלה שרוצים לדחוס. „לא רלוונטי, לא להציע שוב את הקבצים האלה”: הקבצים שברשימה לא יוצעו שוב, והבאים עדיין יוצעו. כדי להפסיק הכול: הגדרות ← דחיסה ← „לא לעשות כלום”.',
         'כפתור דחיסה: על אלבום, קטגוריה או בחירה.',
         'אפשר לשחזר את המקור כ-30 יום בהיסטוריית הגרסאות של Drive (או בתיקייה ‎_Originals, לפי ההגדרות).',
         'הגדרות ← דחיסה, "כשמגיעים ל-Drive קבצים חדשים גדולים": נוגע לתמונות ולסרטונים שנוספו ל-Drive בלי הכפתור הוספה (אפליקציית Drive, מחשב, גיבוי הטלפון). "להציג לי את הרשימה": אתם בוחרים. "לדחוס אותם אוטומטית": MyMedia דוחסת לבד ומודיעה. "לא לעשות כלום": רק הכפתור דחיסה פועל.',
@@ -1021,7 +1021,7 @@ const he: HelpContent = {
           'צרו את הקישור: באלבום הפתוח לחצו על 🔗 ליד הכותרת ("שיתוף האלבום בקישור"), ואז "יצירת הקישור". המשפחה לא רואה שום דבר אחר מה-MyMedia שלכם.',
           'שלחו אותו: "להסביר בוואטסאפ" פותח את וואטסאפ עם הודעה מוכנה; אתם בוחרים את האדם או את הקבוצה המשפחתית. "העתקת הקישור" מתאים למייל או ל-SMS.',
           'נסו את הקישור בעצמכם: פתחו אותו בחלון גלישה פרטית. תראו בדיוק את מה שהמשפחה תראה.',
-          'הסבירו למשפחה: לחיצה על תמונה פותחת אותה בגדול. כדי לשמור אותה, הכפתור "שיתוף" למעלה: בטלפון הוא שולח את התמונה לאפליקציה אחרת (באייפון הוא מציע גם לשמור אותה); במחשב הוא מציע בדרך כלל "הורדה". תמונה אחת בכל פעם. "לפי שנה" מסדר אלבום גדול.',
+          'הסבירו למשפחה: לחיצה על תמונה פותחת אותה בגדול. כדי לשמור אותה, הכפתור "שיתוף" למעלה: בטלפון הוא שולח את התמונה לאפליקציה אחרת (באייפון הוא מציע גם לשמור אותה); במחשב הוא מציע בדרך כלל "הורדה". תמונה אחת בכל פעם. "העתקת הקישור לפריט הזה" נותן קישור שמראה רק את התמונה הזאת, בלי שאר האלבום. "לפי שנה" מסדר אלבום גדול.',
           'הוסיפו תמונות אחר כך: שימו אותן באותו אלבום. אותו קישור מציג אותן, צריך רק לפתוח אותו שוב. אין צורך לשלוח אותו מחדש.',
           'רק לכמה תמונות: בחרו אותן, ואז "קישור". הקישור הזה מציג רק את התמונות האלה; תמונות שתוסיפו אחר כך לא יופיעו בו.',
           'לכמה אלבומים בקישור אחד: תפריט ☰ ← "שיתוף" ← "בקישור". שימו לב: בהתחלה כל הספרייה מסומנת. קודם בטלו את הסימון שלה, ואז סמנו את האלבומים שתרצו להראות.',

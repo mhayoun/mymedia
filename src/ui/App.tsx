@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { boot } from '../session'
 import { useApp } from '../store'
 import { RootMissing, Setup } from './Setup'
-import { publicLibraryIds, publicPersonId } from '../lib/publicLink'
+import { publicLibraryIds, publicMediaId, publicPersonId } from '../lib/publicLink'
 import { PublicLibrary } from './PublicLibrary'
 import { Shell } from './Shell'
 import { FullAccess, NotConfigured, SignIn } from './SignIn'
@@ -12,6 +12,8 @@ export function App() {
   // A library shared by a link: shown without signing in, nothing else of the app starts.
   const view = publicLibraryIds()
   const person = publicPersonId()
+  const media = publicMediaId()
+  if (media) return <PublicLibrary rootIds={[]} mediaId={media} />
   return person ? <PublicLibrary rootIds={[]} personListId={person} /> : view ? <PublicLibrary rootIds={view} /> : <MainApp />
 }
 

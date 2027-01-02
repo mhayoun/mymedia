@@ -298,13 +298,12 @@ export async function decline(ids: string[]) {
 }
 
 /**
- * "Don't offer again": none of these files is proposed any more (on any device), and this device stops
- * proposing at all (Settings → Compression brings it back). The Compress button still works.
+ * "Not interested": the files of this list are never proposed again, on any device. New big files still are,
+ * and the Compress button still works. (Settings → Compression → "Do nothing" stops every proposal.)
  */
-export async function stopOffers(ids: string[]) {
-  const s = app()
-  s.updateSettings({ compress: { ...s.settings.compress, autoMode: 'off' } })
-  app().set({ compressOffer: null, toast: { key: 'compress.offersStopped' } })
+export async function declineAll(ids: string[]) {
+  postpone(ids)
+  app().set({ toast: { key: 'compress.declined', count: ids.length } })
   await decline(ids)
 }
 

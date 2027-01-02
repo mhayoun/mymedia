@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownPersonId, ownPersonLink, personShareLink, publicLibraryIds, publicPersonId, selectionShareLink } from './publicLink'
+import { mediaShareLink, ownPersonId, ownPersonLink, personShareLink, publicLibraryIds, publicMediaId, publicPersonId, selectionShareLink } from './publicLink'
 
 describe('person link', () => {
   it('round-trips the list file id', () => {
@@ -34,5 +34,22 @@ describe('own person link', () => {
     expect(ownPersonId('?who=../x')).toBeNull()
     expect(ownPersonId('?person=1AbCdEfGhIjKlMnOp')).toBeNull()
     expect(ownPersonId('')).toBeNull()
+  })
+})
+
+describe('link to one file', () => {
+  it('names the file only: nothing of the album it comes from', () => {
+    const link = mediaShareLink('1AbCdEfGhIjKlMnOp_q-r', 'https://www.media-keep.com')
+    expect(link).toBe('https://www.media-keep.com/?media=1AbCdEfGhIjKlMnOp_q-r')
+    const { search } = new URL(link)
+    expect(publicMediaId(search)).toBe('1AbCdEfGhIjKlMnOp_q-r')
+    expect(publicLibraryIds(search)).toBeNull()
+    expect(publicPersonId(search)).toBeNull()
+  })
+  it('refuses a bad id, and leaves the links sent before as they were', () => {
+    expect(publicMediaId('?media=../x')).toBeNull()
+    const before = '?view=1AbCdEfGhIjKlMnOp&photo=1BbCdEfGhIjKlMnOp&in=1CbCdEfGhIjKlMnOp'
+    expect(publicMediaId(before)).toBeNull()
+    expect(publicLibraryIds(before)).toEqual(['1AbCdEfGhIjKlMnOp'])
   })
 })

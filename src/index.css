@@ -326,6 +326,8 @@ label.field { display: grid; gap: 4px; margin-block-end: 12px; }
 .modal h2 { margin: 0 0 12px; font-size: 1.15rem; }
 .modal h2.with-close { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .modal .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }
+/* A long button goes to a second line on a small phone, never out of the window. */
+.modal .actions .btn { max-inline-size: 100%; white-space: normal; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.35); z-index: 60; }
 .drawer {
   position: fixed; inset-block: 0; inset-inline-end: 0; inline-size: min(400px, 100%); z-index: 61;

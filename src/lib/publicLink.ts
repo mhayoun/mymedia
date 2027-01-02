@@ -28,6 +28,15 @@ export function publicPersonId(search = location.search): string | null {
   return ID.test(id) ? id : null
 }
 
+/** The address that shows one photo, video or audio file, and nothing else (the "Share" of an open photo on a shared page). */
+export const mediaShareLink = (fileId: string, origin = location.origin) => `${origin}/?media=${encodeURIComponent(fileId)}`
+
+/** The one file this page shows by a link, or null. */
+export function publicMediaId(search = location.search): string | null {
+  const id = new URLSearchParams(search).get('media') ?? ''
+  return ID.test(id) ? id : null
+}
+
 /** The address that opens the user's own MyMedia on one person's photos (a new tab; not a share: `?person=` is). */
 export const ownPersonLink = (personId: string, origin = location.origin) => `${origin}/?who=${encodeURIComponent(personId)}`
 

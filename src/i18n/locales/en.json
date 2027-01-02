@@ -455,7 +455,7 @@
       "already": "Already compressed",
       "none": "Kept unchanged (not enough gain)",
       "not": "Not compressed",
-      "declined": "Not proposed (you unticked it)"
+      "declined": "Not proposed (your choice)"
     },
     "settingsTitle": "Compression",
     "autoTitle": "When big new files are found in Drive",
@@ -502,9 +502,10 @@
     "selection_other": "{{count}} files selected",
     "savedEstimate": "(about {{saved}} saved)",
     "later": "Later",
-    "never": "Not interested, don't offer again",
-    "neverHint": "This window will not open again on this device. The Compress button still works.",
-    "offersStopped": "Compression will no longer be offered on this device. To bring it back: Settings → Compression.",
+    "never": "Not interested, don't offer these files again",
+    "neverHint": "Only for the files in this list. The next big files will be offered as usual, and the Compress button still works.",
+    "declined_one": "This file will not be offered again. New ones still will be.",
+    "declined_other": "These {{count}} files will not be offered again. New ones still will be.",
     "startN_one": "Compress {{count}} file",
     "startN_other": "Compress {{count}} files",
     "uncheckedHint": "Unticked files will not be proposed again (you can still compress them later with the Compress button).",

@@ -8,10 +8,12 @@ import { useTranslation } from 'react-i18next'
 import { loadConfig } from '../config'
 import { useFormat } from '../i18n/format'
 import { FOLDER_MIME, mediaTypeOf, type MediaType } from '../lib/media'
+import { mediaShareLink } from '../lib/publicLink'
 import { LanguageSwitch } from './SignIn'
 
 const API = 'https://www.googleapis.com/drive/v3'
-const FIELDS = 'nextPageToken,files(id,name,mimeType,thumbnailLink,createdTime,properties,imageMediaMetadata(time))'
+const FILE_FIELDS = 'id,name,mimeType,thumbnailLink,createdTime,properties,imageMediaMetadata(time)'
+const FIELDS = `nextPageToken,files(${FILE_FIELDS})`
 
 interface PubFile {
   id: string
@@ -95,26 +97,17 @@ function canShareFiles(): boolean {
   }
 }
 
-/** This page's address, opening this photo (and the album it is in, when not the first page). */
-function photoLink(fileId: string, folderId: string | null): string {
-  const u = new URL(location.href)
-  u.searchParams.set('photo', fileId)
-  if (folderId) u.searchParams.set('in', folderId)
-  else u.searchParams.delete('in')
-  return u.toString()
-}
-
 /**
  * "Share" on an open photo or video: the file itself to another app (the phone's share menu), else
- * download it or send the link that opens it.
+ * download it or send a link that shows this file only.
  */
-function ShareMedia({ file, apiKey, folderId }: { file: PubFile; apiKey: string; folderId: string | null }) {
+function ShareMedia({ file, apiKey }: { file: PubFile; apiKey: string }) {
   const { t } = useTranslation()
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'menu'>('idle')
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
   const got = useRef<{ id: string; file: File } | null>(null)
-  const link = photoLink(file.id, folderId)
+  const link = mediaShareLink(file.id)
 
   useEffect(() => {
     setState('idle')
@@ -222,6 +215,15 @@ async function chosenAlbums(ids: string[], key: string): Promise<PubFile[]> {
   return albums
 }
 
+/** One file alone (the link made from an open photo): nothing of its album is read or shown. */
+const ONE = '.'
+
+async function oneFile(id: string, key: string): Promise<PubFile[]> {
+  const f = await read<PubFile>(`/files/${id}?fields=${encodeURIComponent(FILE_FIELDS)}`, key)
+  if (!isMedia(f)) throw new Gone('not a media file')
+  return [f]
+}
+
 /** One person's photos (a link made from the person's window): their list, read from its file. */
 const PERSON = '@'
 
@@ -267,8 +269,8 @@ async function thumbnailsOf(ids: string[], key: string, onSome: (links: Record<s
   flush()
 }
 
-export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; personListId?: string }) {
-  const rootId = personListId ? PERSON : rootIds.length > 1 ? CHOSEN : rootIds[0]
+export function PublicLibrary({ rootIds, personListId, mediaId }: { rootIds: string[]; personListId?: string; mediaId?: string }) {
+  const rootId = mediaId ? ONE : personListId ? PERSON : rootIds.length > 1 ? CHOSEN : rootIds[0]
   const ids = rootIds.join(',')
   const { t } = useTranslation()
   const fmt = useFormat()
@@ -295,9 +297,10 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
   const here = path[path.length - 1]?.id ?? rootId
   // A person's page: its list, completed by the thumbnails as they come.
   const files = here === PERSON ? (person?.files ?? null) : loaded
-  // A link to one photo (its "Share"): opens it, in its album when it is not on the first page.
-  const wanted = useRef(new URLSearchParams(location.search).get('photo'))
-  const wantedIn = useRef(new URLSearchParams(location.search).get('in'))
+  // The photo to open at once: the only one of its link, or (links sent before 1.0.214: &photo=…&in=…) one
+  // of a shared album, in that album when it is not on the first page.
+  const wanted = useRef(mediaId ?? new URLSearchParams(location.search).get('photo'))
+  const wantedIn = useRef(mediaId ? null : new URLSearchParams(location.search).get('in'))
 
   useEffect(() => {
     loadConfig().then((c) => (c.googleApiKey ? setKey(c.googleApiKey) : setError('noKey')))
@@ -328,6 +331,10 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
         live = false
       }
     }
+    if (rootId === ONE) {
+      setPath([{ id: ONE, name: t('app.name') }])
+      return
+    }
     if (rootId === CHOSEN) {
       setPath([{ id: CHOSEN, name: t('publicLib.albums') }])
       document.title = `${t('publicLib.albums')} · MyMedia`
@@ -347,7 +354,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
     let alive = true
     setFiles(null)
     setOpen(null)
-    const listed = here === CHOSEN ? chosenAlbums(ids.split(','), key) : children(here, key)
+    const listed = mediaId ? oneFile(mediaId, key) : here === CHOSEN ? chosenAlbums(ids.split(','), key) : children(here, key)
     listed.then(
       (f) => alive && setFiles(f),
       (e) => alive && setError(e instanceof Gone ? 'gone' : 'failed'),
@@ -355,7 +362,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
     return () => {
       alive = false
     }
-  }, [key, here, path.length, ids])
+  }, [key, here, path.length, ids, mediaId])
 
   // The album of a photo's link, once the first page is known.
   useEffect(() => {
@@ -535,7 +542,7 @@ export function PublicLibrary({ rootIds, personListId }: { rootIds: string[]; pe
           <button className="pub-close btn" onClick={() => setOpen(null)} aria-label={t('common.close')}>
             <X size={20} />
           </button>
-          {!isDocument(shown) && <ShareMedia file={shown} apiKey={key} folderId={path.length > 1 ? here : null} />}
+          {!isDocument(shown) && <ShareMedia file={shown} apiKey={key} />}
           {open! > 0 && (
             <button className="pub-nav pub-prev btn" onClick={() => step(-1)} aria-label={t('publicLib.prev')}>
               <ChevronLeft size={24} />
