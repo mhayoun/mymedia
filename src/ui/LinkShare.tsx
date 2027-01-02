@@ -9,6 +9,7 @@ import { useFormat } from '../i18n/format'
 import { linkPermission, listPermissions, removePermission, shareWithLink, type Permission } from '../drive/api'
 import { MAX_LINK_FOLDERS, personShareLink, publicLink, selectionShareLink } from '../lib/publicLink'
 import { confirmedMedia, personShare, personShares, selectionShares, sharePerson, shareSelection, stopPersonShare, stopSelectionShare, type PersonShare, type SelectionShare } from '../share/personLink'
+import { foldersAbove, linkSources, StillSharedError } from '../share/stillShared'
 import { useApp } from '../store'
 import { ConfirmDialog, Modal } from './Dialog'
 import { FolderChecklist } from './FolderChecklist'
@@ -23,6 +24,7 @@ export function LinkShare({ folderId, album }: { folderId: string; album?: strin
   const [copied, setCopied] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const stopLinks = useStopLinks()
   const link = publicLink(folderId)
 
   const load = useCallback(async () => {
@@ -110,9 +112,9 @@ export function LinkShare({ folderId, album }: { folderId: string; album?: strin
           confirmLabel={t('share.linkStop')}
           danger
           onConfirm={async () => {
-            const stillShown = await stopLinks([folderId])
+            const check = await stopLinks([folderId])
             await load()
-            if (stillShown) throw new Error(t('share.inheritedStop'))
+            check()
           }}
           onClose={() => setStopping(false)}
         />
@@ -456,27 +458,55 @@ export function LinkPicker() {
 }
 
 /**
- * Stops the links of these folders. A folder shown only through a link set higher up (the whole library)
- * cannot be stopped alone: true when one of them stays visible that way.
+ * Stops the links of these folders. A folder also shown through a link set higher up (its category, the
+ * whole library) cannot be hidden alone: the error then names what shows it, and where to stop that.
  */
-async function stopLinks(ids: string[]): Promise<boolean> {
-  let inherited = false
-  for (const id of ids) {
-    const perm = await linkPermission(id)
-    if (!perm) continue
-    if (perm.inherited) {
-      inherited = true
-      continue
+function useStopLinks(): (ids: string[]) => Promise<() => void> {
+  const { t } = useTranslation()
+  const lib = useLibraryContext()
+  const rootId = useApp((s) => s.rootId)
+  const rootName = useApp((s) => s.settings.rootName)
+  const nameOf = (id: string) => (id === rootId ? rootName : (lib?.folders.get(id)?.name ?? ''))
+  return async (ids) => {
+    const shown: string[] = []
+    const sources = new Set<string>()
+    const inherited = async (id: string, exact: boolean) => {
+      shown.push(id)
+      if (!rootId) return
+      const above = foldersAbove(id, (f) => lib?.folders.get(f)?.parentId, rootId)
+      for (const s of await linkSources(above, linkPermission, exact)) sources.add(s)
     }
-    try {
-      await removePermission(id, perm.id)
-    } catch (e) {
-      // Google's answer for a permission set on a folder above.
-      if (!/inherited/i.test((e as Error).message)) throw e
-      inherited = true
+    for (const id of ids) {
+      const perm = await linkPermission(id)
+      if (!perm) continue
+      if (perm.inherited) {
+        await inherited(id, true)
+        continue
+      }
+      try {
+        await removePermission(id, perm.id)
+      } catch (e) {
+        // Google's answer for a permission set on a folder above.
+        if (!/inherited/i.test((e as Error).message)) throw e
+        await inherited(id, false)
+      }
+    }
+    // The library's link is stopped from the list of links sent: put there if this device does not know it.
+    if (rootId && sources.has(rootId) && !(await sentLinks()).some((l) => l.ids.length === 1 && l.ids[0] === rootId)) {
+      await rememberSent([rootId], [rootName])
+    }
+    return () => {
+      if (!shown.length) return
+      if (!sources.size) throw new StillSharedError(t('share.inheritedStop'))
+      const quoted = (list: string[]) => list.map((id) => t('share.quoted', { name: nameOf(id) })).join(', ')
+      throw new StillSharedError(
+        [
+          t('share.stillShown', { names: quoted(shown), sources: quoted([...sources]) }),
+          ...[...sources].map((id) => t(id === rootId ? 'share.stillShownRoot' : 'share.stillShownFolder', { name: nameOf(id) })),
+        ].join('\n'),
+      )
     }
   }
-  return inherited
 }
 
 // ---- The links sent (copied or sent by WhatsApp), to find them again ----------------------------
@@ -515,6 +545,7 @@ export function SentLinks() {
   const [list, setList] = useState<SentLink[]>([])
   const [copied, setCopied] = useState<string | null>(null)
   const [stopping, setStopping] = useState<SentLink | null>(null)
+  const stopLinks = useStopLinks()
 
   const load = useCallback(async () => {
     const all = await sentLinks()
@@ -586,9 +617,9 @@ export function SentLinks() {
           confirmLabel={t('share.linkStop')}
           danger
           onConfirm={async () => {
-            const stillShown = await stopLinks(stopping.ids)
+            const check = await stopLinks(stopping.ids)
             await saveSent((await sentLinks()).filter((l) => l.ids.join(',') !== stopping.ids.join(',')))
-            if (stillShown) throw new Error(t('share.inheritedStop'))
+            check()
           }}
           onClose={() => setStopping(null)}
         />

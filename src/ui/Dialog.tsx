@@ -2,6 +2,7 @@ import { Loader2, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderExistsError, NotAllChildrenError } from '../drive/api'
+import { StillSharedError } from '../share/stillShared'
 
 interface ModalProps {
   title: string
@@ -161,7 +162,8 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
       if (ex instanceof NotAllChildrenError) {
         setError(t('errors.notAllChildren'))
         setInDrive(ex.fileId)
-      } else setError(ex instanceof FolderExistsError ? t('folders.exists') : t('errors.generic', { message: (ex as Error).message }))
+      } else if (ex instanceof StillSharedError) setError(ex.message)
+      else setError(ex instanceof FolderExistsError ? t('folders.exists') : t('errors.generic', { message: (ex as Error).message }))
       setBusy(false)
       setProgress(null)
     }
@@ -174,7 +176,7 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
           {t('select.working', progress)}
         </p>
       )}
-      {error && <div className="error-text">{error}</div>}
+      {error && <div className="error-text" style={{ whiteSpace: 'pre-line' }}>{error}</div>}
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>
           {/* Once started, closing the window does not stop the work. */}
